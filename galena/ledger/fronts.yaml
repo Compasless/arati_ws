@@ -1,0 +1,219 @@
+# The fronts of Arati, in the order a run uses them: from the light that enters a camera to the water a thruster pushes. Galena shows one page for each.
+# `now` is what stands today; `moved` is how it got there, oldest first; `ref` is an entry of the ledger (measured-bars number, or a file in entries/),
+# `doc` a page of .claude/context. A number without either is not allowed (test/test_the_ledger_is_whole.py).
+- key: light
+  name: Cameras and light
+  glyph: camera
+  asks: What reaches the glass, and when?
+  now: "Two front cameras that expose the whole picture at once, one colour camera and one grey one looking down. The newest picture waits in a mailbox; a queue would hand over one that is 396 ms old."
+  why: "A camera under water loses red first, bends every ray at the window, and smears when it is dark. None of that is repaired by software later: sharpening the picture was measured in 17 ways and never helped a detector. So the work is in the shutter, the lens numbers and the newest picture."
+  head: {value: 4.2, unit: ms, says: "from the shutter to the program", doc: "perception/hailo-vision.md"}
+  moved: []
+  open: ["The bottom colour camera's angle of view under water is computed, not measured", "The rate of the grey camera's own program on Kutum"]
+- key: eyes
+  name: Knowing a prop
+  glyph: eye
+  asks: What is in the picture, and from how far does it know it?
+  now: "One YOLOv8 small network finds the gate, flares, drums and balls. A second, tiny one reads the colour, and may answer that it has none."
+  why: "Models are judged in pools they never saw, because a curve on known pictures says nothing about the next pool. The network is chosen for the chip first: one that fits the chip in one piece runs three times faster at the same skill."
+  head: {value: 0.864, unit: AP, says: "on pictures of pools it never saw", ref: 185}
+  moved:
+    - title: The finals' detector against the one before it, in the simulator
+      unit: "bump flares found of 59"
+      better: higher
+      points: [["November's model", 16], ["today's model", 56]]
+      ref: 174
+    - title: Pictures a second on the chip, at the same skill
+      unit: "pictures a second"
+      better: higher
+      points: [["YOLO11 nano, in three pieces", 97.8], ["YOLOv8 nano, in one", 319.3]]
+      ref: 98
+  open: ["Orange is read as red beyond 7 m", "How a box's size reads distance in real water: taped films are owed", "Close props that fill the picture"]
+- key: hold
+  name: Not losing it
+  glyph: lock
+  asks: What happens in the second when the detector sees nothing?
+  now: "Five rungs, each cheaper to trust than the next: the detector, a weak box where the lock is, 200 points followed into the next picture, a remembered look (XFeat), and only then lost."
+  why: "71 real gaps were timed before a single constant was set: nine in ten end within 0.65 s. A robot also knows how it moved itself, which a surveillance camera does not, so the prop's place is kept when the picture has gone."
+  head: {value: 0.65, unit: s, says: "nine gaps in ten are shorter", ref: 2}
+  moved:
+    - title: One look-up in what the hull remembers
+      unit: ms
+      better: lower
+      points: [["five times the same work", 169.1], ["once", 94.4]]
+      ref: 33
+    - title: Right matches between two pictures
+      unit: "of a pair, on average"
+      better: higher
+      points: [["XFeat as first ported", 168.3], ["with its own sampling", 187.3], ["as its authors run it", 232.6]]
+      ref: 92
+  open: ["None of the ladder has steered a hull in water"]
+- key: chip
+  name: The computer
+  glyph: chip
+  asks: Is there time for all of it at once?
+  now: "Kutum: a Raspberry Pi 5 with a Hailo-8. One program opens the chip and feeds it from both cameras, the lock and the memory."
+  why: "The computer before it burned at a competition with everything on it, was hard to buy, and gave 20 to 30 pictures a second. This one costs little, runs cool, and the vision program was rewritten until the chip, and not the processor, is the limit."
+  head: {value: 18.0, unit: ms, says: "from light to box", ref: 3}
+  moved:
+    - title: Both detectors together
+      unit: "pictures a second"
+      better: higher
+      points: [["one program per camera, through a service", 46.6], ["one program, the chip opened directly", 72.6]]
+      ref: 86
+    - title: Reading one picture out of a ROS message
+      unit: ms
+      better: lower
+      points: [["the standard library, at best", 0.31], ["our own", 0.004]]
+      ref: 78
+    - title: Work the processor does in a second
+      unit: "of the same task"
+      better: higher
+      points: [["2.4 GHz, as sold", 68.2], ["2.8 GHz", 80.6]]
+      ref: 82
+  open: ["The time of the tracker and of placing a box have never been taken on Kutum"]
+- key: speed
+  name: How fast it swims
+  glyph: wave
+  asks: How far has the hull moved, with no satellite and no sonar?
+  now: "The grey bottom camera follows points of the floor, and the depth sensor and the tiles give the height. The board hears a speed 30 times a second and carries it on by its motion sensor and a model of its own thrust when the floor is hidden."
+  why: "There is no sonar on board. A camera sees the same thing, if its height, its turning and moving sunlight are all taken out. Five readers were built for five kinds of floor; one that reads any floor replaced them."
+  head: {value: 1.1, unit: cm, says: "off on a 30 cm slide, by tape, in air", ref: 13}
+  moved:
+    - title: Where a drawn line ends after ten seconds without the camera
+      unit: "cm off, 95 of 100 runs"
+      better: lower
+      bar: 10
+      points: [["firmware 32", 46.6], ["firmware 33", 13.0]]
+      ref: 183
+      sim: true
+    - title: Speeds the board hears
+      unit: "a second"
+      better: higher
+      points: [["a window, then a new one", 7.4], ["a window that slides", 30]]
+      ref: 134
+    - title: A taped slide with the hull rocking
+      unit: "% of the way seen"
+      better: higher
+      points: [["rocking left in", 63.0], ["rocking taken out", 98.5]]
+      ref: 107
+  open: ["No taped distance has been swum in water", "The mark of 10 cm after ten blind seconds is missed by 3"]
+- key: place
+  name: Where it is
+  glyph: route
+  asks: Where am I in the pool, and where is everything else?
+  now: "Kutum lays every sighting on one map of the run. The board keeps the places it flies to itself, so a late picture does not move the hull."
+  why: "Things in a pool do not move, so each new look should make a place surer and never make it jump. What a thing is called may be wrong from afar; where it stands is not."
+  head: {value: 0.40, unit: m, says: "a flare on the map is off by less, nine times in ten, close by (simulated)", ref: 167}
+  moved:
+    - title: Error of the map beside a flare
+      unit: "m, nine times in ten"
+      better: lower
+      points: [["every picture a proof", 0.84], ["pictures from one spot count once", 0.40]]
+      ref: 167
+      sim: true
+    - title: Error of the hull's own place after a leg
+      unit: mm
+      better: lower
+      points: [["from the slow speed", 7], ["from the one the board hears", 1]]
+      ref: 150
+      sim: true
+  open: ["Everything here is simulated or on films: no place has been checked in water"]
+- key: mission
+  name: The mission
+  glyph: target
+  asks: What does it do next, and what if that fails?
+  now: "A mission is a short list of plain commands. It looks, goes there, and says what happened; the mission decides what comes after a failure."
+  why: "Under pressure, on a wet deck, nobody can read a clever plan. So each command does one thing, stops after a time, and answers true or false."
+  head: {value: 165, unit: points, says: "the whole plan in one simulated run", ref: 174}
+  moved:
+    - title: The finals mission in the simulator, arena 1
+      unit: points
+      better: higher
+      points: [["steered from the Pi", 55], ["the board swims, the map corrects it", 135], ["with the order and the ball", 165]]
+      ref: 174
+      sim: true
+  open: ["No vision command has moved the hull in water", "The dropper does not exist yet", "The order of the flares over the radio"]
+- key: link
+  name: The wire and the clock
+  glyph: spark
+  asks: Does the board hear it in time, and do both mean the same moment?
+  now: "One USB cable. The board does the moving; Kutum sends it what it sees, stamped with the board's own clock."
+  why: "The old computer had to write 80 times a second to keep the hull still, and any hiccup reached the thrusters. Now it writes twice a second at rest, and a lost message costs nothing the hull can feel."
+  head: {value: 0.25, unit: ms, says: "the most a 50 Hz loop was ever late", ref: 68}
+  moved:
+    - title: Writes a second needed to hold the hull
+      unit: "a second"
+      better: lower
+      points: [["Pixhawk 2.4.8, steered over the wire", 80], ["our own board", 2]]
+      doc: kutum/pi-hailo-vision-box.md
+  open: ["The wire's rate with everything switched on, in water"]
+- key: board
+  name: The board and its firmware
+  glyph: lock
+  asks: Does the hull do what it is told, without shaking?
+  now: "SROT, our own board, with Hengla, our own firmware: two motion sensors, the depth sensor and every thruster in one loop, 500 times a second. It swims measured legs, curves and drawn lines, and goes to a thing it was shown."
+  why: "Reflexes belong where the sensors are; thinking belongs where the memory is. On a bought controller we could only ask. On our own, a missing feature is a change we make: 33 revisions since August."
+  head: {value: 500, unit: "times a second", says: "every sensor to every thruster", doc: "platform/srot-architecture.md"}
+  moved:
+    - title: Noise that the depth loop feeds the thrusters
+      unit: "of full push"
+      better: lower
+      points: [["from pressure alone", 0.0111], ["with the motion sensor's help", 0.0042]]
+      ref: 125
+  open: ["Revisions 21 to 33 have never been in water", "Revision 33 waits for its finals"]
+- key: push
+  name: Thrusters and power
+  glyph: spark
+  asks: Does every push arrive, and does it stay cool?
+  now: "Seven thrusters, each with a driver that reports its own speed and heat. A second small board carries the battery's numbers and the kill switch."
+  why: "A thruster that starts late turns a small correction into a shove. So the drivers' start was timed 40 times on each setting before one was chosen."
+  head: {value: 0.12, unit: s, says: "a thruster starts, in the middle of 40 tries", ref: 121}
+  moved:
+    - title: Starts that failed
+      unit: "of 40"
+      better: lower
+      points: [["as the driver is sold", 5], ["our setting", 0]]
+      ref: 121
+    - title: Time to start
+      unit: "s, nine times in ten"
+      better: lower
+      points: [["as the driver is sold", 1.13], ["our setting", 0.30]]
+      ref: 121
+  open: ["One driver climbed from 46 to 83 degrees in ten minutes under water", "How much thrust each one gives has never been measured on this hull"]
+- key: hull
+  name: The hull
+  glyph: drum
+  asks: What is being pushed?
+  now: "702 mm long and 176 wide, with seven thrusters in tunnels: it can move and turn in all six ways."
+  why: "Its weight, its float and its drag are not concluded from the drawing, because no part in it has a material. A float test in water says more."
+  head: {value: 7, unit: thrusters, says: "move it in all six ways", ref: 115}
+  moved: []
+  open: ["Real length with the antenna: the size bonus ends at 700 mm, the drawing says 702", "Weight, float and drag in water"]
+- key: water
+  name: In the water
+  glyph: wave
+  asks: What has truly swum?
+  now: "Three nights in December: first by hand on ropes, then our own missions without a cable, then the video for SAUVC."
+  why: "A status belongs to the platform that earned it. What swam is written down with the commit that swam; what has not, says so."
+  head: {value: 2.7, unit: cm, says: "spread of the depth on the first run without a cable", ref: 124}
+  moved: []
+  open: ["Vision, the map and position control have never run in water"]
+- key: show
+  name: Seeing it work
+  glyph: film
+  asks: Can a person on the deck see what it thinks?
+  now: "Batighor shows the cameras, the map and every state of the hull live, and plays a run back."
+  why: "What cannot be seen cannot be put right in the minutes between two dives."
+  head: {value: 0.06, unit: ms, says: "to hand a picture to the operator", ref: 84}
+  moved: []
+  open: ["Its new look"]
+- key: method
+  name: How we know
+  glyph: scale
+  asks: Why should anybody believe these numbers?
+  now: "The mark is written before the run. Every check has failed once on something known to be wrong. What was wrong stays in this ledger, and says so."
+  why: "The most expensive mistakes here were good numbers: a score made by a misspelt name, a test that could not fail, a simulator fed with two firmwares. A number a method computes from its own fit is not evidence."
+  head: {value: 18, unit: entries, says: "taken back, and kept here", count: back}
+  moved: []
+  open: []

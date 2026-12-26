@@ -1,5 +1,5 @@
 // What a model can see: from how far, how surely, and what it makes up. One slider asks how sure it must be, and every picture on the page answers.
-import { $, S, num, pct, fin, hinted, propInk, INK } from "./kit.js";
+import { $, S, num, pct, fin, hinted, deep, thingInk, INK } from "./kit.js";
 import { glyph, mark } from "./glyph.js";
 
 // A prop's height, and so how many metres away it stands when it fills a share of our forward camera's picture (858 px in air, a third more in water).
@@ -28,13 +28,13 @@ export const madeUp = (s, bar) => Object.values(s.kinds).reduce((q, k) => q + k.
 export function sight(s, bar, { other = null, w = 1120 } = {}) {
   const kinds = Object.keys(WORDS).filter((k) => s.kinds[k].props.length), H = 92, L = 92, h = kinds.length * H + 34, X = (m) => L + (m / FAR) * (w - L - 20);
   return S("svg", { class: "ch sight", viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": kinds.map((k) => `${k}: found up to ${reach(s, k, bar).to} m`).join("; ") },
-    S("defs", {}, S("linearGradient", { id: "deep", x1: 0, x2: 1, y1: 0, y2: 0 }, S("stop", { offset: 0, "stop-color": "#0c2a3f" }), S("stop", { offset: 1, "stop-color": "#04080f" }))),
+    S("defs", {}, S("linearGradient", { id: "deep", x1: 0, x2: 1, y1: 0, y2: 0 }, S("stop", { offset: 0, "stop-color": "#14222e" }), S("stop", { offset: 1, "stop-color": "#0c1015" }))),
     S("rect", { x: L, y: 0, width: w - L - 20, height: kinds.length * H, rx: 4, fill: "url(#deep)" }),
     kinds.map((k, j) => {
-      const r_ = reach(s, k, bar), { cells, to } = r_, y = j * H, mid = y + H / 2, ink = propInk(k), b = other && reach(other, k, bar);
+      const r_ = reach(s, k, bar), { cells, to } = r_, y = j * H, mid = y + H / 2, b = other && reach(other, k, bar);
       return S("g", {}, S("text", { class: "i big", x: 0, y: mid - 2 }, WORDS[k]), S("text", { x: 0, y: mid + 16 }, to ? span(r_) : "not surely"),
         cells.map((c) => (c.n ? S("g", hinted(() => [$("b", {}, `${WORDS[k]}, ${c.a} to ${c.b} m away`), $("div", {}, `found ${c.got} of ${c.n}`), c.n < 8 ? $("div", { class: "note" }, "few pictures: do not lean on it") : ""]),
-          S("rect", { x: X(c.a) + 1.5, y: y + 8, width: X(1) - X(0) - 3, height: H - 16, rx: 3, fill: ink, opacity: (0.05 + 0.6 * (c.got / c.n) ** 1.6).toFixed(3) }), mark(k, X(c.a + 0.5), mid - 5, Math.max(13, Math.min(56, 62 / (c.a + 0.9) + 9)), c.got / c.n >= 0.5 ? "#fff" : "#ffffff55"),
+          S("rect", { x: X(c.a) + 1.5, y: y + 8, width: X(1) - X(0) - 3, height: H - 16, rx: 3, fill: deep((c.got / c.n) ** 2 * 0.62) }), mark(k, X(c.a + 0.5), mid - 5, Math.max(13, Math.min(56, 62 / (c.a + 0.9) + 9)), c.got / c.n >= 0.5 ? "#fff" : "#ffffff55"),
           S("text", { x: X(c.a + 0.5), y: y + H - 14, "text-anchor": "middle", class: c.n < 8 ? "few" : "i" }, pct(c.got / c.n).replace(" ", ""))) :
           S("line", { x1: X(c.a) + 12, x2: X(c.b) - 12, y1: mid, y2: mid, stroke: "#ffffff22", "stroke-width": 2, "stroke-dasharray": "3 5" }))),
         to ? S("path", { d: `M${X(to)},${y + 3}v${H - 6}${r_.near ? `M${X(r_.from)},${y + 3}v${H - 6}` : ""}`, stroke: "#fff", "stroke-width": 2 }) : null, b && b.to ? S("path", { d: `M${X(b.to)},${y + 3}v${H - 6}`, stroke: "#fff", "stroke-width": 2, "stroke-dasharray": "3 4", opacity: 0.7 }) : null);
@@ -44,9 +44,9 @@ export function sight(s, bar, { other = null, w = 1120 } = {}) {
 
 // A prop inside a ring that is closed as far as it is found.
 export function ring(kind, v, { size = 92, words = "" } = {}) {
-  const R = 42, C = 2 * Math.PI * R, ink = propInk(kind);
+  const R = 42, C = 2 * Math.PI * R, ink = "var(--c1)";
   return $("div", { class: "ring" }, S("svg", { viewBox: "0 0 100 100", width: size, height: size, role: "img", "aria-label": `${kind} ${pct(v)}` }, S("circle", { cx: 50, cy: 50, r: R, fill: "none", stroke: "var(--d3)", "stroke-width": 8 }),
-    fin(v) ? S("circle", { cx: 50, cy: 50, r: R, fill: "none", stroke: ink, "stroke-width": 8, "stroke-linecap": "round", "stroke-dasharray": `${Math.max(0.01, C * v)} ${C}`, transform: "rotate(-90 50 50)" }) : null, mark(kind, 50, 50, 42, "var(--ink)")), $("div", {}, $("b", { class: "num" }, pct(v)), $("span", {}, words || kind.replace(/_/g, " "))));
+    fin(v) ? S("circle", { cx: 50, cy: 50, r: R, fill: "none", stroke: ink, "stroke-width": 8, "stroke-linecap": "round", "stroke-dasharray": `${Math.max(0.01, C * v)} ${C}`, transform: "rotate(-90 50 50)" }) : null, mark(kind, 50, 50, 42, thingInk(kind))), $("div", {}, $("b", { class: "num" }, pct(v)), $("span", {}, words || kind.replace(/_/g, " "))));
 }
 
 // What sureness costs: found against made up, for every bar, and where the slider stands on it.

@@ -451,7 +451,10 @@ not port it back. A capability that needs something from it is rebuilt against t
   Checks key on the one line that already names the model (`set_model`), so a
   swap is a one-line edit:
   `test_missions_only_name_classes_a_model_emits.py`.
-- **Measure, then ship.** Every shipped threshold is in
+- **Galena is the ledger** (owner, 2026-12-26). A new measurement, also one that says no, is a file in `galena/ledger/entries`
+  (`galena/ledger.py new FRONT "what was found"`): the mark, the method, the result, and `moved` for its picture. `measured-bars.md` holds
+  entries 1 to 182 and is closed. Work is not finished before its entry is (`test/test_the_ledger_is_whole.py`).
+- **Measure, then ship.** Every shipped threshold up to entry 182 is in
   [`measured-bars.md`](.claude/context/measured-bars.md) with the method, the conditions and
   the bar it must clear — including the numbers we later retracted. Tests read that file.
 - **Injection-verify a guard.** A test that has never failed against a real defect is not a
@@ -569,7 +572,8 @@ entry points and because tests read them:
 |---|---|
 | [`ROADMAP.md`](.claude/context/ROADMAP.md) | the one status file — where we are, what is blocked |
 | [`capability-map.md`](.claude/context/capability-map.md) · [`the-shift.md`](.claude/context/the-shift.md) | what the vehicle can do, and why it is built this way |
-| [`measured-bars.md`](.claude/context/measured-bars.md) | every shipped constant with the measurement behind it |
+| [`galena/`](galena/README.md) | **the ledger**: every measurement on every front, photon to thrust, in the app and as files; entries from 183 on |
+| [`measured-bars.md`](.claude/context/measured-bars.md) | entries 1 to 182, closed: every shipped constant with the measurement behind it |
 | [`BUGS.md`](.claude/context/BUGS.md) | the defect register |
 
 Everything else is shelved by subject under `platform/`, `perception/`, `missions/`,

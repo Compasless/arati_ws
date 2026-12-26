@@ -12,13 +12,13 @@ rungs:                          # what each rung of the lock costs, on Kutum
   - {name: detection, ms: 18.0, says: "from the light to the box, every picture", bar: 3}
   - {name: follow, ms: 1.9, says: "200 points into the next picture", bar: 77}
   - {name: "follow, new points", ms: 6.8, says: "when too few are left: 200 corners looked for", bar: 77}
-  - {name: "anchor, one picture", ms: 17.7, says: "XFeat on the chip, waiting for its turn between two detectors included", bar: 28}
+  - {name: "anchor, one picture", ms: 17.7, says: "XFeat on the chip, waiting for its turn between two detectors included", bar: 28b}
   - {name: "anchor, one search", ms: 110, says: "against everything it remembers; on a thread of its own, so no other rung waits", bar: 112}
 photon_to_detection_ms: {value: 18.0, bar: 3}
 models:                         # the same data, the same passes, on the chip
   - {name: yolo11n, contexts: 3, fps: 97.8, ms: 8.33, ap8: 0.981, ap: 0.988, bar: 98}
   - {name: yolov8n, contexts: 1, fps: 319.3, ms: 6.27, ap8: 0.981, ap: 0.982, bar: 98}
-  - {name: "XFeat 320x240", contexts: 1, fps: 701.2, ms: 1.43, bar: 28}
+  - {name: "XFeat 320x240", contexts: 1, fps: 701.2, ms: 1.43, bar: 28b}
 depth:                          # pictures under way at once, a 3-context network
   - {depth: 1, fps: 153.2, ms: 6.51}
   - {depth: 2, fps: 224.5, ms: 7.91}
@@ -43,8 +43,8 @@ xfeat:
     - {what: "with its reliability head", right: 232.6, precise: 0.559, bar: 92}
     - {what: "with LighterGlue", right: 272.3, precise: 0.785, bar: 92}
   where:                        # one picture through the backbone
-    - {what: "on the Pi's processor", ms: 33.1, bar: 28}
-    - {what: "on the Hailo-8", ms: 1.43, bar: 28}
+    - {what: "on the Pi's processor", ms: 33.1, bar: 28b}
+    - {what: "on the Hailo-8", ms: 1.43, bar: 28b}
   murky:                        # points that still agree so many seconds later, float on the Pi and 8 bits on the chip
     - {clip: mirpur_torpedo, cpu: [187, 64, 136, 26], chip: [180, 60, 115, 21]}
     - {clip: mirpur_torpedo_1, cpu: [74, 49, 55, 13], chip: [80, 51, 43, 12]}

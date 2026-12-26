@@ -25,6 +25,9 @@ not a measurement. Every row says what it was measured on, because the same
 quantity has different values on different footage, and pretending otherwise
 is how `recommend()` happened.
 
+**This book is closed (2026-12-26).** Entries go on from 183 in [Galena](../../galena/README.md), Arati's ledger, as files in
+`galena/ledger/entries`: `galena/ledger.py new FRONT "what was found"` begins one. Galena shows these and those together, by front.
+
 <!-- contents:begin -->
 **Contents.** Every entry, in order. *Taken back* marks a number later retracted;
 *measured, not adopted* marks an option the measurement said no to.
