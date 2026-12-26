@@ -358,11 +358,6 @@ def _anchor(v: View, cam: str):
                v('anchor_scale', plot(series(f'{a}.y', 'scale ratio'))))
 
 
-def _cameras(v: View, *, synced: bool = False):
-    extra = {'downward': ['flow_annotations', 'floor_annotations']}
-    return col(*(seen(v, c, c, camera(c, *extra.get(c, []), synced=synced)) for c in CAMERAS))
-
-
 def cockpit(v: View):
     """The run at a glance, in the order a person on the deck asks: what does it see, what does it do now, where is it.
 
