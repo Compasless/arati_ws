@@ -44,7 +44,10 @@ def go_to(arati, name, *, stop: float = 1.0, speed: float = 0.4, seconds: float 
 
     def said(ok, why, left=math.nan):
         out = Went(ok, why, left, go)
-        (arati.log.info if ok else arati.log.warning)(f'[GO TO] {key!r}: {out!r}')
+        if ok:                              # two lines: rclpy refuses one that changes its severity
+            arati.log.info(f'[GO TO] {key!r}: {out!r}')
+        else:
+            arati.log.warning(f'[GO TO] {key!r}: {out!r}')
         return out
 
     arati._resume_default_detector(cam)
