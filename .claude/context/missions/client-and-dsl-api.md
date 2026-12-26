@@ -94,6 +94,11 @@ Each item has `name`, `ahead_m`, `right_m`, `range_m`, `bearing_deg`, `sd_m` (ho
 
 ## Moves to a seen thing
 
+![A seen thing: each sighting narrows the place the board keeps, until the hull is on it](../../../docs/assets/diagrams/place-kept.webp)
+
+Simulated, not water: one run of the flare job, the board's own kept place from its `TGT_REC` report, against the flare's true place.
+The error falls from 52 cm to 3.6 cm over the run.
+
 ### `vision.align`, `vision.move`, `vision.through`, `vision.touch`, `vision.over`
 
 These are the vision verbs. Each one is one goal to the manager and returns a `VisionResult`. The result is truthy only when the
