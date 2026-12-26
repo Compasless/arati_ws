@@ -36,6 +36,8 @@ AUTO and hold depth, and the board refuses them all without a healthy barometer
 flow, and hold depth too.
 """
 
+import math
+
 from arati_planner.client import MoveFailed, MoveRejected
 from arati_planner.missions.competition_config import (
     SAUVC_MODEL,
@@ -48,6 +50,7 @@ from arati_planner.missions.competition_config import (
     SAUVC_DRUM_HOVER_DEPTH_M,
     SAUVC_DRUM_RIGHT_M,
 )
+from arati_planner.drum_row import row_of
 from arati_planner.swim import go_on, gone_from, nudge, swim, turn_by
 
 DIVES_TO_M = -SAUVC_DRUM_HOVER_DEPTH_M
@@ -155,6 +158,27 @@ def _look_below(arati) -> None:
                         raise
 
 
+def _before_the_others(arati, red, gate=None) -> None:
+    """The blue one was not found from here, others were: to where it would be seen. Two or more red ones say how the row lies:
+    `BEFORE_M` before its middle and square to it, where the whole row but its ends fits the picture. One: as far before that one."""
+    course = 0.0 if gate is None else math.remainder(gate.heading_deg - arati.held_heading(), 360.0)
+    row = row_of([(d.ahead_m, d.right_m) for d in arati.around(OTHER_DRUMS)], course)
+    if row is None:
+        arati.note(_TASK, 'the blue one not found from here, one other is: going nearer to it', success=False)
+        turn_by(arati, red.bearing_deg)
+        go_on(arati, max(0.0, red.range_m - BEFORE_M))
+        return
+    ahead, right = row.before(BEFORE_M)
+    arati.note(_TASK, f'the blue one not found from here, {row.drums} others are: going before the middle of their row', success=False)
+    way = math.degrees(math.atan2(right, ahead))
+    if math.hypot(ahead, right) > 0.5:
+        turn_by(arati, way)
+        go_on(arati, math.hypot(ahead, right))
+        turn_by(arati, row.facing_deg - way)
+    else:
+        turn_by(arati, row.facing_deg)
+
+
 def _go_above(arati, gate=None) -> None:
     """Find the drum with the forward camera and swim over it. Never seen at all, the hull goes the way to the mat, and the
     downward camera looks from there. Seen and lost again it is looked for again, and nothing is swum blind: the wall is
@@ -180,9 +204,7 @@ def _go_above(arati, gate=None) -> None:
         return
     red = arati.where(OTHER_DRUMS)
     if red.known:
-        arati.note(_TASK, 'the blue one not found from here, others are: going nearer to them', success=False)
-        turn_by(arati, red.bearing_deg)
-        go_on(arati, max(0.0, red.range_m - BEFORE_M))
+        _before_the_others(arati, red, gate)
         if arati.search(SAUVC_DRUM_CLASS, how='look', seconds=40):
             arati.vision.over(SAUVC_DRUM_CLASS)
         return                                      # nearer than the mat's place could be told: no blind way after this
