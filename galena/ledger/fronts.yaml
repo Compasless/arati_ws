@@ -125,7 +125,7 @@
   asks: What does it do next, and what if that fails?
   now: "A mission is a short list of plain commands. It looks, goes there, and says what happened; the mission decides what comes after a failure."
   why: "Under pressure, on a wet deck, nobody can read a clever plan. So each command does one thing, stops after a time, and answers true or false."
-  head: {value: 77.6, unit: points, says: "the first simulated final with nothing given", ref: 197}
+  head: {value: "20 of 21", unit: flares, says: "on seven simulated arenas, each flown once", ref: 198}
   moved: []
   open: ["No vision command has moved the hull in water", "The dropper does not exist yet", "The order of the flares over the radio"]
 - key: link
