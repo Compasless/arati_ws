@@ -68,7 +68,6 @@ def split(film: list, n: int, seed: int) -> tuple:
     offset = rng.uniform(0, stride) if seed else 0.0
     idx = sorted({min(len(film) - 1, int(offset + k * stride)) for k in range(n)})
     checked = [film[i] for i in idx]
-    frames = [c[0] for c in checked]
     test = [f for f in film if f not in checked and all(abs(f[0] - c[0]) >= GAP or SCENE[f[1]] != SCENE[c[1]] for c in checked)]
     return checked, test
 
@@ -148,7 +147,6 @@ def score_arm(preds: dict, truth_of: dict, seconds: float) -> dict:
 def run(n: int, seed: int) -> dict:
     film = film_pictures()
     checked, test = split(film, n, seed)
-    truth_of = {p: t for _, p, t in film}
     weights = SHIPPED if n == 0 else train(n, seed)
     t0 = time.perf_counter()
     test_preds = predict(weights, [p for _, p, _ in test])
