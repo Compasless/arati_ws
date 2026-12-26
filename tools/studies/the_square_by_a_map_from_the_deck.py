@@ -31,8 +31,7 @@ def one(dice, eye_m, crooked_deg, believed_m, turn_sd_deg, use):
         c, s = metre * math.cos(turn), metre * math.sin(turn)
         return c * x + s * y, c * y - s * x
     seen = {k: off(path(p), .25) for k, p in props.items() if dice.random() < .9}
-    pool_fit.TURN_SD = math.radians(turn_sd_deg)
-    lies = pool_fit.fit([(*told[k], *v, math.hypot(believed_m, .25)) for k, v in seen.items()] if use else [], 0.0)
+    lies = pool_fit.fit([(*told[k], *v, math.hypot(believed_m, .25)) for k, v in seen.items()] if use else [], 0.0, math.radians(turn_sd_deg))
     return math.dist(lies(*told_square), path(square))
 
 
@@ -40,11 +39,11 @@ def main():
     a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     a.add_argument('--runs', type=int, default=4000)
     o = a.parse_args()
-    print('map off by  bow off by |  not used: median, within 0.6 m |  used, turn known to 2 deg |  used, to 4 deg')
+    print('map off by  bow off by |  not used: median, within 0.6 m |  used, turn known to 1 deg |  used, to 4 deg')
     for eye in (.3, .5, 1., 1.5):
-        for crooked in (1., 3.5, 6.):
+        for crooked in (.2, 1., 3.5, 6.):
             row = []
-            for use, turn in ((False, 2.), (True, 2.), (True, 4.)):
+            for use, turn in ((False, 1.), (True, 1.), (True, 4.)):
                 d = sorted(one(random.Random(k), eye, crooked, 1.5, turn, use) for k in range(o.runs))
                 row.append(f'{d[len(d) // 2]:4.2f} m  {100 * sum(v < .6 for v in d) / len(d):3.0f} %')
             print(f'   {eye:.1f} m      {crooked:3.1f} deg  |   ' + '   |   '.join(row))

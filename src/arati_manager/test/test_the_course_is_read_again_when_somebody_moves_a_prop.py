@@ -99,3 +99,21 @@ def test_a_map_made_by_eye_is_turned_by_what_was_seen_as_well(deck):
     at = lambda *seen: next(t[1:3] for t in n._told_things(1, 0.0, seen) if t[0] == 'surfacing_square')  # noqa: E731
     before, now = (math.dist(p, on_path(5.5, -20.6)) for p in (at(), at(*seen)))
     assert before > 2.0 and now < 0.85 * before          # an eye's 1.5 m turns the pool only part of the way: a tape, or a bearing, does the rest
+
+
+def test_the_tiles_turn_the_map_before_any_prop_is_seen(deck):
+    """Put down 5.8 degrees crooked: with no prop in sight yet a square 21 m away was looked for 2.2 m beside it."""
+    course_survey.survey('sauvc_olympic', 'surfacing_square', {'x': 5.5, 'y': -20.6}, detect_class='surfacing_square', measured=False)
+    n = _Node('sauvc_olympic')
+    n._flow_path = SimpleNamespace(run=1, length_m=0.0, blind_s=0.0)
+    n._yaw_history = [(100.0 + 0.1 * k, 40.0) for k in range(200)]              # the board says 40 degrees all along, and the pool's bearing 0 is 45.8 on it
+    c, s = math.cos(math.radians(45.8)), math.sin(math.radians(45.8))
+    want = c * 5.5 + s * 20.6, s * 5.5 - c * 20.6
+    at = lambda: next(t[1:3] for t in n._told_things(1, math.radians(40.0), ()) if t[0] == 'surfacing_square')  # noqa: E731
+    assert math.dist(at(), want) > 2.0
+    for k in range(20):
+        sec = 101 + k // 2
+        n._on_floor_grid(SimpleNamespace(heading_deg=(40.0 - 45.8) % 90.0, header=SimpleNamespace(stamp=SimpleNamespace(sec=sec, nanosec=500000000 * (k % 2)))))
+    assert math.dist(at(), want) < 0.05
+    at()
+    assert sum('by its tiles' in w for w in n.said) == 1
