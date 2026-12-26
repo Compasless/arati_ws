@@ -3,12 +3,14 @@
 `overlay.annotate` is the whole of the overlay node's logic; these build the
 messages the vision stack publishes and read back what Lichtblick would draw.
 """
+from pathlib import Path
+import re
 import pytest
 from builtin_interfaces.msg import Time
 from foxglove_msgs.msg import PointsAnnotation
 from vision_msgs.msg import Detection2D, Detection2DArray, ObjectHypothesisWithPose
 
-from arati_batighor.overlay import (CANDIDATE, FEATURE, LOCK, RUNG, _color, annotate,
+from arati_batighor.overlay import (EDGE, PROP_COLOURS, class_colour, CANDIDATE, FEATURE, LOCK, RUNG, _color, annotate,
                                      calibrate_annotate, fresh)
 
 
@@ -40,9 +42,26 @@ def _drawn(points):
     return [p for p in points if p.points]
 
 
+
+def _lines(out):
+    """Every line but the black edge that lies under a detection's own."""
+    return [p for p in out.points if (p.outline_color.r, p.outline_color.g, p.outline_color.b) != EDGE[0][:3]]
+
+
+def test_a_detection_has_a_black_edge_under_it_and_a_colour_water_does_not_hide():
+    """Pale blue in blue water could not be seen. The colours were measured against 48 waters, and Galena draws with the same ones."""
+    out = annotate(STAMP, _arr(_det(100, 100, 20, 20)))
+    edge, line = out.points
+    assert edge.thickness > line.thickness and edge.outline_color.r == edge.outline_color.b == 0.0 and edge.points == line.points
+    kit = (Path(__file__).resolve().parents[3] / 'galena/app/web/kit.js').read_text()
+    table = re.search(r'const HUES = \[(.*)\];', kit)[1]
+    assert re.findall(r'\[/(.+?)/, "(#\w+)"\]', table) == PROP_COLOURS
+    assert class_colour('flare_red') != class_colour('flare_blue') != class_colour('gate') == class_colour('final_gate')
+
+
 def test_a_box_lands_on_the_detectors_pixels():
     out = annotate(STAMP, _arr(_det(320, 180, 100, 60)))
-    (box,) = out.points
+    (box,) = _lines(out)
     assert box.type == PointsAnnotation.LINE_LOOP
     assert [(p.x, p.y) for p in box.points] == [(270, 150), (370, 150), (370, 210), (270, 210)]
     assert out.timestamp == STAMP and box.timestamp == STAMP
@@ -66,9 +85,9 @@ def test_every_layer_is_drawn_and_the_lock_stands_out():
                    tracks=_arr(_det(100, 100, 20, 20, track='7')),
                    lock=_arr(_det(300, 100, 20, 20, label='shark')))
     # Two detections and the lock; the track is named on the box it carries.
-    assert len(out.points) == 3
-    lock = out.points[-1]
-    assert lock.thickness == LOCK[1] and lock.thickness > max(p.thickness for p in out.points[:-1])
+    assert len(_lines(out)) == 3
+    lock = _lines(out)[-1]
+    assert lock.thickness == LOCK[1] and lock.thickness > max(p.thickness for p in _lines(out)[:-1])
     texts = {t.text: t.position for t in out.texts}
     assert 'gate 0.80 #7' in texts and 'LOCK shark' in texts
     # The lock is drawn on a box the detector also labels: the two labels
@@ -195,7 +214,7 @@ def test_the_lock_says_what_it_holds_which_rung_holds_it_and_how_hard():
 def test_candidates_are_faint_beneath_the_detections_and_say_what_they_are():
     out = annotate(STAMP, _arr(_det(100, 100, 20, 20)),
                    candidates=_arr(_det(200, 100, 20, 20, label='shark', score=0.1)))
-    weak, found = out.points
+    weak, found = _lines(out)
     assert weak.outline_color.a < found.outline_color.a
     assert weak.thickness == CANDIDATE[1] < found.thickness
     assert 'shark weak 0.10' in [t.text for t in out.texts]
@@ -264,8 +283,8 @@ def test_a_detection_is_not_drawn_again_as_a_candidate():
     out = annotate(STAMP, _arr(_det(100, 100, 20, 20)),
                    candidates=_arr(_det(100, 100, 20, 20, score=0.8),
                                    _det(200, 100, 20, 20, score=0.1)))
-    assert len(out.points) == 2
-    assert [p.points[0].x for p in out.points] == [190, 90]
+    assert len(_lines(out)) == 2
+    assert [p.points[0].x for p in _lines(out)] == [190, 90]
 
 
 def test_only_the_frame_being_drawn_lends_its_tracks():
@@ -288,14 +307,13 @@ def test_nothing_the_tracker_holds_is_left_off_and_each_says_what_it_is():
     assert 'gate 0.80 #7' in texts
     assert '#8 shark weak 0.20' in texts
     assert '#9 gate coasting' in texts
-    assert len(out.points) == 3
+    assert len(_lines(out)) == 3
 
 
 def test_each_class_keeps_one_colour_and_two_classes_differ():
-    from arati_batighor.overlay import class_colour
     out = annotate(STAMP, _arr(_det(10, 10, 4, 4, label='gate'), _det(50, 50, 4, 4, label='shark'),
                                _det(90, 90, 4, 4, label='gate')))
-    a, b, c = (p.outline_color for p in out.points)
+    a, b, c = (p.outline_color for p in _lines(out))
     assert a == c and a != b
     assert class_colour('gate') == class_colour('gate')
 
