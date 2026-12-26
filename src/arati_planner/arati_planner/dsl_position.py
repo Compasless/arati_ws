@@ -469,9 +469,24 @@ class WhereMixin:
             self.log.warning(f'[LINE ] not swum to its end: {exc}')
             return False
 
-    def go_to(self, x_m: float, y_m: float, *, tolerance: float = 0.5,
-              duration: float = 60.0, gain: float = 30.0, keep_mode: bool = False):
-        """Drive to pool point (x_m, y_m) on the localization estimate.
+    def go_to(self, x_m, y_m: float | None = None, *, tolerance: float = 0.5,
+              duration: float = 60.0, gain: float = 30.0, keep_mode: bool = False, **how):
+        """To a thing by its name, or to a point of the pool.
+
+            arati.go_to('flare_red')                          to 1 m before it, bow first
+            arati.go_to('gate', stop=2.0, way='sideways')     square in front of it, the bow as it points now
+            arati.go_to('drum_blue', speed=0.3, seconds=40, tries=3, search='look', metres=4, way='curve')
+
+        Named, it goes to what the cameras saw on this run, in the picture or not, or else to where the pool's map has it.
+
+        `stop=1.0`: metres left before it, from the middle of the hull. `speed=0.4`: m/s. `seconds=60`: then it gives up. `tries=2`: how
+        often it sets off, when it loses it on the way. `search=None`: it never searches; 'look', 'forward', 'left', 'right' or
+        'last_seen' says how (`search`). `metres=None`: swim so far at the most, and answer False when that was not enough. `way`:
+        'straight' turns the bow to it and swims; 'sideways' keeps the bow and slides; 'curve' sets off along the bow and arcs round to it.
+
+        True when the hull stands there; `.why` and `.left_m` say what came of it, and the log does. What `keep_clear` names it goes round.
+
+        With numbers: drive to pool point (x_m, y_m) on the localization estimate.
 
         Returns the Move result: `.success` is arrived, `.final_value` the
         metres left. Refused before any thrust when localization is not usable
@@ -483,6 +498,11 @@ class WhereMixin:
         LOST partway. That is warned here, before any thrust, not refused: a
         fix taken on the way resets it.
         """
+        if y_m is None:
+            from .go_to_thing import go_to as to_thing
+            return to_thing(self, x_m, **how)
+        if how:
+            raise TypeError(f"go_to a point of the pool takes no {', '.join(how)}")
         import math
         from arati_localization.inekf import FLOW_SCALE_SIGMA
         here = self.localization(timeout=0.0)
