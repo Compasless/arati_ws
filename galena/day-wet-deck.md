@@ -16,7 +16,9 @@ galena/train.py day label --morning ~/arati_data/morning/pictures --name today
 
 It prints how many boxes the detector gave, how many are unsure, and how many pictures are waiting for a person. It takes about a minute.
 
-## Check the unsure pictures, and only those
+## Check the unsure pictures, and look for what is missing
+
+The detector's boxes are not enough on their own: on another team's morning film 196 of 296 props had no box at all, and a box check cannot add one (ledger 200). So the check has two parts. The unsure pictures first; then, once, a look through the film for a prop with no box, drawn in. The second part is being measured (galena/day.md, the second mark); until that result, both parts are in the instruction.
 
 ```
 galena/review.py ~/arati_data/galena/day/today     # opens in the browser: one key a prop

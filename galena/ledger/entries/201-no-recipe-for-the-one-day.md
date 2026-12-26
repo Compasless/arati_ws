@@ -9,7 +9,7 @@ moved:
 ---
 **Asked.** Which recipe makes the one-day loop pass the mark? Three recipes on our labels, all three pools, two seeds, averaged weights judged beside the new ones: the base (50 empty pictures in the replay), more empty water (150), and a gentler rate with fewer passes (0.0005, 5 passes, 150 empty).
 
-**How.** As in the ceiling and our-labels runs; the replay has never included a simulator picture (the names are checked). Results: galena/day/results.json.
+**How.** As in the ceiling and our-labels runs; the replay has never included a simulator picture (the names are checked). All 24 runs, with both arms, are in galena/day-results.md.
 
 **Found.** No recipe passes in every fold. Far misses fall by a third in no fold: the count is 6 in one pool and 0 in the other two. False boxes in empty water rise on arena under every recipe. More empty water made arena worse, not better, and that is not explained yet: the empty pictures of the pack carry poles that look like flares, which may be what the model learns. The gentle rate fails on more folds than the base.
 

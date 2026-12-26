@@ -29,3 +29,15 @@ Start from the shipped weights. Replay: 150 pictures of the main pack chosen by 
 ## What would falsify it
 
 If the ceiling (perfect labels) does not pass the mark, the loop cannot pass with any labels: the reason is found before anything else is tried.
+
+## Second mark: the person also draws the props the detector never proposed (written before any run)
+
+After the first results (ledger 200): 196 of another team's 296 morning props have no detector box, so checking the unsure boxes cannot reach them.
+
+The arm: the same morning labels as before (the detector's boxes, a person on the unsure ones), plus the person draws every true prop of the morning film that has no box after that check. Each drawn box costs 8 seconds in the cost model (ledger 194). The model trains as the base recipe does.
+
+The mark, on another team's pool, against the perfect-label run of the same seed:
+1. misses in the run (misses_other) are within 5 of the perfect-label run's, for seed 0 (perfect: 20) and seed 1 (perfect: 22): at most 25 and at most 27;
+2. the minutes it costs for that morning film are written down beside the result, whatever they are.
+
+If it holds, the deck instruction is "look for what is missing" as well as "check the unsure ones". If it does not, the instruction stays as written, and the perfect labels' gap is reported as what a person cannot yet close by checking.
