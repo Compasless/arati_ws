@@ -81,6 +81,7 @@ def _build_parser():
         live_tuned = name in _LIVE_TUNED_COMMANDS
         for field in spec['fields']:
             has_default = field in spec['defaults']
+            must = field in spec['required'] if 'required' in spec else not has_default      # a row that says what it needs is believed
             if field in BOOL_FIELDS:
                 arg_type = _bool_arg
             elif field in STRING_FIELDS:
@@ -95,11 +96,11 @@ def _build_parser():
                 '(default: the vision.* manager parameter; set it under nodes: in bringup.yaml)'
                 if live_tuned and has_default
                 else (f'(default: {spec["defaults"][field]})'
-                      if has_default else '(required)'))
+                      if has_default else '(required)' if must else '(may be left out)'))
             cmd_parser.add_argument(
                 f'--{field}',
                 type=arg_type,
-                required=not has_default,
+                required=must,
                 default=cli_default,
                 help=help_default,
             )
