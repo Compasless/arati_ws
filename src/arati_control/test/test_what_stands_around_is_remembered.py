@@ -304,3 +304,16 @@ def test_a_line_that_moves_along_with_the_hull_never_counts_against_the_map_and_
             thing = x + 3.0 if moves else 5.0
             around.picture(k * .3, [Sight('flare_red', thing, 0.0, .1, .05, 0.0, thing - x, .8, .8)], at=(x, 0.0, 0.0), half_view=.7, way=x, blind=0.0, stream='f')
         assert any(k.sure for k in around.things) is sure, moves
+
+
+def test_a_gate_wider_than_the_picture_is_not_missing_when_two_marks_on_a_wall_look_like_one():
+    """633 pictures of a gate, and at 1.3 m, its posts outside the picture, 0.4 s of a false one 6 m on deleted it (simulated, 2026-12-27)."""
+    around, x = Around(), 0.0
+    for k in range(300):
+        x = 5.0 * k / 299                                                    # to 1.0 m before the gate at 6 m
+        real = Sight('final_gate', 6.0, 0.0, .1, .03, 0.0, 6.0 - x, .9, 0.0, .75)
+        false = Sight('final_gate', 11.8, 1.5, .3, .1, math.atan2(1.5, 11.8 - x), math.hypot(11.8 - x, 1.5), .6, 0.0, .75)
+        whole = math.atan2(.75, 6.0 - x) < HALF
+        around.picture(k / 30, [real if whole else false], at=(x, 0.0, 0.0), half_view=HALF, way=x, blind=0.0, stream='f')
+    gates = [t for t in around.things if t.name == 'final_gate']
+    assert any(abs(t.x - 6.0) < .3 and t.sure for t in gates), 'the gate it is swimming through is still where it stands'

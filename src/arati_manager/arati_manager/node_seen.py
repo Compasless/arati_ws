@@ -189,8 +189,11 @@ class SeenMixin:
         most = {}
         for k in around.things:
             most[k.name] = max(most.get(k.name, 0), k.hits)
+        # And what the hull was sent to stays what it swims to: another of its name is another thing, however often it is seen by now.
+        aimed, there = self.__dict__.get('_aimed', {}), {(around.run, k.number) for k in around.things}
         self._unlikely = {id(box) for (box, _), k in zip(whose, things)
-                          if k.hits < LIKELY * most.get(k.name, 0) or k.name != str(box[0]).strip().lower()} | no_place
+                          if k.hits < LIKELY * most.get(k.name, 0) or k.name != str(box[0]).strip().lower()
+                          or aimed.get(k.name) in there and aimed[k.name] != (around.run, k.number)} | no_place
         return {id(box): s._replace(range_m=math.hypot(k.x - eye[0], k.y - eye[1]), sd_2=k.sd)
                 for (box, s), k in zip(whose, things) if k.sure and not s.placed}
 
@@ -258,6 +261,8 @@ class SeenMixin:
             has = kept.get(one)
             if of:
                 k = min(of, key=lambda k: math.hypot(k.x - path.x, k.y - path.y))
+                if one == key:
+                    self.__dict__.setdefault('_aimed', {})[key] = around.run, k.number
                 x, y, sd, by = k.x, k.y, max(0.05, k.sd_now(path.length_m, path.blind_s)), f'by {k.hits} pictures'
             else:                               # never seen: where the course says it should stand, and only for a board that has no place
                 told = [t for t in self._told_things(path.run, yaw, around.things) if t[0] == one]
