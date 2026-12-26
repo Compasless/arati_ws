@@ -291,7 +291,9 @@ class Around:
             far = math.hypot(k.x - at[0], k.y - at[1])
             aside = math.remainder(math.atan2(k.y - at[1], k.x - at[0]) - at[2], 2.0 * math.pi)
             # A place not known to a few degrees may well stand outside the picture.
-            room = INNER * half_view - math.atan2(k.sd_now(way, blind), max(far, 0.1))
+            # Nor is a gate missing whose posts stand left and right of it: at 1.3 m it was let go of in 0.4 s, and two marks on the wall behind were
+            # the only gate left, while the hull swam through the real one (simulated, 2026-12-27).
+            room = INNER * half_view - math.atan2(k.sd_now(way, blind) + k.half_m, max(far, 0.1))
             # From as far as it was ever seen a detector finds it now and then; from a third of that, nearly always.
             surely = min(1.0, (0.75 - far / k.far) / 0.4)
             if k.name not in partly and stream in k.looked and far > NEAREST_M and surely > 0.0 and abs(aside) < room:
