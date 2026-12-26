@@ -19,7 +19,7 @@ Only one set on this machine is one film with frame numbers and audited boxes: t
 | sam_carry20 | ft20's boxes, each tightened by SAM 2.1 from its own box (the mix, on ft20) |
 | carry20 | the checked boxes of the nearest checked picture, tightened by SAM 2.1 from that box (no video tracking: SAM 2 image prompts, not propagation) |
 
-N checked pictures are spread evenly over the film's frames. Test pictures are the rest that lie at least 60 frames from every checked picture.
+N checked pictures are spread evenly over the film's frames. Test pictures are the rest that, for every checked picture, lie at least 60 frames from it OR in another scene (the exam's near-duplicate cluster). The 60-frame rule alone left 2 test pictures at N=5 and N=20 and none at N=50, because the film is 239 frames long; the coordinator's "or a scene away" alternative is used, and this change was made before any training.
 
 ## Measures
 
