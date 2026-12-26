@@ -42,6 +42,21 @@ def at_full_speed():
         stop.set()
 
 
+def cool(limit: int = 85) -> None:
+    """Waits while the card is above `limit` C, between passes: the laptop's card reached 87 C once, and that is the stop line."""
+    import subprocess
+    while True:
+        out = subprocess.run(['nvidia-smi', '--query-gpu=temperature.gpu', '--format=csv,noheader'], capture_output=True, text=True).stdout.strip()
+        try:
+            hot = float(out.splitlines()[0])
+        except (ValueError, IndexError):
+            return
+        if hot <= limit:
+            return
+        print(f'GPU at {hot:.0f} C: waiting', flush=True)
+        time.sleep(30)
+
+
 def recipe(name: str, changes=()) -> dict:
     book = yaml.safe_load((HERE / 'recipes.yaml').read_text())
     if name not in book or name == 'base':
@@ -90,6 +105,14 @@ def train(name: str, book: dict, pack: pathlib.Path, resume: bool) -> pathlib.Pa
     net = YOLO(str(last if resume and last.exists() else weights))
     net.add_callback('on_train_batch_end', on_batch)
     net.add_callback('on_fit_epoch_end', on_epoch)
+    net.add_callback('on_fit_epoch_end', lambda _t: cool())          # the card cools between passes
+    seen = {'batches': 0}
+
+    def on_batch(_trainer):                                           # and inside a pass: a check every 50 batches
+        seen['batches'] += 1
+        if seen['batches'] % 50 == 0:
+            cool()
+    net.add_callback('on_train_batch_end', on_batch)
     how, steps = {}, []
     if near:
         from near import Near
@@ -114,6 +137,9 @@ def train(name: str, book: dict, pack: pathlib.Path, resume: bool) -> pathlib.Pa
 
 
 def main() -> int:
+    if sys.argv[1:2] == ['day']:                 # galena/train.py day label|train|experiment ...: the one-day loop (day.py)
+        import day
+        return day.main(sys.argv[2:])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('recipes', nargs='*')
     ap.add_argument('--pack', type=pathlib.Path)
