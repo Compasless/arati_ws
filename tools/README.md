@@ -237,6 +237,7 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 | `sun_or_noise.py` | Does the flow node call sensor noise sunlight, and what does that cost? Real clips, less light. |
 | `synthetic_floor.py` | Synthetic pool floor with exact velocity: score a point tracker against truth. |
 | `tau_from_scale.py` | Rank the four scale sources against a KNOWN-CONSTANT-SPEED approach. |
+| `the_square_by_a_map_from_the_deck.py` | How near the hull comes to the Surfacing Square by a map somebody made from the deck. |
 | `tile_grating_real.py` | Does the tile grating read a REAL pool floor? Bead v8j; the bar there was written first. |
 | `tracker_ab.py` | Which tracker closes more gaps on REAL competition footage? The question this settles, with numbers rather than an argument: the coast layer exists to bridge detection gaps, and nobody has ever ... |
 | `truth/` | Hand-labelled truth for the studies: when a target is really in view, labelled by eye from the frames and independently of any model, so a tracker or detector can be scored rather than compared with ... |

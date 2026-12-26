@@ -2,7 +2,7 @@
 
 The path starts where the hull was armed, and bearing 0 is where the bow pointed then. A bow one degree off, or a camera whose metre is 2 % out, puts a thing
 22 m away half a metre beside its place. One seen prop can only shift the map. Two or more far apart tell the turn and the stretch as well, and what is
-known of both beforehand keeps one badly placed prop from turning the pool: a start is laid within two degrees, a metre within three hundredths.
+known of both beforehand keeps one badly placed prop from turning the pool: a start is laid within four degrees, a metre within three hundredths.
 
     place = fit([(told_x, told_y, seen_x, seen_y, sd), ...], north)
     place(x, y)            # of the pool, on the path's axes
@@ -14,7 +14,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-TURN_SD = math.radians(2.0)     # how far off bearing 0 a hull is armed
+TURN_SD = math.radians(4.0)     # how far off bearing 0 hands put a hull down: judged, nobody has measured it
 METRE_SD = 0.03                 # of the bottom camera's metre, before a tile or the depth was taped
 SHIFT_SD_M = 2.0
 STRAY = 3.0                     # sigma: a prop further off than this from what the others say is left out
