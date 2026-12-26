@@ -6,6 +6,8 @@ from __future__ import annotations
 import math
 import time as _time
 
+from arati_control.fc.srot_protocol import DIST_MAX_M
+
 from .client import MoveFailed, MoveRejected
 
 SPEED_MPS = 0.4       # as true as 0.2 over 2 and 5 m, and it stops within 0.32 m (measured-bars 170)
@@ -34,6 +36,12 @@ def swim(arati, metres: float, speed_mps: float = SPEED_MPS, axis: str = 'surge'
     whether the board would not start it at all. A cancel is raised. `wait=False`: a refused leg is not asked for again.
     """
     way = -1.0 if metres < 0 else 1.0
+    if abs(metres) > DIST_MAX_M:                    # the arena is 50 m long, and the board takes no more than this in one move
+        left, refused = swim(arati, way * DIST_MAX_M, speed_mps, axis, wait)
+        rest = metres - way * DIST_MAX_M
+        if abs(left) >= 0.1:                        # it ended early: what is left of it, and all that nobody swam
+            return left + rest, refused
+        return swim(arati, rest, speed_mps, axis, wait)[0], False
     left, end = float(metres), _time.monotonic() + leg_budget_s(metres, speed_mps)
     asked, why = _time.monotonic(), 'DENIED'
     while _time.monotonic() < end:

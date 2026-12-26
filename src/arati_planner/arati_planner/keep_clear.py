@@ -19,8 +19,8 @@ import time as _time
 from .client import MoveFailed, MoveRejected
 from .swim import SPEED_MPS, swim
 
-# The hull at SAUVC's widest: 0.16 m to a roll pod, 0.35 m to the bow or the stern.
-HULL_ASIDE_M, HULL_ENDS_M = 0.16, 0.35
+# The hull at SAUVC's widest: 0.205 m to the shell over a roll pod (docs/assets/cad/hull.arti; 0.16 without the shell), 0.35 m to the bow or the stern.
+HULL_ASIDE_M, HULL_ENDS_M = 0.205, 0.35
 
 
 class KeepClear:

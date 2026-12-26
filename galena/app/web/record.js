@@ -1,5 +1,5 @@
 // The ledger's own writing as a page, and the way of a network to the chip.
-import { $, ask, src } from "./kit.js";
+import { $, ask, src, BOOK, PUBLIC, to } from "./kit.js";
 import { head } from "./app.js";
 
 // --- the record's own writing, as a page. Nodes only: nothing in a text becomes markup of ours --------------------------------------
@@ -18,7 +18,7 @@ function link(words, to, at) {
   if (/^https?:/.test(to)) return $("a", { href: to, target: "_blank", rel: "noreferrer" }, inline(words));
   const path = to.split("#")[0]; if (!path.endsWith(".md")) return $("span", {}, inline(words));
   const parts = at.split("/").slice(0, -1); path.split("/").forEach((p) => { if (p === "..") parts.pop(); else if (p !== ".") parts.push(p); });
-  return $("a", { href: `/ledger?doc=${encodeURIComponent(parts.join("/"))}` }, inline(words));
+  return $("a", { href: PUBLIC ? BOOK + parts.join("/") : to("ledger", { doc: parts.join("/") }) }, inline(words));
 }
 const cells = (l) => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
 export function text(md, at = "") {

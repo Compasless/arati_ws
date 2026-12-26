@@ -26,8 +26,15 @@ export const ago = (t) => { if (typeof t === "string") t = Date.parse(t) / 1000;
 export const INK = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
 
 const key = document.querySelector("meta[name=galena]").content;
+// The public copy (galena/publish.py) has no server: its pages are ?p=ledger, its answers are files, and it holds only what is in the repository.
+export const PUBLIC = key === "public", BOOK = "https://github.com/Compasless/arati_ws/blob/main/.claude/context/";
+export const to = (path, q = {}) => { const all = new URLSearchParams(PUBLIC && path ? { p: path, ...q } : q).toString(); return (PUBLIC ? "./" : `/${path}`) + (all ? `?${all}` : ""); };
+export const file = (path) => (PUBLIC ? { "/hull/hull-viewer.js": "../assets/hull-viewer.js", "/hull/hull.arti": "../assets/cad/hull.arti" }[path] || `.${path}` : path);
+const finds = async (find) => { const all = await (await fetch("./data/words.json")).json(), said = find.toLowerCase().split(/\s+/).filter(Boolean), out = {};
+  for (const [k, text] of Object.entries(all)) if (said.length && said.every((w) => text.toLowerCase().includes(w))) { const at = text.toLowerCase().indexOf(said[0]); out[k] = text.slice(Math.max(0, at - 70), at + 120); } return out; };
 export async function ask(path, q) {
-  const r = await fetch(`/api/${path}${q ? "?" + new URLSearchParams(q) : ""}`);
+  if (PUBLIC && path === "words") return finds(q.find);
+  const r = await fetch(PUBLIC ? `./data/${path}${q ? "-" + Object.values(q).join("-") : ""}.json` : `/api/${path}${q ? "?" + new URLSearchParams(q) : ""}`);
   const d = await r.json();
   if (!r.ok) throw new Error(d.error || r.status);
   return d;
@@ -51,7 +58,7 @@ export function hint(ev, ...what) {
 export const unhint = () => tip.classList.remove("on");
 export const hinted = (what) => ({ onpointermove: (ev) => hint(ev, ...[what()].flat()), onpointerleave: unhint });
 // Where a number comes from: press it to read the method.
-export const src = (n) => { const page = String(n).replace(/, \d+$/, ""); return $("a", { class: "src", href: /^\d+[a-z]?$/.test(page) ? `/ledger?n=${page}` : `/ledger?doc=${encodeURIComponent(page)}`, title: "read how it was measured" }, /^\d+[a-z]?$/.test(page) ? `entry ${page}` : "source"); };
+export const src = (n) => { const page = String(n).replace(/, \d+$/, ""); return $("a", { class: "src", href: /^\d+[a-z]?$/.test(page) ? to("ledger", { n: page }) : PUBLIC ? BOOK + page : to("ledger", { doc: page }), title: "read how it was measured" }, /^\d+[a-z]?$/.test(page) ? `entry ${page}` : "source"); };
 export const seg = (options, on, pick) => $("span", { class: "seg", role: "group" }, options.map(([v, words]) =>
   $("button", { class: v === on ? "on" : "", "aria-pressed": String(v === on), onclick: () => pick(v) }, words)));
 export const tiles = (...t) => $("div", { class: "tiles" }, t.filter(Boolean).map(([name, value, unit]) => $("div", { class: "tile" }, $("span", { class: "lab" }, name), $("span", { class: "v" }, value, unit ? $("small", {}, " " + unit) : ""))));

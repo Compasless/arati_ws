@@ -1,0 +1,1 @@
+{"key":"B-166","says":"a damaged firmware manifest crashed `connect`, and a partial one was trusted","found":"reproduced","day":"2026-12-15","state":"fixed","fixed":true,"body":"#710. Every field is now checked for type and value, the build id must be the start of the ELF hash, and\n`connect` names each file it ignored and why."}

@@ -17,7 +17,7 @@ from arati_planner.missions.competition_config import (
     SAUVC_MODEL,
     SAUVC_TETHER_PAUSE_S,
 )
-from arati_planner.swim import go_on, hold_place, swim, turn_by
+from arati_planner.swim import go_on, hold_place, turn_by
 
 MAX_DEPTH_M = -SAUVC_MAX_DEPTH_M
 DIVES_TO_M = -SAUVC_GATE_PASS_DEPTH_M
@@ -58,14 +58,17 @@ def in_front(arati, course) -> None:
     beside it: edge on, 97 px wide, it was placed 3 m short, and swum past in front of it (simulated, 2026-12-26)."""
     for _ in range(2):
         at = arati.where(GATE)
-        if not at.known:
+        if not (at.known or at.told):
             return
         ahead, right = (at.range_m * f(math.radians(at.bearing_deg)) for f in (math.cos, math.sin))
-        if not abs(right) > ahead or arati.clear and arati.clear.beside(right):         # and nothing when nobody measured how far it is
+        if not abs(right) > ahead:                      # and nothing when nobody measured how far it is
             return
         arati.note('gate', f'{ahead:.1f} m ahead and {right:+.1f} m to the right: getting in front of it first')
-        swim(arati, ahead - FRONT_M)
-        swim(arati, right, axis='sway')
+        # Bow first and round what must not be touched, never sideways: on 9.7 m to port, where nobody looked, it swam into the orange flare that it
+        # had on its map, and the final was over (simulated, 2026-12-27).
+        turn_by(arati, math.degrees(math.atan2(right, ahead - FRONT_M)))
+        go_on(arati, math.hypot(right, ahead - FRONT_M))
+        turn_by(arati, course - arati.held_heading())
         arati.search(GATE, how='look', seconds=20)
         turn_by(arati, course - arati.held_heading())
 
@@ -79,13 +82,18 @@ def gate(arati, course) -> bool:
         seen = arati.where(GATE).known
         arati.note('gate', 'passed' if seen else 'swum through where the map has it, and never seen', success=seen)
         return True
-    for how, seconds in [(SAUVC_GATE_SIDE, 10), ('forward', 25), ('look', 40), ('forward', 10)]:
+    # Told but not taped, as somebody saw it from the deck: go there, looking on the way. Straight ahead first cost a minute when it stood 41 degrees aside
+    # (simulated, 2026-12-27).
+    for how, seconds in [('last_seen' if at.told else None, 40), (SAUVC_GATE_SIDE, 10), ('forward', 25), ('look', 40), ('forward', 10)]:
         if how and arati.search(GATE, how=how, seconds=seconds):
             turn_by(arati, course - arati.held_heading())         # the gate is met square
             in_front(arati, course)
-            if arati.vision.through(GATE, beyond=1.5):
+            if arati.vision.through(GATE, beyond=1.5) and arati.where(GATE).known:
                 arati.note('gate', 'passed')
                 return True
+            # Glimpsed for a moment and lost, it was "passed" 13.6 m beside it by the map alone, and three flares counted for nothing
+            # (simulated, 2026-12-27). Nobody passed a gate that nobody has seen stand somewhere: it is looked for again.
+            arati.note('gate', 'its line crossed without a sure sight of it: looked for again', success=False)
     turn_by(arati, course - arati.held_heading())
     now = arati.travel()
     gone = now.since(began).forward_m if began and now and now.since(began) else 0.0

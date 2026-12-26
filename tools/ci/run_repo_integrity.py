@@ -50,6 +50,7 @@ GUARDS = (
     'test/test_published_test_counts_are_the_last_run.py',
     'test/test_dependabot_respects_numpy_one.py',
     'test/test_the_ledger_is_whole.py',
+    'test/test_the_public_galena_is_the_ledger.py',
     'test/test_python_names_resolve.py',
     'test/test_shell_scripts_pass_shellcheck.py',
     'test/test_workflows_pass_actionlint.py',
