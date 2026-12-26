@@ -106,6 +106,13 @@ def train(name: str, book: dict, pack: pathlib.Path, resume: bool) -> pathlib.Pa
     net.add_callback('on_train_batch_end', on_batch)
     net.add_callback('on_fit_epoch_end', on_epoch)
     net.add_callback('on_fit_epoch_end', lambda _t: cool())          # the card cools between passes
+    seen = {'batches': 0}
+
+    def on_batch(_trainer):                                           # and inside a pass: a check every 50 batches
+        seen['batches'] += 1
+        if seen['batches'] % 50 == 0:
+            cool()
+    net.add_callback('on_train_batch_end', on_batch)
     how, steps = {}, []
     if near:
         from near import Near
