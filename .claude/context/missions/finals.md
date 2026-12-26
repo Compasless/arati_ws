@@ -68,8 +68,7 @@ lane is **-1.0 m** (`SAUVC_QUAL_MAX_DEPTH_M`). The top 15 teams reach the finals
 
 | what | result | where it is written |
 |---|---|---|
-| the whole finals run, three simulated arenas, one run each | 135, 75 and 75 points, in 220, 229 and 278 s. Every one of three gates and nine flares was met first time, and every hit was felt by the board. The order was the drawn one, red, yellow, blue, on arena 1 only | measured-bars section 172 |
-| the first version, legs steered from the Pi, before the board was set from the map | 55, 75 and 75 points | measured-bars section 172 |
+| the finals run | being flown again: until 2026-12-26 the simulator let the hull pass through a flare, so no score from it is quoted here | withdrawn, 2026-12-26 |
 | the drum: a ball over it, from 5 to 14 m away by the forward camera alone | ends over it in 23.5 s, 51 cm off in the median | measured-bars section 173 |
 | one touch of a pole makes a good box for a drum 73 times in 100, a flare 70, a gate 33 | ledger 186 |
 | the surfacing square, laid on the pool's map by every prop seen, within 70 cm in 86 of 100; by the last prop alone 59 | ledger 184 |
