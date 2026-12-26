@@ -202,7 +202,9 @@ class SeenMixin:
     def _around_tick(self) -> None:
         got = self._around_now()
         if got is not None:
-            told = [{'name': n, 'x_m': round(x, 2), 'y_m': round(y, 2), 'sd_m': sd} for n, x, y, sd in self._told_here()]
+            around = self._around_map(self._flow_path)
+            around.told = self._told_here()
+            told = [{'name': n, 'x_m': round(x, 2), 'y_m': round(y, 2), 'sd_m': sd} for n, x, y, sd in around.told]
             path, yaw = self._flow_path, heading_at(self._yaw_history, time.time())
             lies = self._pool_lies(path.run, yaw, self._around_map(path).things)
             # For a map: the hull on the same axes, and how the pool lies on them.

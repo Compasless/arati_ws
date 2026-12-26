@@ -107,3 +107,21 @@ def test_the_range_uses_the_width_it_is_given():
     two = WhereMixin.range_to(see, 'qual_gate', width_m=3.0)
     assert two[0] == pytest.approx(2 * one[0])
     assert 1.333 * 500 * 1.5 / 300 == pytest.approx(one[0], rel=0.08)
+
+
+def test_a_way_longer_than_the_board_takes_is_swum_in_legs():
+    """22.5 m to the red flare: nine refusals in 5 s, and then by the clock (simulated, 2026-12-27). The arena is 50 m long."""
+    legs = []
+
+    class _Any:
+        log = None
+
+        def travel(self):
+            return None
+
+        def move_distance(self, target, **_):
+            assert abs(target) <= swim.DIST_MAX_M
+            legs.append(target)
+    assert swim.swim(_Any(), 47.5) == (0.0, False) and legs == [20.0, 20.0, 7.5]
+    legs.clear()
+    assert swim.swim(_Any(), -22.0, axis='sway') == (0.0, False) and legs == [-20.0, -2.0]

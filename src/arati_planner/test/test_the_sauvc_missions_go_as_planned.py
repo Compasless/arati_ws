@@ -210,7 +210,7 @@ def test_a_surveyed_gate_is_gone_to_by_the_map_and_said_to_be_seen_only_when_it_
 
 
 @pytest.mark.parametrize('told, sure_m, misses, does', [
-    (False, 0.3, 0, []), (True, 1.5, 0, []),                                        # not on the map, or put there by hand: no way for it
+    (False, 0.3, 0, []), (True, 1.5, 0, ['over']),                                  # not on the map: no way for it; put there by hand: two points of time for a chance of 20
     (True, 0.3, 0, ['over']), (True, 0.3, 1, ['over', ('yaw_left', 40.0), ('on', 3.8)])])
 def test_the_square_is_gone_to_by_the_map_to_its_end(monkeypatch, told, sure_m, misses, does):
     """The board gave it up 3.8 m short, as nothing sees it: coming up there is worth nothing, the rest of the way 20 points."""

@@ -79,7 +79,9 @@ def gate(arati, course) -> bool:
         seen = arati.where(GATE).known
         arati.note('gate', 'passed' if seen else 'swum through where the map has it, and never seen', success=seen)
         return True
-    for how, seconds in [(SAUVC_GATE_SIDE, 10), ('forward', 25), ('look', 40), ('forward', 10)]:
+    # Told but not taped, as somebody saw it from the deck: go there, looking on the way. Straight ahead first cost a minute when it stood 41 degrees aside
+    # (simulated, 2026-12-27).
+    for how, seconds in [('last_seen' if at.told else None, 40), (SAUVC_GATE_SIDE, 10), ('forward', 25), ('look', 40), ('forward', 10)]:
         if how and arati.search(GATE, how=how, seconds=seconds):
             turn_by(arati, course - arati.held_heading())         # the gate is met square
             in_front(arati, course)

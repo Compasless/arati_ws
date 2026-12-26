@@ -48,9 +48,10 @@ def run(arati, log=None):
 
 
 def to_the_square(arati) -> None:
-    """20 more for coming up inside the floating frame. No model knows it, so it is gone to only when it was MEASURED on the pool's map."""
+    """20 more for coming up inside the floating frame. No model knows it, so it is gone to by the pool's map, taped or only seen from
+    the deck: the way costs about two points of time, and coming up beside it no more."""
     at = arati.where(SQUARE)
-    if at.told and at.sure_m < 1.0:
+    if at.told:
         res = arati.vision.over(SQUARE, duration=120)
         if not res:
             # The board gives a place up when its doubt has grown, for a camera ought to see it by then. None knows the square: it was

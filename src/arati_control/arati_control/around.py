@@ -8,6 +8,10 @@ goes round what it holds. One map, so no two parts of the stack think a flare st
 
 Axes are the downward camera's path (`flow_path.py`): origin at the last arm, x north, y east.
 
+Pictures from one spot are one look, however many. When the pool's map, which people made, says that a name stands elsewhere, a place counts only
+after the hull has moved and the thing has not (`_against_the_map`). Turning on the spot, a lane line that ran away from the bow was "the red flare,
+0.4 m ahead" in twelve pictures, against a map that had it 24 m off, and the mission called it hit (simulated, 2026-12-27).
+
 Three things take a place off the map, because a detector is not always right:
   - it should be in the picture and is not, again and again;
   - it moves with the hull. A gate does not: what is always 5 m ahead is a pattern on a wall;
@@ -39,6 +43,7 @@ RANGE_SD = 0.05         # and this share by the view: a box may end above a pole
 STEP_M = 0.1            # pictures from one spot share their error: a new look is this much way on
 STILL, ONE = 0.03, 0.1  # of a look: one more picture from the same spot, and any one picture at most
 FOLLOWS_M = 1.0         # a sure place that has walked further than this, beyond its error, is none
+FAR_OFF = 3.0           # sigma: a place this far from where the map has its name contradicts it
 INNER = 0.8             # of the half-view a thing should be in, to say that it is missing
 NEAREST_M, KEPT = 1.0, 40
 GLIMPSED = 5            # pictures: what was seen in as many and is let go is still the first place to look, when its name is looked for again
@@ -93,10 +98,13 @@ class Thing:
         self.looked = set()             # detector streams that have found it, so that look for it
         self.mark = ''
         self.apart = set()              # numbers of its name seen beside it in one picture
+        self.born, self.base = None, 0.0        # (where the eye was, where it was put) at first; how far the eye has been from there while seeing it
+        self.walked = 0.0                       # how far its last picture put it from its first
+        self.denied = False                     # the pool's map has it elsewhere, and it was not seen from two spots yet
 
     @property
     def sure(self) -> bool:
-        return self.evidence >= SURE and self.hits >= 3 and self.sd < VAGUE_M
+        return self.evidence >= SURE and self.hits >= 3 and self.sd < VAGUE_M and not self.denied
 
     def sd_now(self, way: float, blind: float) -> float:
         return math.hypot(self.sd, DRIFT * (way - self.last_way) + BLIND_MPS * (blind - self.last_blind))
@@ -192,6 +200,13 @@ class Thing:
         self.long = xl * p + yl * q + ll * w
         self.sd = math.sqrt(0.5 * (xx + yy) + math.hypot(0.5 * (xx - yy), xy))
 
+    def seen_from(self, at, s: Sight) -> None:
+        if self.born is None:
+            self.born = at[0], at[1], s.x, s.y
+        x, y, sx, sy = self.born
+        if (base := math.hypot(at[0] - x, at[1] - y)) >= self.base:
+            self.base, self.walked = base, math.hypot(s.x - sx, s.y - sy)
+
     def follows(self) -> bool:
         """It has walked since it became sure, by more than either place was wrong."""
         return self.was is not None and (math.hypot(self.x - self.was[0], self.y - self.was[1])
@@ -202,6 +217,7 @@ class Around:
     def __init__(self) -> None:
         self.run, self.things, self.track, self.before, self._next = None, [], deque(maxlen=400), {}, 1
         self.glimpsed = {}              # name -> the thing last let go of, while nothing else of that name is known
+        self.told = []                  # (name, x, y, sd): where the pool's map has things, on the path; whoever feeds this keeps it fresh
 
     def begin(self, run: int) -> None:
         """Another arm or disarm: the path starts at 0, so no place on it means what it did."""
@@ -247,6 +263,7 @@ class Around:
                         free.remove(thing)
                         thing.doubt(q)
                         thing.saw(r, t, way, blind, stream)
+                        thing.seen_from(at, r)
                         thing.name_it(s.name, s.pole_m, max(math.hypot(thing.x - at[0], thing.y - at[1]), NEAREST_M) ** -2)
                         took[id(s)] = thing
             for s in sights if known else ():       # what is no new thing, and no news of where the old one stands
@@ -261,12 +278,15 @@ class Around:
                 self.things.append(thing)
                 thing.half_m = s.half_m
                 thing.saw(s, t, way, blind, stream)
+                thing.seen_from(at, s)
                 thing.name_it(s.name, s.pole_m, max(s.range_m, NEAREST_M) ** -2)
         for s in sights:
             for z in sights:
                 if z is not s and z.name == s.name and abs(math.remainder(z.line - s.line, 2.0 * math.pi)) > BESIDE:
                     took[id(s)].apart.add(took[id(z)].number)
         self._join_what_is_one(took, at)
+        for k in self.things:
+            k.denied = self._against_the_map(k)
         for k in free:
             far = math.hypot(k.x - at[0], k.y - at[1])
             aside = math.remainder(math.atan2(k.y - at[1], k.x - at[0]) - at[2], 2.0 * math.pi)
@@ -295,6 +315,14 @@ class Around:
         if len(self.things) > KEPT:
             self.things = sorted(self.things, key=lambda k: (not k.mark, -k.evidence, -k.last_t))[:KEPT]
         return [took[id(s)] for s in sights]
+
+    def _against_the_map(self, k) -> bool:
+        """Whether the map has this name elsewhere, and nothing but looks from one spot speaks against the map. Of several things told by one
+        name any may be it. What stands still while the hull swims a metre is there, whatever the map says: people move props."""
+        told = [t for t in self.told if t[0] == k.name]
+        if not told or any(math.hypot(k.x - x, k.y - y) < FAR_OFF * math.hypot(sd, k.sd) for _, x, y, sd in told):
+            return False
+        return k.base < FOLLOWS_M or k.walked > 0.5 * k.base
 
     @staticmethod
     def _is(k, s, at, sd: float) -> bool:

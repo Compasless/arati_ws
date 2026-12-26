@@ -283,3 +283,24 @@ def test_a_mark_read_twice_is_no_glimpse():
     hull.x, hull.way = 5.0, 5.0
     hull.look(60)
     assert not hull.sure() and hull.map.record()['glimpsed'] == []
+
+
+def test_a_lane_line_against_the_map_is_no_flare_however_many_pictures_say_so():
+    """The hull turned on the spot; twelve pictures had "the red flare" 0.4 m before the bow, and the map had it 24 m off (simulated, 2026-12-27)."""
+    for told, sure in (([], True), ([('flare_red', 13.0, 15.0, 1.5)], False)):
+        around = Around()
+        around.told = told
+        for k in range(12):
+            around.picture(k * .3, [Sight('flare_red', 12.4, -8.1, .02, .02, math.pi / 2, .4, .8, .8)], at=(12.4, -8.5, math.pi / 2), half_view=.7, way=20.0, blind=0.0, stream='f')
+        assert any(k.sure for k in around.things) is sure
+
+
+def test_a_line_that_moves_along_with_the_hull_never_counts_against_the_map_and_a_flare_somebody_moved_does():
+    for moves, sure in ((True, False), (False, True)):
+        around = Around()
+        around.told = [('flare_red', 30.0, 15.0, 1.5)]
+        for k in range(16):
+            x = .15 * k
+            thing = x + 3.0 if moves else 5.0
+            around.picture(k * .3, [Sight('flare_red', thing, 0.0, .1, .05, 0.0, thing - x, .8, .8)], at=(x, 0.0, 0.0), half_view=.7, way=x, blind=0.0, stream='f')
+        assert any(k.sure for k in around.things) is sure, moves
