@@ -61,11 +61,21 @@ def find(address: str) -> pathlib.Path:
     root = roots().get(name)
     if root is None or not rest:
         raise PermissionError(address)
-    real = pathlib.Path(os.path.realpath(root / rest))
-    allowed = [pathlib.Path(os.path.realpath(r)) for r in roots().values()]
-    if '..' in pathlib.PurePosixPath(rest).parts or not any(real.is_relative_to(r) for r in allowed):
+    if '..' in pathlib.PurePosixPath(rest).parts:
         raise PermissionError(address)
-    return real
+    real = os.path.realpath(os.path.join(root, rest))
+    for r in roots().values():
+        if real.startswith(os.path.realpath(r) + os.sep):
+            return pathlib.Path(real)
+    raise PermissionError(address)
+
+
+def one_of(folder, name: str) -> pathlib.Path:
+    """The entry of a folder that has this name. A request picks from what is there: it never writes a path."""
+    for p in sorted(pathlib.Path(folder).iterdir()) if pathlib.Path(folder).is_dir() else []:
+        if p.name == name:
+            return p
+    raise KeyError(name)
 
 
 def address(path) -> str:
@@ -133,7 +143,7 @@ def training() -> dict:
     runs.sort(key=lambda r: (r['state'] not in ('training', 'starting'), -r['at']))
     book = yaml.safe_load((GALENA / 'recipes.yaml').read_text())
     packs = [dict(name=p.name, pictures=_count(p)) for p in sorted((RUNS / 'packs').glob('*/')) if list(p.glob('*.yaml'))]
-    return dict(runs=runs, base=book.pop('base'), recipes=book, packs=packs, machines=machines(), trials=trials())
+    return dict(runs=runs, base=book.pop('base'), recipes=book, packs=packs, beginnings=list(beginnings()), machines=machines(), trials=trials())
 
 
 @functools.lru_cache(maxsize=256)
@@ -246,7 +256,8 @@ def set_root(name):
 
 def exam_pictures(exam: str, answers: str, bar: float, kind='', what='missed', where='', far='', offset=0, limit=48) -> dict:
     """The exam's pictures with what one model said of each: `what` is missed, false, found or all."""
-    file = RUNS / 'answers' / pathlib.Path(exam).name / pathlib.Path(answers).name
+    asked = one_of(RUNS / 'answers', exam)
+    file, exam = one_of(asked, answers), asked.name
     out, total, counts = [], 0, dict(missed=0, false=0, found=0, pictures=0)
     for name, said in _answers(file).items():
         if where and name != where:
@@ -422,6 +433,11 @@ def usable() -> list:
     # The one the missions ask for first: it is what a film or a picture is shown to as a rule.
     ship.sort(key=lambda m: not m['name'].startswith(mission_model() + ','))
     return ship[:1] + out + ship[1:]
+
+
+def beginnings() -> dict:
+    """{name: file} of what a training may start from: the published networks that were fetched, and our own."""
+    return {**{p.name: str(p) for p in sorted(RUNS.glob('*.pt'))}, **{m['name']: m['path'] for m in usable()}}
 
 
 @functools.lru_cache

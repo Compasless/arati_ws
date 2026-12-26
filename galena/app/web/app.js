@@ -50,7 +50,7 @@ async function now(box, { alive }) {
     tiles(["best on the exam", num(best && best.ap, 3), "AP"], ["its range", best && best.range ? `${num(best.range[0], 2)} to ${num(best.range[1], 2)}` : "--"], ["photon to detection", num(c.photon_to_detection_ms.value, 0), "ms"],
       ["pictures learnt from", count(Math.max(...t.packs.map((p) => p.pictures)))], card ? ["this card", num(card.busy, 0), `% busy, ${num(card.hot, 0)} \u00b0C`] : null),
     run ? $("div", { class: "card hot", style: "margin-bottom:14px" }, runLine(run)) : $("p", { class: "note" }, "Nothing is training now."),
-    $("h2", {}, "The way of a picture"), $("p", { class: "sub" }, "Press a stage. A time stands where one was measured; where none stands, nobody has timed that stage by itself yet."), theChain(c),
+    $("h2", {}, "The way of a picture"), $("p", { class: "sub" }, "Press a stage. Times are from the vehicle's own computer. Two stages have none in the record, and say so."), theChain(c),
     $("h2", {}, "The five best models"), $("p", { class: "sub" }, `On exam ${m.exam}: real pools no model has learnt from. The thin line is the range of a score when the scenes are drawn again; two that overlap much are not told apart.`),
     $("div", { class: "card" }, bars(m.models.filter((x) => x.now).slice(0, 5).map((x) => ({ name: `${x.name}, ${x.size}`, v: x.ap, range: x.range })), { fmt: (v) => num(v, 3), max: 1, more: (r) => go("models") })));
 }
@@ -59,8 +59,8 @@ const runLine = (r) => $("div", {}, $("div", { class: "row" }, $("span", { class
 export function theChain(c) {
   const stages = c.chain, says = $("div", { class: "card", style: "margin-top:12px;min-height:104px" }), W = 1000, n = stages.length;
   const show = (i) => { bs.forEach((b, k) => b.classList.toggle("on", k === i)); const s = stages[i];
-    says.replaceChildren($("b", {}, s.name), $("span", { class: "soft" }, `  ${s.says}`), $("p", { style: "margin:8px 0 6px;max-width:84ch" }, s.does), src(s.bar)); };
-  const bs = stages.map((s, i) => $("button", { class: "stage-b", onclick: () => show(i), onfocus: () => show(i) }, $("b", {}, s.name), $("span", { class: "num" }, fin(s.ms) ? `${s.ms} ms` : "not timed")));
+    says.replaceChildren($("b", {}, s.name), $("span", { class: "soft" }, `  ${s.says}`), $("p", { style: "margin:8px 0 6px;max-width:84ch" }, s.does), src(s.bar || s.doc)); };
+  const bs = stages.map((s, i) => $("button", { class: "stage-b", onclick: () => show(i), onfocus: () => show(i) }, $("b", {}, s.name), $("span", { class: "num" }, fin(s.ms) ? `${s.ms} ms` : "no time")));
   const x = (i) => (i / n) * W + 8, still = matchMedia("(prefers-reduced-motion:reduce)").matches;
   const track = S("svg", { viewBox: `0 0 ${W} 30`, class: "ch", style: "grid-column:1/-1", "aria-hidden": "true" }, S("line", { x1: 8, x2: W, y1: 15, y2: 15, stroke: "var(--lit)", "stroke-width": 1.5 }),
     stages.map((_, i) => S("circle", { cx: x(i), cy: 15, r: 5, fill: "var(--d0)", stroke: "var(--ink3)", "stroke-width": 1.5 })),
@@ -119,7 +119,7 @@ function drawForm(form, d, refresh) {
   const recipe = $("select", { onchange: () => { why.textContent = d.recipes[recipe.value].why || ""; fields(); } }, names.map((n) => $("option", {}, n))), why = $("span", { class: "soft" }, d.recipes[names[0]].why || "");
   const pack = $("select", {}, d.packs.filter((p) => p.pictures).reverse().map((p) => $("option", { value: p.name }, `${p.name}, ${count(p.pictures)} pictures`))), name = $("input", { placeholder: "a name of its own", spellcheck: false }), grid = $("div", { class: "grid", style: "--min:150px;margin:14px 0" });
   const fields = () => { for (const k in set) delete set[k]; const now = { ...d.base, ...d.recipes[recipe.value] }; delete now.why;
-    grid.replaceChildren(...Object.entries(now).map(([k, v]) => $("label", { class: "f" }, k, $("input", { value: String(v), style: "width:100%", onchange: (e) => { if (e.target.value === String(v)) delete set[k]; else set[k] = e.target.value; const n = Object.keys(set); changed.replaceChildren(n.length ? $("span", { class: n.length > 1 ? "err" : "soft" }, `changed: ${n.map((x) => `${x} = ${set[x]}`).join(", ")}${n.length > 1 ? ". Two changes at once answer no question" : ""}`) : ""); } })))); };
+    grid.replaceChildren(...Object.entries(now).map(([k, v]) => $("label", { class: "f" }, k, (k === "weights" ? (attrs) => $("select", attrs, [...new Set([String(v), ...d.beginnings])].map((w) => $("option", { value: w, selected: w === String(v) }, w))) : (attrs) => $("input", attrs))({ value: String(v), style: "width:100%", onchange: (e) => { if (e.target.value === String(v)) delete set[k]; else set[k] = e.target.value; const n = Object.keys(set); changed.replaceChildren(n.length ? $("span", { class: n.length > 1 ? "err" : "soft" }, `changed: ${n.map((x) => `${x} = ${set[x]}`).join(", ")}${n.length > 1 ? ". Two changes at once answer no question" : ""}`) : ""); } })))); };
   fields();
   form.append($("div", { class: "row" }, $("label", { class: "f" }, "recipe", recipe), $("label", { class: "f" }, "pictures", pack), $("label", { class: "f" }, "name", name), why), grid, changed, $("div", { class: "row", style: "margin-top:12px" },
     $("button", { class: "main", onclick: async () => { say.className = "note"; say.textContent = "starting"; try { const s = await tell("train", { recipe: recipe.value, pack: pack.value, name: name.value.trim(), set }); say.textContent = `started: ${s.command}`; setTimeout(refresh, 1500); } catch (e) { say.className = "err"; say.textContent = e.message; } } }, "Start on this machine"), say));

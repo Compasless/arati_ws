@@ -50,7 +50,7 @@ export function hint(ev, ...what) {
 }
 export const unhint = () => tip.classList.remove("on");
 export const hinted = (what) => ({ onpointermove: (ev) => hint(ev, ...[what()].flat()), onpointerleave: unhint });
-export const src = (n) => $("span", { class: "src", title: `measured-bars.md, section ${n}` }, `bars ${n}`);
+export const src = (n) => $("span", { class: "src", title: typeof n === "number" ? `measured-bars.md, section ${n}` : n }, typeof n === "number" ? `bars ${n}` : n);
 export const seg = (options, on, pick) => $("span", { class: "seg", role: "group" }, options.map(([v, words]) =>
   $("button", { class: v === on ? "on" : "", "aria-pressed": String(v === on), onclick: () => pick(v) }, words)));
 export const tiles = (...t) => $("div", { class: "tiles" }, t.filter(Boolean).map(([name, value, unit]) => $("div", { class: "tile" }, $("span", { class: "lab" }, name), $("span", { class: "v" }, value, unit ? $("small", {}, " " + unit) : ""))));

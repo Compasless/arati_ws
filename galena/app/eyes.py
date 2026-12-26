@@ -118,14 +118,10 @@ def film(path, model, out, size, every, most) -> None:
 
 if __name__ == '__main__':
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument('--film')
-    a.add_argument('--model')
-    a.add_argument('--out', type=pathlib.Path)
-    a.add_argument('--size', type=int, default=640)
-    a.add_argument('--every', type=int, default=1)
-    a.add_argument('--most', type=float, default=120.0, help='seconds of film')
+    a.add_argument('--film', type=pathlib.Path, metavar='FOLDER', help='with asked.json in it: path, weights, size, every, most')
     o = a.parse_args()
     if o.film:
-        film(o.film, o.model, o.out, o.size, max(1, o.every), o.most)
+        ask = json.loads((o.film / 'asked.json').read_text())
+        film(ask['path'], ask['weights'], o.film, ask['size'], ask['every'], ask['most'])
     else:
         one_by_one()

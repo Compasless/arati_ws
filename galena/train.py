@@ -107,13 +107,19 @@ def train(name: str, book: dict, pack: pathlib.Path, resume: bool) -> pathlib.Pa
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('recipes', nargs='+')
-    ap.add_argument('--pack', required=True, type=pathlib.Path)
+    ap.add_argument('recipes', nargs='*')
+    ap.add_argument('--pack', type=pathlib.Path)
+    ap.add_argument('--job', type=pathlib.Path, help='a file with recipe, pack, name and set in it: how the app asks')
     ap.add_argument('--name', help='of the run; the recipe and the pack without it')
     ap.add_argument('--set', nargs='*', default=[], metavar='KEY=VALUE', help='change the recipe, for a trial')
     ap.add_argument('--resume', action='store_true')
     ap.add_argument('--no-judge', action='store_true')
     a = ap.parse_args()
+    if a.job:
+        d = json.loads(a.job.read_text())
+        a.recipes, a.pack, a.name, a.set = [d['recipe']], pathlib.Path(d['pack']), d['name'], d['set']
+    if not a.recipes or not a.pack:
+        ap.error('a recipe and --pack')
     if a.name and len(a.recipes) > 1:
         ap.error('--name is for one recipe')
     pack = a.pack.expanduser().resolve()

@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import hashlib
 import json
 import math
 import mimetypes
@@ -36,7 +35,9 @@ import store  # noqa: E402
 WEB, THEME = HERE / 'web', store.GALENA.parent / 'src/arati_batighor/theme'
 KEY = secrets.token_urlsafe(18)
 JOBS = store.DATA / 'galena/films_seen'
+TRAININGS = store.DATA / 'galena/trainings'
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,60}')
+VALUE = re.compile(r'[A-Za-z0-9.+-]{1,24}')          # of a setting: a number, true, or a word
 
 
 def python() -> str:
@@ -121,9 +122,10 @@ def get(path: str, q: dict):
 
 def usable(path: str) -> str:
     """Only a model of the list is loaded: a weights file is a program."""
-    if path not in {m['path'] for m in store.usable()}:
-        raise PermissionError('not one of our models')
-    return path
+    for m in store.usable():
+        if m['path'] == path:
+            return m['path']
+    raise PermissionError('not one of our models')
 
 
 def post(path: str, d: dict):
@@ -134,25 +136,34 @@ def post(path: str, d: dict):
     if path == 'labels':
         return store.save_labels(str(d['at']), d['boxes'])
     if path == 'film':
-        film, model = store.find(str(d['at'])), usable(str(d['model']))
-        size, every, most = int(d.get('size') or 640), max(1, int(d.get('every') or 1)), min(1800.0, float(d.get('most') or 60))
-        id_ = hashlib.sha1(json.dumps([str(film), model, os.path.getmtime(model), size, every, most]).encode()).hexdigest()[:12]
-        folder = JOBS / id_
-        if not (folder / 'boxes.json').exists() and state(id_).get('state') != 'running':
-            folder.mkdir(parents=True, exist_ok=True)
-            (folder / 'asked.json').write_text(json.dumps(dict(film=film.name, at=d['at'], model=next(m['name'] for m in store.usable() if m['path'] == model),
-                                                               size=size, every=every, most=most, when=time.time())))
-            (folder / 'state.json').write_text(json.dumps(dict(state='running', done=0)))
-            log = open(folder / 'log.txt', 'ab')                            # noqa: SIM115 -- the process owns it
-            subprocess.Popen(['nice', python(), str(HERE / 'eyes.py'), '--film', str(film), '--model', model, '--out', str(folder), '--size', str(size),
-                              '--every', str(every), '--most', str(most)], stdout=log, stderr=log, start_new_session=True)
-        return dict(id=id_)
+        return watch(d)
     raise KeyError(path)
 
 
+def watch(d: dict) -> dict:
+    """A film through a model: eyes.py reads what was asked from the folder it writes to. The same question is answered once."""
+    film, model = store.find(str(d['at'])), usable(str(d['model']))
+    if film.suffix not in store.FILM_EXT:
+        raise PermissionError('not a film')
+    ask = dict(film=film.name, at=store.address(film), path=str(film), weights=model, stamp=os.path.getmtime(model),
+               size=max(320, min(1280, int(d.get('size') or 640))), every=max(1, int(d.get('every') or 1)), most=min(1800.0, float(d.get('most') or 60)))
+    for file in JOBS.glob('*/asked.json'):
+        with contextlib.suppress(OSError, ValueError):
+            old = json.loads(file.read_text())
+            if all(old.get(k) == v for k, v in ask.items()) and state(file.parent.name).get('state') in ('running', 'done'):
+                return dict(id=file.parent.name)
+    folder = JOBS / secrets.token_hex(6)
+    folder.mkdir(parents=True)
+    (folder / 'asked.json').write_text(json.dumps(dict(ask, model=next(m['name'] for m in store.usable() if m['path'] == model), when=time.time())))
+    (folder / 'state.json').write_text(json.dumps(dict(state='running', done=0)))
+    log = open(folder / 'log.txt', 'ab')                                    # noqa: SIM115 -- the process owns it
+    subprocess.Popen(['nice', python(), str(HERE / 'eyes.py'), '--film', str(folder)], stdout=log, stderr=log, start_new_session=True)
+    return dict(id=folder.name)
+
+
 def state(id_: str) -> dict:
-    folder = JOBS / pathlib.Path(id_).name
-    out = dict(id=id_)
+    folder = store.one_of(JOBS, id_)
+    out = dict(id=folder.name)
     for f in ('asked.json', 'state.json'):
         with contextlib.suppress(OSError, ValueError):
             out.update(json.loads((folder / f).read_text()))
@@ -167,65 +178,79 @@ def seen() -> list:
     return sorted(out, key=lambda s: -s.get('when', 0))[:40]
 
 
-def at_work(name: str | None = None) -> dict:
-    """{name: process} of the trainings this app started that still run. The process itself is asked: `run.json` comes seconds later."""
+def asked_for() -> dict:
+    """{name: (its job file, its process or None)} of the trainings this app started, the newest of each name.
+    The process itself is asked whether it is still that training: `run.json` comes seconds later, and a number is given again."""
     out = {}
-    for file in (store.DATA / 'galena').glob(f'train_{name or "*"}.pid'):
-        who = file.stem.removeprefix('train_')
-        with contextlib.suppress(OSError, ValueError):
-            pid = int(file.read_text())
-            said = pathlib.Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')
-            if who.encode() in said and b'--name' in said:      # else the number is another process's by now
-                out[who] = pid
+    for job in sorted(TRAININGS.glob('*.json'), key=lambda f: f.stat().st_mtime):
+        with contextlib.suppress(OSError, ValueError, KeyError):
+            d, pid = json.loads(job.read_text()), None
+            with contextlib.suppress(OSError, ValueError):
+                p = int(job.with_suffix('.pid').read_text())
+                if str(job).encode() in pathlib.Path(f'/proc/{p}/cmdline').read_bytes().split(b'\0'):
+                    pid = p
+            out[d['name']] = (job, pid)
     return out
 
 
+def at_work() -> list:
+    return [name for name, (_, pid) in asked_for().items() if pid]
+
+
 def start(d: dict) -> dict:
-    """A training of this machine, exactly as from a shell: train.py RECIPE --pack P --name N --set k=v ..."""
-    recipe, pack, name = str(d['recipe']), store.RUNS / 'packs' / pathlib.Path(str(d['pack'])).name, str(d.get('name') or '').strip()
-    known = store.training()
-    if recipe not in known['recipes']:
-        raise ValueError(f'no recipe {recipe}')
-    if not pack.is_dir():
-        raise ValueError(f'no pack {pack.name}')
+    """A training of this machine, as from a shell. What was asked goes into a file, and train.py reads it: --job FILE."""
+    known, name = store.training(), str(d.get('name') or '').strip()
+    recipe = next((r for r in known['recipes'] if r == d.get('recipe')), None)
+    if recipe is None:
+        raise ValueError(f"no recipe {d.get('recipe')}")
+    pack = next((p['name'] for p in known['packs'] if p['name'] == d.get('pack')), None)
+    if pack is None:
+        raise ValueError(f"no pack {d.get('pack')}")
     if not NAME.fullmatch(name):
         raise ValueError('a name of letters, digits, - and _')
-    if (store.RUNS / 'runs' / name).exists():
+    if any(r['name'] == name for r in known['runs']):
         raise ValueError(f'{name} is there already: another name, or finish that one')
     if at_work() or any(r['state'] in ('training', 'starting') and r['id'].startswith('here/') for r in known['runs']):
         raise ValueError('one is training here already: two on one card both take twice as long')
-    sets = []
+    usual, sets = {**known['base'], **known['recipes'][recipe]}, {}
     for k, v in (d.get('set') or {}).items():
-        if k not in known['base'] and k not in known['recipes'][recipe]:
+        if k not in usual:
             raise ValueError(f'no setting {k}')
-        sets += [f'{k}={v}']
-    log = open(store.DATA / 'galena' / f'train_{name}.log', 'ab')           # noqa: SIM115 -- the process owns it
-    cmd = [python(), str(store.GALENA / 'train.py'), recipe, '--pack', str(pack), '--name', name, *(['--set', *sets] if sets else [])]
-    p = subprocess.Popen(cmd, cwd=store.GALENA, stdout=log, stderr=log, start_new_session=True)
-    (store.DATA / 'galena' / f'train_{name}.pid').write_text(str(p.pid))
-    return dict(started=name, command=' '.join(cmd[1:]))
+        if k == 'weights' and v != usual[k]:
+            if v not in store.beginnings():                     # a weights file is a program
+                raise PermissionError(f'{v} is not one of our models')
+            v = store.beginnings()[v]
+        elif not VALUE.fullmatch(str(v)):
+            raise ValueError(f'{k}: {v}')
+        sets[k] = v
+    TRAININGS.mkdir(parents=True, exist_ok=True)
+    job = TRAININGS / f'{secrets.token_hex(6)}.json'
+    job.write_text(json.dumps(dict(recipe=recipe, pack=str(store.RUNS / 'packs' / pack), name=name, set=[f'{k}={v}' for k, v in sets.items()]), indent=1))
+    log = open(job.with_suffix('.log'), 'ab')                               # noqa: SIM115 -- the process owns it
+    p = subprocess.Popen([python(), str(store.GALENA / 'train.py'), '--job', str(job)], cwd=store.GALENA, stdout=log, stderr=log, start_new_session=True)
+    job.with_suffix('.pid').write_text(str(p.pid))
+    return dict(started=name, command=f'train.py {recipe} --pack {pack} --name {name}' + (f" --set {' '.join(f'{k}={v}' for k, v in sets.items())}" if sets else ''))
 
 
 def stop(name: str) -> dict:
     """Asks a training this app started to end. Its last weights stay, and train.py --resume goes on from them."""
-    if not NAME.fullmatch(name):
-        raise ValueError(name)
-    if not (store.DATA / 'galena' / f'train_{name}.pid').exists():
+    if name not in asked_for():
         raise ValueError(f'{name} was not started from here: stop it where it was started')
-    pid = at_work(name).get(name)
+    pid = asked_for()[name][1]
     if pid is None:
         return dict(stopped=name, was='over already')
     for how in (signal.SIGTERM, signal.SIGKILL):        # not SIGINT: a program started in the background may have been told to ignore that
         with contextlib.suppress(ProcessLookupError):
             os.killpg(pid, how)
         for _ in range(40):
-            if not at_work(name):
+            if name not in at_work():
                 break
             time.sleep(0.2)
-    file = store.RUNS / 'runs' / name / 'run.json'
-    if file.exists():
-        from train import note
-        note(file.parent, state='stopped')
+    with contextlib.suppress(KeyError):
+        folder = store.one_of(store.RUNS / 'runs', name)
+        if (folder / 'run.json').exists():
+            from train import note
+            note(folder, state='stopped')
     return dict(stopped=name)
 
 
@@ -280,18 +305,12 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/pic':
                 return self._picture(store.find(q['at'][0]), int(q.get('w', ['0'])[0]))
             if path.startswith('/view/'):
-                return self._file(JOBS / pathlib.Path(path[6:]).name / 'view.mp4')
-            if path.startswith('/theme/'):
-                file = (THEME / path[7:]).resolve()
-                fonts = store.GALENA.parent / 'docs/assets/fonts'
-                if path.startswith('/theme/fonts/'):
-                    file = (fonts / pathlib.Path(path).name).resolve()
-                if file.is_file() and (file.is_relative_to(THEME.resolve()) or file.is_relative_to(fonts.resolve())):
-                    return self._file(file)
-                raise FileNotFoundError(path)
-            file = WEB / (pathlib.PurePosixPath(path).name if '.' in path else 'index.html')
-            if not file.is_file():
-                raise FileNotFoundError(path)
+                return self._file(store.one_of(JOBS, path[6:]) / 'view.mp4')
+            fonts = store.GALENA.parent / 'docs/assets/fonts'
+            for prefix, folder in (('/theme/fonts/', fonts), ('/theme/', THEME)):
+                if path.startswith(prefix):
+                    return self._file(store.one_of(folder, path.removeprefix(prefix)))
+            file = store.one_of(WEB, path[1:] if '.' in path else 'index.html')
             if file.name == 'index.html':
                 return self._send(file.read_text().replace('{{KEY}}', KEY).encode(), 'text/html; charset=utf-8')
             return self._file(file, keep=0)
@@ -382,23 +401,29 @@ def self_test() -> int:
     code, said = ask('/api/stop', dict(name='../../x'), **{'X-Galena': KEY})
     assert code == 400
     assert plain({'a': [float('nan'), 1.5, (float('inf'),)]}) == {'a': [None, 1.5, [None]]}
+    code, said = ask('/api/train', dict(recipe='v8n', pack='x', name='x', set=dict(weights='/tmp/any.pt')), **{'X-Galena': KEY})
+    assert code in (400, 403)
+    for bad in ('..', '../..', 'nothing'):
+        assert ask(f'/api/film?id={bad}')[0] == 404 and ask(f'/view/{bad}')[0] == 404
     # a training: seen at once, and really over when it was stopped
-    (store.DATA / 'galena').mkdir(parents=True, exist_ok=True)
-    pid = store.DATA / 'galena/train_self-test.pid'
-    fake = subprocess.Popen([sys.executable, '-c', 'import signal, time; signal.signal(signal.SIGINT, signal.SIG_IGN); time.sleep(60)', '--name', 'self-test'],
+    TRAININGS.mkdir(parents=True, exist_ok=True)
+    job = TRAININGS / 'self-test.json'
+    job.write_text(json.dumps(dict(name='self-test')))
+    fake = subprocess.Popen([sys.executable, '-c', 'import signal, time; signal.signal(signal.SIGINT, signal.SIG_IGN); time.sleep(60)', '--job', str(job)],
                             start_new_session=True)
     try:
-        pid.write_text(str(fake.pid))
+        job.with_suffix('.pid').write_text(str(fake.pid))
         for _ in range(50):
             if at_work():
                 break
             time.sleep(.05)
-        assert at_work().get('self-test') == fake.pid
+        assert 'self-test' in at_work()
         threading.Thread(target=fake.wait, daemon=True).start()             # or its name stays when it is gone
-        assert stop('self-test') == {'stopped': 'self-test'} and not at_work('self-test')
+        assert stop('self-test') == {'stopped': 'self-test'} and 'self-test' not in at_work()
         assert stop('self-test')['was'] == 'over already'
     finally:
-        pid.unlink()
+        job.unlink()
+        job.with_suffix('.pid').unlink()
         fake.kill()
     code, chip = ask('/api/chip')
     assert code == 200 and json.loads(chip)['chain'], 'the measured numbers are read'

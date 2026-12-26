@@ -1,13 +1,19 @@
-# What was measured of the chip and the live chain, for Galena's pages. Every number with the section of measured-bars.md that has its
-# method. A number that is not there is not here: `ms: null` is a stage nobody has timed by itself yet.
-chain:                          # from light to thrust, in the order it happens
-  - {name: camera, ms: 4.7, says: "210 pictures a second, one shutter for the whole picture", bar: 17, does: "The newest picture waits in a mailbox. A queue would hand over the oldest: 396 ms old instead of 17."}
-  - {name: decode, ms: null, says: "the camera's JPEG becomes pixels", bar: 118, does: "One channel is decoded for the camera that measures speed: half the time of colour."}
-  - {name: detector, ms: 6.3, says: "YOLOv8n on the Hailo-8, one context", bar: 98, does: "The network runs on the chip in 8 bits. The boxes come back as numbers and the Pi sorts them."}
-  - {name: tracker, ms: null, says: "OC-SORT gives each box a name that stays", bar: 88, does: "A box that is guessed for a moment is told apart from one that is seen."}
-  - {name: ladder, ms: null, says: "detection, held, follow, anchor, lost", bar: 35, does: "When the detector loses the thing, the next rung holds it: first the guess, then the pixels round it, then XFeat's memory of how it looks."}
-  - {name: place, ms: null, says: "a box becomes metres and a bearing", bar: 175, does: "Known size, the water's bending of light and the hull's lean make a place of it, and the board keeps it."}
+# What was measured of the chip and the live chain, for Galena's pages. Every number names where its method stands: `bar` is a section of
+# measured-bars.md, `doc` another page of .claude/context. `ms: null` is a stage that has no time in either.
+chain:                          # from light to thrust, in the order it happens, on Kutum
+  - {name: camera, ms: 4.2, says: "the picture reaches the mailbox", doc: "perception/hailo-vision.md, 10", does: "The newest picture waits in a mailbox. A queue would hand over the oldest: 396 ms old instead of 17."}
+  - {name: mailbox, ms: 4.3, says: "it waits until the detector is free, and its JPEG becomes pixels", doc: "perception/hailo-vision.md, 10", does: "1.9 ms of it is the decode. It was 13.8 ms while the chip's blocking call stopped every other thread: the asynchronous call lets them run."}
+  - {name: detector, ms: 10.2, says: "the network on the Hailo-8, and its boxes back", doc: "perception/hailo-vision.md, 10", does: "Timed in the running program with a network of three contexts. The one that ships now has not been timed on the vehicle's chip yet."}
+  - {name: tracker, ms: null, says: "OC-SORT gives each box a name that stays", bar: 88, does: "A box that is guessed for a moment is told apart from one that is seen. The record has what it finds, and no time of its own."}
+  - {name: ladder, ms: 1.9, says: "detection, held, follow, anchor, lost", bar: 77, does: "1.9 ms is following 200 points into the next picture, the rung that works in every gap. What each rung costs is on the page XFeat, flow, lock."}
+  - {name: place, ms: null, says: "a box becomes metres and a bearing", bar: 175, does: "Known size, the water's bending of light and the hull's lean make a place of it, and the board keeps it. No time of its own in the record."}
   - {name: board, ms: 2.0, says: "500 times a second", bar: 171, does: "The board flies to the place, not to the picture: a late picture costs nothing."}
+rungs:                          # what each rung of the lock costs, on Kutum
+  - {name: detection, ms: 18.0, says: "from the light to the box, every picture", bar: 3}
+  - {name: follow, ms: 1.9, says: "200 points into the next picture", bar: 77}
+  - {name: "follow, new points", ms: 6.8, says: "when too few are left: 200 corners looked for", bar: 77}
+  - {name: "anchor, one picture", ms: 17.7, says: "XFeat on the chip, waiting for its turn between two detectors included", bar: 28}
+  - {name: "anchor, one search", ms: 110, says: "against everything it remembers; on a thread of its own, so no other rung waits", bar: 112}
 photon_to_detection_ms: {value: 18.0, bar: 3}
 models:                         # the same data, the same passes, on the chip
   - {name: yolo11n, contexts: 3, fps: 97.8, ms: 8.33, ap8: 0.981, ap: 0.988, bar: 98}
@@ -21,8 +27,9 @@ depth:                          # pictures under way at once, a 3-context networ
 eight_bits:                     # what 8 bits cost the model on the vehicle, emulated on this machine
   model: sauvc_v8s
   exam: 88402235ff
-  ap: 0.870
-  ap8: 0.872
+  ap_card: 0.880                # the trained file, on a graphics card
+  ap: 0.870                     # the same network in full precision, through the chip's own parser
+  ap8: 0.872                    # and in the chip's 8 bits
 sharing:                        # one chip, three networks
   - {what: "both detectors alone", forward: 30.1, downward: 44.9, xfeat: null, bar: 95}
   - {what: "with XFeat 3 times a second", forward: 30.1, downward: 42.6, xfeat: 3.1, bar: 95}
