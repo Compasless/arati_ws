@@ -2,9 +2,10 @@ import { $, S, ask, tell, pic, num, pct, count, took, ago, fin, INK, hint, unhin
 import { label } from "./label.js";
 import { films } from "./films.js";
 import { chain, memory } from "./chain.js";
+import { shelf } from "./shelf.js";
 
 const PAGES = [
-  ["", "Now", now], ["training", "Training", training], ["models", "Models", models], ["exam", "The exam", exam], ["pictures", "Pictures, labels", label],
+  ["", "Now", now], ["training", "Training", training], ["models", "Models", shelf], ["scores", "Scores", models], ["exam", "The exam", exam], ["pictures", "Pictures, labels", label],
   ["films", "Any film", films], ["chain", "Chip, live chain", chain], ["memory", "XFeat, flow, lock", memory],
 ];
 const page = document.getElementById("page"), rail = document.getElementById("rail");
@@ -52,7 +53,7 @@ async function now(box, { alive }) {
     run ? $("div", { class: "card hot", style: "margin-bottom:14px" }, runLine(run)) : $("p", { class: "note" }, "Nothing is training now."),
     $("h2", {}, "The way of a picture"), $("p", { class: "sub" }, "Press a stage. Times are from the vehicle's own computer. Two stages have none in the record, and say so."), theChain(c),
     $("h2", {}, "The five best models"), $("p", { class: "sub" }, `On exam ${m.exam}: real pools no model has learnt from. The thin line is the range of a score when the scenes are drawn again; two that overlap much are not told apart.`),
-    $("div", { class: "card" }, bars(m.models.filter((x) => x.now).slice(0, 5).map((x) => ({ name: `${x.name}, ${x.size}`, v: x.ap, range: x.range })), { fmt: (v) => num(v, 3), max: 1, more: (r) => go("models") })));
+    $("div", { class: "card" }, bars(m.models.filter((x) => x.now).slice(0, 5).map((x) => ({ name: `${x.name}, ${x.size}`, v: x.ap, range: x.range })), { fmt: (v) => num(v, 3), max: 1, more: (r) => go("scores") })));
 }
 const runLine = (r) => $("div", {}, $("div", { class: "row" }, $("span", { class: "state live" }, r.state), $("b", {}, r.name), $("span", { class: "soft" }, r.why), $("span", { class: "num", style: "margin-left:auto" }, `pass ${r.epoch ?? "--"} of ${r.epochs ?? "--"}, ${took(r.left_s)} left`)), $("progress", { max: 1, value: r.done, style: "margin-top:12px" }));
 
@@ -129,7 +130,7 @@ function drawForm(form, d, refresh) {
 async function models(box, { alive, query, keep }) {
   const d = await ask("models"); if (!alive()) return;
   let exam_ = query().exam || d.exam, a = query().a, b = query().b; const out = $("div"), pickers = $("div", { class: "row bar" });
-  box.append(...head("Models", "Every model that sat the exam: five sets of real pools, none of which any of them learnt from. Pick two to see where one is better."), pickers, out);
+  box.append(...head("Scores", "Every model that sat the exam: five sets of real pools, none of which any of them learnt from. Pick two to see where one is better."), pickers, out);
   const draw = () => {
     const rows = d.models.filter((m) => m.exam === exam_), id = (m) => `${m.name}@${m.size}`;
     const A = rows.find((m) => id(m) === a) || rows[0], B = rows.find((m) => id(m) === b);
@@ -147,7 +148,6 @@ async function models(box, { alive, query, keep }) {
         groups("by pool", "AP over the props of each set.", Object.keys(A.sets).filter((s) => s !== "empty_water"), (m, s) => { const v = Object.values((m.sets[s] || {}).kinds || {}).filter((x) => x.truths); return v.length ? v.reduce((q, x) => q + x.ap, 0) / v.length : null; }, { nhq_gate_flare: "our pool, 2025", practice_2026: "practice 2026", arena: "SAUVC's own pool", another_team: "another team's pool", mirpur_gate: "Mirpur, murky" }),
         $("div", { class: "card" }, $("div", { class: "lab" }, "how far its word can be taken"), $("p", { class: "note", style: "margin:4px 0 8px" }, "Of the boxes it gives so much, how many are right. On the dashed line it says what it knows; under it it boasts."), trust(two))),
       $("div", { class: "row bar" }, A.answers ? $("button", { onclick: () => go("exam", { exam: exam_, answers: A.answers, bar: A.bar, name: A.name }) }, `See the pictures ${A.name} got wrong`) : ""),
-      $("h2", {}, "On the vehicle"), $("div", { class: "grid" }, d.vehicle.map((v) => $("div", { class: "card" }, $("b", {}, v.name), $("p", { class: "soft", style: "margin:6px 0" }, v.says || "--"), $("div", { class: "note" }, `${v.files.join(", ") || "no weights in git"}; kept above ${v.conf ?? "--"}`)))),
       $("h2", {}, "Questions that were tried"), $("p", { class: "sub" }, "One difference an arm, the same start, two seeds, the arms taking turns. A better answer is a new trial, not a feeling."),
       $("div", { class: "grid" }, d.trials.map((t) => $("div", { class: "card" }, $("b", {}, t.question || t.name), $("p", { class: "note" }, `${t.name}: ${t.arms.join(" against ")}`), $("p", { class: "soft", style: "margin:0" }, t.answer || "")))));
   };

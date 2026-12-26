@@ -11,7 +11,8 @@ galena/app/serve.py --tailnet          # http://localhost:8792, and this machine
 |---|---|
 | Now | what is learning, which model is best and by how much, the way of a picture from light to thrust |
 | Training | every run here and on Homie: curves over each other, what differs between them, what they cost; start one, stop one |
-| Models | everyone's score on the same exam, by distance, prop and pool; two side by side; how far a score can be believed |
+| Models | all of them since 2023, named by what they find; open one for its pictures, props, places, water and who made its boxes |
+| Scores | everyone's score on the same exam, by distance, prop and pool; two side by side; how far a score can be believed |
 | The exam | every prop a model missed, in red, and every box it made up; any model asked again on the spot |
 | Pictures, labels | all sets in one place; boxes put right with a mouse and one key a class. What was there is kept in `labelling/before_galena`; the exam's are locked |
 | Any film | any of the library's films through any model, and the bar moved while it plays |
@@ -67,6 +68,7 @@ cannot decide goes to `review.py`, where a person judges each prop once, not onc
 | `hue.py` | which colour a flare or a drum is. The detector only finds it |
 | `from_run.py` | a recorded run (Recording tab: `training`) as pictures, each with depth, lean, turn rates, motors, speeds, boxes, the map and the mission's line at that instant |
 | `label.py`, `review.py` | boxes for a new film, and a page to put them right |
+| `card.py` | a card for every model: its props, the pictures and boxes of each, where they came from, who drew the boxes, the water. Nothing in a weights file is run |
 | `app/` | Galena's own pages, above |
 
 ## What to believe

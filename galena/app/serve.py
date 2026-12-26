@@ -24,6 +24,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -100,6 +101,10 @@ def get(path: str, q: dict):
         raise KeyError(one('id'))
     if path == 'models':
         return store.models()
+    if path == 'cards':
+        return store.cards()
+    if path == 'card':
+        return store.cards(one('id'))
     if path == 'exam':
         return store.exam_pictures(one('exam'), one('answers'), float(one('bar', '.25')), one('kind'), one('what', 'missed'), one('set'), one('far'),
                                    int(one('offset', '0')), min(96, int(one('limit', '48'))))
@@ -289,6 +294,11 @@ class Handler(BaseHTTPRequestHandler):
             part = f.read(last - first + 1)
         return self._send(part, kind, 206, more=[('Content-Range', f'bytes {first}-{last}/{size}'), ('Accept-Ranges', 'bytes')])
 
+    def _broke(self, exc):
+        traceback.print_exc()
+        with contextlib.suppress(OSError):
+            self._json(dict(error=f'{type(exc).__name__}: {exc}'), 500)
+
     def _ours(self) -> bool:
         """The page of this server asks, and not another site through the same browser (its name may be made to point here)."""
         host = (self.headers.get('Host') or '').rsplit(':', 1)[0].strip('[]')
@@ -317,6 +327,8 @@ class Handler(BaseHTTPRequestHandler):
         except (PermissionError, KeyError, FileNotFoundError, ValueError) as exc:
             code = 403 if isinstance(exc, PermissionError) else 404 if isinstance(exc, (KeyError, FileNotFoundError)) else 400
             return self._json(dict(error=f'{exc}'), code)
+        except Exception as exc:                            # noqa: BLE001 -- the page says what broke, instead of a closed door
+            return self._broke(exc)
 
     def _picture(self, file, width):
         if file.suffix.lower() not in store.IMG_EXT:
@@ -342,6 +354,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(post(urlsplit(self.path).path.removeprefix('/api/'), json.loads(self.rfile.read(n) or b'{}')))
         except (PermissionError, KeyError, FileNotFoundError, ValueError, TypeError) as exc:
             return self._json(dict(error=f'{exc}'), 403 if isinstance(exc, PermissionError) else 400)
+        except Exception as exc:                            # noqa: BLE001
+            return self._broke(exc)
 
 
 def follow(where, to) -> None:

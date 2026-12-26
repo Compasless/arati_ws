@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import csv
 import functools
+import hashlib
 import json
 import math
 import os
@@ -44,7 +45,7 @@ def library() -> pathlib.Path | None:
         from library_root import library as at
         root = pathlib.Path(at())
         return root if root.is_dir() else None
-    except Exception:           # noqa: BLE001 -- no library on this machine is a state, not a fault
+    except (Exception, SystemExit):         # noqa: BLE001 -- no library on this machine is a state, not a fault
         return None
 
 
@@ -221,6 +222,35 @@ def models() -> dict:
     exams = [dict(id=f.stem, pictures=sum(len(v['rows']) for v in json.loads(f.read_text()).values() if isinstance(v, dict) and 'rows' in v))
              for f in sorted((RUNS / 'exams').glob('*.json')) if len(f.stem) == 10]
     return dict(exam=exam, exams=exams, models=rows, vehicle=on_the_vehicle(), trials=trials(), kinds=KINDS)
+
+
+def cards(id_=None):
+    """Every model with what it learnt from, as card.py counted it; or one, whole."""
+    file = DATA / 'galena/cards.json'
+    if not file.exists():
+        return dict(cards=[])
+    known, asked, sat = json.loads(file.read_text()), mission_model(), {}
+    for s in scores():
+        if s.get('exam') == newest_exam() and '#' not in s['model']:
+            sat.setdefault(s['model'], s)
+    out = []
+    for c in known['cards']:
+        places = [c['path'], *c.get('also', [])]
+        mine, learnt = hashlib.sha1(c['path'].encode()).hexdigest()[:10], c['learnt'] or {}
+        s = next((sat[p] for p in places if p in sat), None)
+        score = dict(ap=number(s.get('ap')), range=s.get('ap_95')) if s else None
+        if id_ == mine:
+            return dict({k: v for k, v in c.items() if k != 'path'}, id=mine, score=score, at=_try(c['path']) or pathlib.Path(c['path']).name)
+        if id_ is None:
+            out.append(dict(id=mine, slug=c['slug'], words=c['words'], run=c['run'], whose=c['whose'], net=c['net'], date=c['date'], props=c['props'], passes=c['passes'], score=score,
+                            pictures=learnt.get('pictures'), asked=c['whose'] == 'on the vehicle' and c['run'] == asked, also=len(c.get('also', [])),
+                            waters=[dict(name=x['name'], n=x['pictures'], **x['water']) for x in learnt.get('sources', []) if x.get('water')],
+                            **{'from': ', '.join(filter(None, [learnt.get('name'), learnt.get('year')]))}))
+    if id_ is not None:
+        raise KeyError(id_)
+    out.sort(key=lambda c: c['date'] or '', reverse=True)
+    out.sort(key=lambda c: not c['asked'])
+    return dict(at=known['at'], cards=out)
 
 
 def _answers_name(s):

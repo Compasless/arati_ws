@@ -1,0 +1,16 @@
+# What is known of the sets a pack is mixed from, beyond their pictures (mix.yaml has how each is read). Only what was looked at or told:
+# a thing that is not here is not known, and a card says so.
+# drawn: true when no camera took them, `mostly` when a few were taken. labels: who made the boxes, when it was not the publisher.
+simulator: {drawn: true, labels: exact, where: "arati_sim: every pool, light and floor it can draw"}
+ewro6: {drawn: true}
+rov: {drawn: mostly}
+orca: {where: "five pools, one of them green, at night"}
+sauvcsas: {where: "two pools, the competition's among them"}
+piqja_gate: {where: "a gate in a corridor"}
+qualification: {where: "one gate through a fisheye lens"}
+murky_gate: {where: "murky water"}
+sy_uni: {where: "a university's pool"}
+sy_friend: {where: "another team's pool"}
+sy_online: {where: "pictures found online"}
+sy_online_gate: {where: "pictures found online"}
+empty: {where: "our own films, none of SAUVC's props in them", labels: none needed}

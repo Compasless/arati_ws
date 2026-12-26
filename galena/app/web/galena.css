@@ -103,6 +103,10 @@ svg.ch .hit{fill:transparent}
 .kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 18px;font-size:13px}
 .kv dt{color:var(--ink3)}
 .kv dd{margin:0;font-family:var(--mono);overflow-wrap:anywhere}
+.prop{display:inline-flex;gap:7px;align-items:center;font-size:12.5px;padding:3px 9px;border:1px solid var(--lit);border-radius:3px;background:var(--d2);color:var(--ink);min-height:0}
+.prop i{width:8px;height:8px;border-radius:50%;background:var(--k)}
+.prop.on{background:var(--d3);border-color:var(--ink2);box-shadow:inset 0 -2px 0 var(--red)}
+button.prop{min-height:32px}
 kbd{font:11px var(--mono);border:1px solid var(--lit);border-radius:2px;padding:1px 5px;color:var(--ink2)}
 progress{appearance:none;width:100%;height:4px;border:0;background:var(--rule);display:block}
 progress::-webkit-progress-bar{background:var(--rule)}
