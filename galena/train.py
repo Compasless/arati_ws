@@ -42,6 +42,21 @@ def at_full_speed():
         stop.set()
 
 
+def cool(limit: int = 85) -> None:
+    """Waits while the card is above `limit` C, between passes: the laptop's card reached 87 C once, and that is the stop line."""
+    import subprocess
+    while True:
+        out = subprocess.run(['nvidia-smi', '--query-gpu=temperature.gpu', '--format=csv,noheader'], capture_output=True, text=True).stdout.strip()
+        try:
+            hot = float(out.splitlines()[0])
+        except (ValueError, IndexError):
+            return
+        if hot <= limit:
+            return
+        print(f'GPU at {hot:.0f} C: waiting', flush=True)
+        time.sleep(30)
+
+
 def recipe(name: str, changes=()) -> dict:
     book = yaml.safe_load((HERE / 'recipes.yaml').read_text())
     if name not in book or name == 'base':
@@ -90,6 +105,7 @@ def train(name: str, book: dict, pack: pathlib.Path, resume: bool) -> pathlib.Pa
     net = YOLO(str(last if resume and last.exists() else weights))
     net.add_callback('on_train_batch_end', on_batch)
     net.add_callback('on_fit_epoch_end', on_epoch)
+    net.add_callback('on_fit_epoch_end', lambda _t: cool())          # the card cools between passes
     how, steps = {}, []
     if near:
         from near import Near
