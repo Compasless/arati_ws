@@ -176,7 +176,7 @@ recorded footage (the 2025 gate at Mirpur with `gate_sharks` forward, the 2026 b
 bench, **BUILT, NEVER FLOWN** in the hull. Only curated recorded clips are ever shown here, never a
 live camera.
 
-![The cockpit: both cameras with the lock drawn over them, the Control Center with the emergency keys pinned, the vehicle, the hull in 3D and each camera's lock ladder](../../../../docs/imgs/readme/batighor-cockpit.webp)
+![The cockpit during a simulated final: the cameras, the running command in words, the map of the run and the three safety keys](../../../../docs/imgs/readme/batighor-cockpit.webp)
 
 ![The vision view, animated: detections, the lock ladder lighting, and the lock's authority on its 0 to 1 axis](../../../../docs/imgs/readme/batighor-vision.webp)
 
@@ -216,8 +216,8 @@ terminal, not a frame: it speaks ttyd's WebSocket protocol and draws with xterm.
 in `panels/instruments/` with its licence and wrapped in by `panels.py`. A frame cannot work in the
 desktop app, which loads its page from `file://` under `default-src 'self'` and refuses to frame
 ttyd (`net::ERR_BLOCKED_BY_CSP`, Lichtblick 1.31, 2026-12-18); its WebSocket connections are allowed.
-The cockpit's Control Center has no verb card: a mission arms itself, and the operator types
-on Kutum's terminals; the **Drive** tab keeps it, the one place a verb is typed.
+The cockpit has the three safety keys and no other control: a mission arms itself, and the operator types
+on Kutum's terminals; the **Drive** tab is the one place a verb is typed.
 `tools/bench/rehearse_board.py` is a board to rehearse a whole mission on, against
 `mav_device:=udpin:127.0.0.1:14555`: dives and turns at a set rate, SIGUSR1 pulls the kill
 switch (moves then refused, as Hengla does), SIGUSR2 restores it. With `--floor` it has a

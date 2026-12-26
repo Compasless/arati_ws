@@ -66,14 +66,21 @@ last bar breathing.
 
 ## The cockpit (`arati_layout`)
 
-![The cockpit: the forward camera on the gate with its box and a track, the downward camera on the bins with the flow node's tracked points, the Control Center with STOP, SURFACE and DISARM, the Vehicle gauges, the hull in 3D, and the Vision panel with each camera's lock ladder and perception stages.](../../../docs/imgs/batighor/arati_layout.webp)
+![The cockpit during a simulated final: the forward camera largest, the downward camera and the vehicle's numbers under it; at the right the running command in words with the last five steps, the map with the way swum and the flares it found, and the three safety keys.](../../../docs/imgs/batighor/arati_layout.webp)
 
-The console's first tab (`/` opens the console, `batighor`: the status strip over a tab per
-view), in three columns read left to right: the two cameras,
-each column as wide as its 16:9 pictures (the vehicle profiles' 640x360, read from `cameras.yaml` by the test); the Control Center at full height; and the
-vehicle's numbers and attitude over the Vision panel and the lock authority it holds with.
+The console's first tab (`/` opens the console, `batighor`: the status strip over a tab per view), made for a run (owner, 2026-12-24: it "looks wrong during
+missions"; its largest part was an empty log). It answers in this order what a person on the deck asks:
 
-- **Control Center**: STOP, SURFACE and DISARM first and pinned, for anyone, one press,
+- **What does it see**: the forward picture, the largest thing on the screen; every other camera of `crew.CAMERAS` in the row below, beside the vehicle's numbers.
+- **What does it do now** (`Now`): the running command as a sentence ("Swimming to the red flare and 0.4 m past it"), its clock against its limit, what stands in its
+  way, and the last five steps with how each ended. The words are `SAYS` in `panels/instruments`; a test holds them to the command table. That the manager lives is told
+  by the state it sends 20 times a second: of commands it speaks only when one begins or ends, up to a minute apart.
+- **Where is it** (`RunMap`): the pool, the way swum, the things found. Without a course it is drawn from the start. The rulebook's zones lie quiet under it.
+- **STOP, SURFACE, DISARM**, for anyone, one press. Arming, commands by hand and starting a mission are on **Drive**.
+
+What the other panels show:
+
+- **Drive** (its tab): STOP, SURFACE and DISARM first and pinned, for anyone, one press,
   one row of three keys sized by the panel's width, each saying under its name what
   it does (hold here; go up, stay up; motors off). Below them your name and who else
   is here, arming behind two ticks, every verb with its own fields or typed

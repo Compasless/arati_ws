@@ -355,7 +355,7 @@ def test_the_control_center_shows_every_key_without_scrolling():
     seen = 0
     for data, tab in _console_tabs():
         for pid, (_, h) in _boxes(tab['layout'], TAB_BODY_W_PX, TAB_BODY_PX, {}).items():
-            if pid.startswith(views.PANEL + 'ControlCenter!'):
+            if pid.startswith(views.PANEL + 'Drive!'):
                 seen += 1
                 assert h - TITLE_PX >= CONTROL_PX, (tab['title'], pid, round(h))
     assert seen
