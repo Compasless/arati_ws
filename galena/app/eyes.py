@@ -96,6 +96,17 @@ def one_by_one() -> None:
                 raise OSError('not a picture')
             t = time.perf_counter()
             got = warm[key](frame)
+            if q.get('mix'):                                 # the mix: our model's boxes, each tightened by SAM 2.1 from its own box
+                sam = warm.get('sam') or Sam()
+                warm['sam'] = sam
+                rows = []
+                for name, s_, box in shares(got, frame):
+                    if s_ < .25:
+                        continue
+                    tight = sam({'picture': q['picture'], 'round': box[2:]}).get('box')
+                    rows.append([name, s_, *(tight or box[2:])])
+                print(json.dumps(dict(boxes=rows, mix=True, ms=round(1e3 * (time.perf_counter() - t), 1))), flush=True)
+                continue
             print(json.dumps(dict(boxes=shares(got, frame), ms=round(1e3 * (time.perf_counter() - t), 1))), flush=True)
         except Exception as exc:                            # noqa: BLE001 -- the next question is answered all the same
             print(json.dumps(dict(error=f'{type(exc).__name__}: {exc}')), flush=True)

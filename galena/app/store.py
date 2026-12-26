@@ -394,6 +394,12 @@ def on_the_vehicle() -> list:
 
 
 # --- pictures and labels ------------------------------------------------------------------------------------------------------
+def credits() -> dict:
+    """galena/credits.yaml (written by credit.py from each set's own files): team, link, licence, date, by source."""
+    file = GALENA / 'credits.yaml'
+    return yaml.safe_load(file.read_text()) if file.exists() else {}
+
+
 def collections() -> list:
     """Every folder of pictures that has labels, or could: packs, labelled films, public sets, exam sets."""
     out = []
@@ -446,6 +452,8 @@ def look(at: str, kind='', offset=0, limit=60, order='') -> dict:
         files, kind = [f for f in files if pathlib.Path(f).name in waiting], ''
     if order == 'mixed':                    # another corner of the set each time the page is opened, the same all along it
         files = sorted(files, key=lambda f: hash(f) % 1000003)
+    if order == 'useful':                   # the work most worth doing first: no label yet, then a proposal no person has checked, then the rest
+        files = sorted(files, key=lambda f: (label_of(f).exists(), pathlib.Path(f).name not in waiting, f))
     for f in files:
         if kind != '':
             label = label_of(f)

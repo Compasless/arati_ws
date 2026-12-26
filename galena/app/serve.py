@@ -92,6 +92,8 @@ EYES = Eyes()
 # --- what the page may ask -----------------------------------------------------------------------------------------------------
 def get(path: str, q: dict):
     one = lambda k, d='': q.get(k, [d])[0]                                  # noqa: E731
+    if path == 'credits':                    # who made each set of pictures, and its licence as its own page states it
+        return store.credits()
     if path == 'training':
         return store.training()
     if path == 'run':
@@ -114,7 +116,7 @@ def get(path: str, q: dict):
         return store.exam_pictures(one('exam'), one('answers'), float(one('bar', '.25')), one('kind'), one('what', 'missed'), one('set'), one('far'),
                                    int(one('offset', '0')), min(96, int(one('limit', '48'))))
     if path == 'look':
-        return EYES.ask(model=usable(one('model')), picture=str(store.find(one('at'))), size=int(one('size', '640')))
+        return EYES.ask(model=usable(one('model')), picture=str(store.find(one('at'))), size=int(one('size', '640')), mix=bool(one('mix')))
     if path == 'collections':
         return store.collections()
     if path == 'pictures':

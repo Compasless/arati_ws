@@ -1,0 +1,247 @@
+# Written by galena/credit.py on 2026-12-26 from each set's own files. Do not edit by hand.
+curtis:
+  at: datasets/universe/curtis-ur4hl__sauvc-yix63__v1
+  team: Roboflow account curtis-ur4hl (the team is not named on the page)
+  link: https://universe.roboflow.com/curtis-ur4hl/sauvc-yix63/dataset/1
+  licence: CC BY 4.0
+  dated: '2026-11-21'
+firizki:
+  at: datasets/universe/firizki-jtzrs__sauvc-2025-wkqzj__v1
+  team: Roboflow account firizki-jtzrs (the team is not named on the page)
+  link: https://universe.roboflow.com/firizki-jtzrs/sauvc-2025-wkqzj/dataset/1
+  licence: CC BY 4.0
+  dated: '2026-11-21'
+mdp:
+  at: datasets/universe/mdp-k3kwz__sauvc-2025-cbgri__v1
+  team: Roboflow account mdp-k3kwz (the team is not named on the page)
+  link: https://universe.roboflow.com/mdp-k3kwz/sauvc-2025-cbgri/dataset/1
+  licence: CC BY 4.0
+  dated: '2026-11-21'
+husin:
+  at: datasets/universe/husin-almahdi-smebe__sauvc-ylr5x__v9
+  team: Roboflow account husin-almahdi-smebe (the team is not named on the page)
+  link: https://universe.roboflow.com/husin-almahdi-smebe/sauvc-ylr5x/dataset/9
+  licence: CC BY 4.0
+  dated: '2026-11-21'
+mahindra_drum:
+  at: datasets/universe/mahindra-university-a10fi__drum-o5abj__v1
+  team: Roboflow account mahindra-university-a10fi (the team is not named on the page)
+  link: https://universe.roboflow.com/mahindra-university-a10fi/drum-o5abj/dataset/1
+  licence: CC BY 4.0
+  dated: '2026-11-21'
+mahindra_gate:
+  at: datasets/universe/mahindra-university-a10fi__gate-flare-combined__v1
+  team: Roboflow account mahindra-university-a10fi (the team is not named on the page)
+  link: https://universe.roboflow.com/mahindra-university-a10fi/gate-flare-combined/dataset/1
+  licence: CC BY 4.0
+  dated: '2026-11-21'
+malocclusion:
+  at: datasets/universe/malocclusion__sauvc-o23xq__v1
+  team: Roboflow account malocclusion (the team is not named on the page)
+  link: https://universe.roboflow.com/malocclusion/sauvc-o23xq/dataset/1
+  licence: CC BY 4.0
+  dated: '2026-11-21'
+mecatron_2024:
+  at: datasets/universe/mecatron-2024__sauvc__v10
+  team: Roboflow account mecatron-2024 (the team is not named on the page)
+  link: https://universe.roboflow.com/mecatron-2024/sauvc/dataset/10
+  licence: BY-NC-SA 4.0
+  dated: '2026-11-21'
+mecatron_2025:
+  at: datasets/universe/mecatron-2025-sauvc__sauvc-2025-jelwr__v8
+  team: Roboflow account mecatron-2025-sauvc (the team is not named on the page)
+  link: https://universe.roboflow.com/mecatron-2025-sauvc/sauvc-2025-jelwr/dataset/8
+  licence: CC BY 4.0
+  dated: '2026-11-21'
+ntu_v3:
+  at: datasets/universe/ntu-vi51k__sauvc-v3__v7
+  team: Roboflow account ntu-vi51k (the team is not named on the page)
+  link: https://universe.roboflow.com/ntu-vi51k/sauvc-v3/dataset/7
+  licence: CC BY 4.0
+  dated: '2026-11-21'
+ewro6:
+  at: datasets/universe/sauvc-ewro6__sauvc-mw2lg__v7
+  team: Roboflow account sauvc-ewro6 (the team is not named on the page)
+  link: https://universe.roboflow.com/sauvc-ewro6/sauvc-mw2lg/dataset/7
+  licence: CC BY 4.0
+  dated: '2026-11-21'
+piqja_finals:
+  at: datasets/universe/sauvc-piqja__sauvc-finals__v7
+  team: Roboflow account sauvc-piqja (the team is not named on the page)
+  link: https://universe.roboflow.com/sauvc-piqja/sauvc-finals/dataset/7
+  licence: CC BY 4.0
+  dated: '2026-11-21'
+piqja_gate:
+  at: datasets/universe/sauvc-piqja__sauvc-gate__v3
+  team: Roboflow account sauvc-piqja (the team is not named on the page)
+  link: https://universe.roboflow.com/sauvc-piqja/sauvc-gate/dataset/3
+  licence: CC BY 4.0
+  dated: '2026-11-21'
+yhi1s:
+  at: datasets/universe/sauvc-yhi1s__flare-ejnfa__v1
+  team: Roboflow account sauvc-yhi1s (the team is not named on the page)
+  link: https://universe.roboflow.com/sauvc-yhi1s/flare-ejnfa/dataset/1
+  licence: CC BY 4.0
+  dated: '2026-11-21'
+zij3x:
+  at: datasets/universe/sauvc-zij3x__flare-cikpc__v1
+  team: Roboflow account sauvc-zij3x (the team is not named on the page)
+  link: https://universe.roboflow.com/sauvc-zij3x/flare-cikpc/dataset/1
+  licence: CC BY 4.0
+  dated: '2026-11-21'
+sy_hongyi:
+  at: datasets/open/SAUVC_yolo/annotated_data/hongyi_uw/images
+  team: kushagra77 (GitHub account; the team is not named in the repository)
+  link: https://github.com/kushagra77/SAUVC_yolo
+  licence: 'not stated (GitHub API: license null, read 2026-12-26)'
+  dated: not stated
+sy_uni:
+  at: datasets/open/SAUVC_yolo/annotated_data/uni_pool/images
+  team: kushagra77 (GitHub account; the team is not named in the repository)
+  link: https://github.com/kushagra77/SAUVC_yolo
+  licence: 'not stated (GitHub API: license null, read 2026-12-26)'
+  dated: not stated
+sy_friend:
+  at: datasets/open/SAUVC_yolo/annotated_data/friendpool/images
+  team: kushagra77 (GitHub account; the team is not named in the repository)
+  link: https://github.com/kushagra77/SAUVC_yolo
+  licence: 'not stated (GitHub API: license null, read 2026-12-26)'
+  dated: not stated
+sy_zimeng:
+  at: datasets/open/SAUVC_yolo/annotated_data/zimeng_flare_good/images
+  team: kushagra77 (GitHub account; the team is not named in the repository)
+  link: https://github.com/kushagra77/SAUVC_yolo
+  licence: 'not stated (GitHub API: license null, read 2026-12-26)'
+  dated: not stated
+sy_gates:
+  at: datasets/open/SAUVC_yolo/annotated_data/flares_gate_gatequaltough_maingate/images
+  team: kushagra77 (GitHub account; the team is not named in the repository)
+  link: https://github.com/kushagra77/SAUVC_yolo
+  licence: 'not stated (GitHub API: license null, read 2026-12-26)'
+  dated: not stated
+sy_buckets:
+  at: datasets/open/SAUVC_yolo/annotated_data/bucketsmultiple_flags_maingatebuckets_misceverything/images
+  team: kushagra77 (GitHub account; the team is not named in the repository)
+  link: https://github.com/kushagra77/SAUVC_yolo
+  licence: 'not stated (GitHub API: license null, read 2026-12-26)'
+  dated: not stated
+sy_online_gate:
+  at: datasets/open/SAUVC_yolo/annotated_data/online_gate_flag/images
+  team: kushagra77 (GitHub account; the team is not named in the repository)
+  link: https://github.com/kushagra77/SAUVC_yolo
+  licence: 'not stated (GitHub API: license null, read 2026-12-26)'
+  dated: not stated
+sy_online:
+  at: datasets/open/SAUVC_yolo/annotated_data/online_sauvc/images
+  team: kushagra77 (GitHub account; the team is not named in the repository)
+  link: https://github.com/kushagra77/SAUVC_yolo
+  licence: 'not stated (GitHub API: license null, read 2026-12-26)'
+  dated: not stated
+orca:
+  at: datasets/universe/orca-sgnra__sauvc_orca__v5
+  team: Roboflow account orca-sgnra (the team is not named on the page)
+  link: https://universe.roboflow.com/orca-sgnra/sauvc_orca
+  licence: CC BY 4.0
+  dated: May 8, 2025
+final_orca:
+  at: datasets/universe/orca-mgwdb__final-orca__v1
+  team: Roboflow account orca-mgwdb (the team is not named on the page)
+  link: https://universe.roboflow.com/orca-mgwdb/final-orca
+  licence: CC BY 4.0
+  dated: December 25, 2026
+narwhal:
+  at: datasets/universe/narwhal__final_mission-23eqw__v16
+  team: Roboflow account narwhal (the team is not named on the page)
+  link: https://universe.roboflow.com/narwhal/final_mission-23eqw
+  licence: CC BY 4.0
+  dated: December 17, 2026
+sauvcsas:
+  at: datasets/universe/sauvc2025sas__sauvcsas__v18
+  team: Roboflow account sauvc2025sas (the team is not named on the page)
+  link: https://universe.roboflow.com/sauvc2025sas/sauvcsas
+  licence: CC BY 4.0
+  dated: May 3, 2025
+models227:
+  at: datasets/universe/sauvc-models__sauvc-object-detection__v227
+  team: Roboflow account sauvc-models (the team is not named on the page)
+  link: https://universe.roboflow.com/sauvc-models/sauvc-object-detection
+  licence: CC BY 4.0
+  dated: October 21, 2024
+amritanshu:
+  at: datasets/universe/amritanshu-tripathy-3hkok__sauvc_2025-l5n4v__v1
+  team: Roboflow account amritanshu-tripathy-3hkok (the team is not named on the page)
+  link: https://universe.roboflow.com/amritanshu-tripathy-3hkok/sauvc_2025-l5n4v
+  licence: Public Domain
+  dated: March 28, 2025
+piqja_2024:
+  at: datasets/universe/sauvc-piqja__sauvc_2024__v1
+  team: Roboflow account sauvc-piqja (the team is not named on the page)
+  link: https://universe.roboflow.com/sauvc-piqja/sauvc_2024
+  licence: Public Domain
+  dated: April 3, 2024
+auv2_flare:
+  at: datasets/universe/auv2__flare_sauvc_16-05__v1
+  team: Roboflow account auv2 (the team is not named on the page)
+  link: https://universe.roboflow.com/auv2/flare_sauvc_16-05
+  licence: CC BY 4.0
+  dated: May 16, 2026
+auv5_flare:
+  at: datasets/universe/auv5__orange_flare__v3
+  team: Roboflow account auv5 (the team is not named on the page)
+  link: https://universe.roboflow.com/auv5/orange_flare
+  licence: CC BY 4.0
+  dated: December 25, 2026
+auv26_gate:
+  at: datasets/universe/auv26__combined_sauvc_gate__v2
+  team: Roboflow account auv26 (the team is not named on the page)
+  link: https://universe.roboflow.com/auv26/combined_sauvc_gate
+  licence: CC BY 4.0
+  dated: December 25, 2026
+water_drum:
+  at: datasets/universe/jiyas-workspace__water_drum__v7
+  team: Roboflow account jiyas-workspace (the team is not named on the page)
+  link: https://universe.roboflow.com/jiyas-workspace/water_drum
+  licence: CC BY 4.0
+  dated: March 6, 2026
+tmrt:
+  at: datasets/universe/tmrt-56ajx__tmrt_sauvc__v1
+  team: Roboflow account tmrt-56ajx (the team is not named on the page)
+  link: https://universe.roboflow.com/tmrt-56ajx/tmrt_sauvc
+  licence: CC BY 4.0
+  dated: June 28, 2023
+qualification:
+  at: datasets/universe/auv-project__qualification_gate__v9
+  team: Roboflow account auv-project (the team is not named on the page)
+  link: https://universe.roboflow.com/auv-project/qualification_gate
+  licence: CC BY 4.0
+  dated: November 18, 2023
+rov:
+  at: datasets/universe/rov-bhxoj__sauvc-bpyff__v1
+  team: Roboflow account rov-bhxoj (the team is not named on the page)
+  link: https://universe.roboflow.com/rov-bhxoj/sauvc-bpyff
+  licence: BY-NC-SA 4.0
+  dated: November 15, 2026
+gates_8juzx:
+  at: datasets/universe/underwater-gate-detection__gate-detection-8juzx__v2
+  team: Roboflow account underwater-gate-detection (the team is not named on the page)
+  link: https://universe.roboflow.com/underwater-gate-detection/gate-detection-8juzx
+  licence: CC BY 4.0
+  dated: January 9, 2025
+murky_gate:
+  at: datasets/universe/ifrah-andleeb__gate-detect-auv__v6
+  team: Roboflow account ifrah-andleeb (the team is not named on the page)
+  link: https://universe.roboflow.com/ifrah-andleeb/gate-detect-auv
+  licence: CC BY 4.0
+  dated: December 25, 2026
+empty:
+  at: datasets/empty2
+  team: 'ours: our own films, none of SAUVC props in them'
+  link: ''
+  licence: ours (no licence claimed)
+  dated: ''
+simulator:
+  at: holdout/three_sources/sim
+  team: 'ours: arati_sim, our own simulator'
+  link: ''
+  licence: ours (no licence claimed)
+  dated: ''

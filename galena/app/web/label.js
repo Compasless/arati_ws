@@ -23,7 +23,7 @@ export async function label(box, { alive, query, keep, go }) {
     names = d.names; const from = pictures.length; pictures.push(...d.pictures);
     const kinds = [["", "every picture"], ...Object.entries(names).filter(([, v]) => v && v !== "None").map(([k, v]) => [k, v]), ["empty", "nothing in it"], ["unlabelled", "no label yet"], ...(d.waiting ? [["proposed", `not looked at yet, ${d.waiting}`]] : [])];
     top.replaceChildren($("div", { class: "row bar", style: "margin-top:0" }, $("select", { "aria-label": "what is in the picture", onchange: (e) => { q.kind = e.target.value; start(); } }, kinds.map(([v, w]) => $("option", { value: v, selected: v === String(q.kind) }, w))),
-      $("button", { onclick: () => { q.order = q.order ? "" : "mixed"; start(); } }, q.order ? "In order" : "Mixed"), (sets.find((s) => s.at === q.at) || {}).group === "films labelled" ? $("button", { class: "main", onclick: () => trainSet(sets.find((s) => s.at === q.at), d.waiting || 0) }, "Train on this set") : ""),
+      $("button", { onclick: () => { q.order = q.order ? "" : "mixed"; start(); } }, q.order === "mixed" ? "In order" : "Mixed"), $("button", { class: q.order === "useful" ? "on" : "", "aria-pressed": String(q.order === "useful"), title: "no label yet first, then the proposals no one has checked", onclick: () => { q.order = q.order === "useful" ? "" : "useful"; start(); } }, "Most useful first"), (sets.find((s) => s.at === q.at) || {}).group === "films labelled" ? $("button", { class: "main", onclick: () => trainSet(sets.find((s) => s.at === q.at), d.waiting || 0) }, "Train on this set") : ""),
       d.waiting ? $("p", { class: "note", style: "margin:6px 0 0" }, `${count(Math.max(0, (sets.find((s) => s.at === q.at) || {}).pictures - d.waiting))} checked, ${count(d.waiting)} waiting for a person to check: the waiting ones are left out of training until they are checked.`) : "");
     grid.append(...d.pictures.map((p, i) => picture(p.at, shown(p.boxes), { cap: $("span", { class: "row", style: "justify-content:space-between" }, p.labelled ? inside(p.boxes, names) : $("span", { class: "note" }, "no label"), p.proposed ? $("span", { class: "state bad" }, "check") : ""), onclick: () => bench(from + i) })));
     more.replaceChildren(d.more ? $("button", { onclick: () => { q.offset += 60; load(); } }, "More") : d.pictures.length ? "" : $("p", { class: "note" }, "No picture like that here."));
@@ -61,7 +61,7 @@ export async function label(box, { alive, query, keep, go }) {
     // A touch asks SAM what stands there. Good for a drum and a flare (7 of 10 right, measured); a gate's middle is water, so touch its bar or draw it.
     const touch = (x, y) => work("looking", async (same) => { const r = await tell("touch", { at: pictures[k].at, touch: [x, y] }); if (!same()) return ""; if (!r.box) return "nothing there it could take hold of"; keepBack(); list.push([cls, ...r.box]); on = list.length - 1; return `${Math.round(r.ms)} ms`; });
     const like = (n) => { const s_ = shape(n), exact = classes.find(([, v]) => v === n); return (exact || classes.find(([, v]) => shape(v) === s_) || [null])[0]; };
-    const suggest = () => work("our model is looking", async (same) => { model = model || (await ask("beginnings"))[0]; const r = await ask("look", { model, at: pictures[k].at, size: 640 }); if (!same()) return ""; const got = r.boxes.filter((b) => b[1] >= .35).map((b) => [like(b[0]), ...b.slice(2)]).filter((b) => b[0] !== null && !list.some((o) => over_(o, b) > .5)); if (!got.length) return "it sees nothing new"; keepBack(); list.push(...got); return `${got.length} new, from our model`; });
+    const suggest = () => work("our model is looking", async (same) => { model = model || (await ask("beginnings"))[0]; const r = await ask("look", { model, at: pictures[k].at, size: 640, mix: 1 }); if (!same()) return ""; const got = r.boxes.filter((b) => b[1] >= .35).map((b) => [like(b[0]), ...b.slice(2)]).filter((b) => b[0] !== null && !list.some((o) => over_(o, b) > .5)); if (!got.length) return "it sees nothing new"; keepBack(); list.push(...got); return `${got.length} new: our model, each box tightened by SAM 2.1`; });
     const over_ = (a, b) => { const w = Math.min(a[3], b[3]) - Math.max(a[1], b[1]), h = Math.min(a[4], b[4]) - Math.max(a[2], b[2]); if (w <= 0 || h <= 0) return 0; const i_ = w * h; return i_ / ((a[3] - a[1]) * (a[4] - a[2]) + (b[3] - b[1]) * (b[4] - b[2]) - i_); };
     const before = () => { const p = pictures[k - 1]; if (!p || !p.boxes.length) { say.textContent = "the one before has none"; return; } keepBack(); list.push(...p.boxes.filter((b) => !list.some((o) => over_(o, b) > .5)).map((b) => [...b])); draw(); say.textContent = "carried over: move what moved"; };
     let model = null; const ways = $("div", { class: "seg ways" });
@@ -84,4 +84,11 @@ export async function label(box, { alive, query, keep, go }) {
     document.body.append(over); addEventListener("keydown", keys); cls = (classes[0] || [0])[0]; drawBar(); open(i);
   }
   await start();
+  // Who made the pictures: each source, its team or account, its page, and the licence its own page states (galena/credit.py).
+  const credits = await ask("credits").catch(() => ({})); if (!alive()) return;
+  box.append($("div", { class: "card", style: "margin-top:18px;padding:12px 16px", "aria-label": "where the pictures come from" },
+    $("div", { class: "lab", style: "margin-bottom:8px" }, `Where the pictures come from: ${Object.keys(credits).length} sources`),
+    $("table", {}, $("thead", {}, $("tr", {}, ["source", "team or account", "page", "licence"].map((h) => $("th", {}, h)))),
+      $("tbody", {}, Object.entries(credits).map(([name, c]) => $("tr", {}, $("td", { class: "soft" }, name.replace(/_/g, " ")), $("td", {}, c.team),
+        $("td", {}, c.link ? $("a", { href: c.link, target: "_blank", rel: "noopener noreferrer" }, c.link.replace(/^https:\/\//, "")) : "--"), $("td", { class: "soft" }, c.licence)))))));
 }
