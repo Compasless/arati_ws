@@ -224,7 +224,7 @@ def _map_and_board(board, things, never=()):
     n = _swimming(_Node(), yaw_deg=90.0, x=0.0)
     n.arati.seen.never(never)
     around = n._around_map(n._flow_path)
-    around.things = [SimpleNamespace(name=a, x=x, y=y, hits=h, sure=True, mark='', sd_now=lambda *_: 0.1) for a, x, y, h in things]
+    around.things = [SimpleNamespace(number=n, name=a, x=x, y=y, hits=h, sure=True, mark='', sd_now=lambda *_: 0.1) for n, (a, x, y, h) in enumerate(things)]
     kept = {n.arati.seen.number(k): SimpleNamespace(ahead_m=a, right_m=r, across_m=0.05, along_m=0.05, age_s=1.0, sightings=30) for k, (a, r) in board.items()}
     n.fc.board_targets = lambda: {'things': kept}
     n.fc.send_seen = lambda s, t: n.sent.append((s, t)) or True
@@ -380,3 +380,22 @@ def test_a_hiccup_of_the_link_does_not_leave_the_board_untold(monkeypatch):
     monkeypatch.setattr('arati_manager.node_seen.time.sleep', lambda s: None)
     n.get_logger = lambda: SimpleNamespace(info=said.append, warning=said.append)
     assert n._agree_on('surfacing_square') == '' and not n.sent and 'no heading' in said[-1]
+
+
+def test_the_hull_swims_on_to_the_gate_it_was_sent_to_whatever_else_looks_like_one():
+    """Two dark marks on the wall behind the gate were "the gate" from 1.3 m before it: the board moved it 5.6 m on, and the hull went into a post and the
+    wall (simulated, 2026-12-27)."""
+    n = _swimming(_Node(), x=0.0)
+    n.fc.board_targets = lambda: {'things': {}}
+    n.fc.send_seen = lambda s, t: n.sent.append((s, t)) or True
+    for _ in range(12):
+        n.see(_gate(640.0, 6.0), age=0.03)
+    n._agree_on('final_gate')
+    aimed = n._aimed['final_gate'][1]
+    told = len(n.sent)
+    for _ in range(40):                                     # another gate, 5 m to the side, seen three times as often by now
+        n.arati.seen._last.clear()                          # which box was meant last is forgotten after a while
+        n.see(_gate(1150.0, 9.0), age=0.03)
+    around = n._around_map(n._flow_path)
+    assert len([k for k in around.things if k.name == 'final_gate']) == 2 and any(k.number == aimed for k in around.things)
+    assert len(n.sent) == told, 'the board hears only of the one it swims to'
