@@ -1,0 +1,45 @@
+# The morning's film becomes the next model: one page for the pool deck
+
+For a day at the pool, on the laptop. The GPU is the laptop's RTX 2060 (its own card, not Homie's). Stop the training if the card goes above 87 C.
+
+## Before the swim
+
+1. The morning's film, as pictures in one folder (one picture every few frames is enough; a 60 to 120 second film gives 30 to 60 pictures):
+   `ffmpeg -i morning.mkv -vf fps=2 ~/arati_data/morning/pictures/%04d.jpg`
+2. Nothing else. The training uses the shipped model and the main pack.
+
+## After the swim: label the morning
+
+```
+galena/train.py day label --morning ~/arati_data/morning/pictures --name today
+```
+
+It prints how many boxes the detector gave, how many are unsure, and how many pictures are waiting for a person. It takes about a minute.
+
+## Check the unsure pictures, and only those
+
+```
+galena/review.py ~/arati_data/galena/day/today     # opens in the browser: one key a prop
+```
+
+The pictures to check are listed first in the queue (`proposed.txt`). Put each box right, or delete it, and save: a saved picture is checked. Nothing else needs looking at. The time it took is in `~/arati_data/galena/day/today/label.json` (`estimated_minutes`).
+
+## Train
+
+When the check is done:
+
+```
+galena/train.py day train --name today --recipe empty150
+```
+
+
+It leaves out any picture still waiting, says how many it left out, trains about 10 passes (a few minutes), and writes the averaged model to `~/arati_data/galena/day/today/averaged.pt`.
+
+## Before it goes anywhere
+
+Judge it on the exam and on the empty water, not on its training curve: `galena/judge.py` on the averaged weights. The curve is measured on the pictures it learnt from.
+
+## Stop lines
+
+- The card above 87 C: the training waits by itself between passes; if it does not come down, stop it.
+- A picture still in the waiting queue is never trained on, whatever the command says.

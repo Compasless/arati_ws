@@ -114,6 +114,9 @@ def train(name: str, book: dict, pack: pathlib.Path, resume: bool) -> pathlib.Pa
 
 
 def main() -> int:
+    if sys.argv[1:2] == ['day']:                 # galena/train.py day label|train|experiment ...: the one-day loop (day.py)
+        import day
+        return day.main(sys.argv[2:])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('recipes', nargs='*')
     ap.add_argument('--pack', type=pathlib.Path)
