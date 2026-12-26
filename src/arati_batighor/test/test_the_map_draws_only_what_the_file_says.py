@@ -165,7 +165,7 @@ def test_the_grid_step_follows_the_pool_not_the_panel():
 
 def test_a_rulebook_zone_is_drawn_dashed_and_says_where_it_came_from():
     """The olympic course ships zones and no positions: the map shows where
-    the rulebook says a prop may be, as a dashed amber box or line, and
+    the rulebook says a prop may be, as a dashed quiet box or line, and
     "(figure)" where only the not-to-scale figure places it."""
     course = {'course': 'o', 'pool': {'outline': [], 'floor': []}, 'props': [], 'unplaced': [],
               'zones': [{'name': 'gate_line', 'kind': 'line', 'points': [[10.8, -17], [10.8, 18]],
@@ -175,8 +175,8 @@ def test_a_rulebook_zone_is_drawn_dashed_and_says_where_it_came_from():
     d = _draw(None, course=course, px={'w': 2000, 'h': 2000})
     texts = {n['text'] for n in d if n['tag'] == 'text'}
     assert {'gate line', 'target mat (figure)'} <= texts
-    line = [n for n in d if n['tag'] == 'line' and n['attrs'].get('stroke') == 'var(--mb-amber)']
-    box = [n for n in d if n['tag'] == 'rect' and n['attrs'].get('stroke') == 'var(--mb-amber)']
+    line = [n for n in d if n['tag'] == 'line' and n['attrs'].get('stroke') == 'var(--mb-ink-3)']
+    box = [n for n in d if n['tag'] == 'rect' and n['attrs'].get('stroke') == 'var(--mb-ink-3)']
     assert line and box and all(n['attrs'].get('stroke-dasharray') for n in line + box)
     # The mat: 8 m east-west and 2 m north-south, north up.
     assert (float(box[0]['attrs']['width']), float(box[0]['attrs']['height'])) == (8, 2)
@@ -190,7 +190,7 @@ def test_a_zone_too_small_on_screen_for_its_name_is_drawn_unnamed():
               'zones': [zone('pool_walls', [[0, -30], [25, 20]]), zone('starting_zone', [[-0.7, -0.7], [0.7, 0.7]])]}
     d = _draw(None, course=course, px={'w': 300, 'h': 300})
     texts = {n['text'] for n in d if n['tag'] == 'text'}
-    boxes = [n for n in d if n['tag'] == 'rect' and n['attrs'].get('stroke') == 'var(--mb-amber)']
+    boxes = [n for n in d if n['tag'] == 'rect' and n['attrs'].get('stroke') == 'var(--mb-ink-3)']
     assert 'pool walls' in texts and 'starting zone' not in texts and len(boxes) == 2
 
 

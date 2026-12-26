@@ -134,10 +134,13 @@ def test_the_panel_says_the_nodes_own_words():
         assert f"'{topic}'" in operate_src or topic == '/arati/state', topic
 
 
-def test_the_main_layout_carries_the_control_center():
+def test_the_main_layout_carries_the_three_safety_keys():
     layout = json.loads((PANELS.parent / 'layouts' / 'arati_layout.json').read_text())
-    assert 'arati.batighor.ControlCenter!control' in layout['configById']
-    assert 'arati.batighor.ControlCenter!control' in json.dumps(layout['layout'])
+    assert layout['configById']['arati.batighor.Keys!keys'] == {'across': True}
+    assert 'arati.batighor.Keys!keys' in json.dumps(layout['layout'])
+
+
+def test_the_control_center_registers_by_its_name():
     assert re.search(r'^  ControlCenter: \[', CONTROL_JS, re.M) and 'registerPanel({ name, initPanel' in CONTROL_JS
     assert 'ControlCenter: "Control Center"' in CONTROL_JS and 'setDefaultPanelTitle(TITLE[kind])' in CONTROL_JS
 
@@ -280,16 +283,15 @@ def test_a_panel_carries_no_look_and_no_helper_of_its_own(name):
     assert b'function el(' in zipfile.ZipFile(io.BytesIO(served)).read('dist/extension.js')
 
 
-def test_the_theme_is_the_sites_palette_and_fonts():
-    """The tokens are the site's own values, and every font it asks for is a
+def test_the_theme_is_galenas_palette_in_the_sites_fonts():
+    """The tokens are Galena's, whose look this shares (one deck, two windows), and every font it asks for is a
     file the site ships and setup.py installs."""
-    site = (FONTS.parent / 'site.css').read_text()
+    site = (FONTS.parents[2] / 'galena/app/web/galena.css').read_text()
     css = THEME.read_text()
-    for token in ('d0', 'd1', 'd2', 'd3', 'rule', 'rule-lit', 'ink', 'ink-2', 'ink-3'):
-        want = re.search(rf'--{token}:(#[0-9a-f]+)', site).group(1)
+    for token, theirs in (('d0', 'd0'), ('d1', 'd1'), ('d2', 'd2'), ('d3', 'd3'), ('rule', 'rule'), ('rule-lit', 'lit'), ('ink', 'ink'), ('ink-2', 'ink2'), ('ink-3', 'ink3'),
+                          ('red', 'red'), ('sea', 'sea'), ('amber', 'amber'), ('teal', 'teal'), ('glass', 'glass')):
+        want = re.search(rf'--{theirs}:(#[0-9a-f]+)', site).group(1)
         assert f'--mb-{token}:{want};' in css, token
-    assert re.search(r'--red-lit:(#[0-9a-f]+)', site).group(1) in css
-    assert re.search(r'--sea-lit:(#[0-9a-f]+)', site).group(1) in css
     asked = set(re.findall(r'/theme/fonts/([\w-]+)\.woff2', css))
     setup = (PANELS.parent / 'setup.py').read_text()
     fonts = re.search(r'THEME_FONTS = \(([^)]*)\)', setup).group(1)
@@ -370,7 +372,7 @@ def test_a_page_that_does_not_link_the_theme_gets_it_from_the_panel():
     for _, data in panels.extensions(PANELS).values():
         code = zipfile.ZipFile(io.BytesIO(data)).read('dist/extension.js').decode()
         assert f'const THEME_CSS = {json.dumps(panels.theme_css(PANELS))};' in code
-    assert panels.theme_css(PANELS).count('data:font/woff2') == 4      # every face, inline
+    assert panels.theme_css(PANELS).count('data:font/woff2') == 3      # every face, inline
     common = (PANELS / 'common.js').read_text()
     assert re.search(r'function mount\([^)]*\) \{\s*theme\(\);', common)
 
@@ -1038,3 +1040,37 @@ console.log(JSON.stringify({ without, words: words(), rings }));
     assert '2 things on the map, 1 not sure' in out['words']
     # North is up and east to the right: 10 m ahead fills the half width.
     assert out['rings'] == [[100, 10], [118, 55]]
+
+
+@NEEDS_NODE
+def test_every_command_has_its_words_and_they_say_what_was_asked():
+    """The first screen says what Arati does in a sentence. A command without one would show its bare name in the middle of a run."""
+    from arati_control.commands import COMMANDS
+    import subprocess
+    asked = [['go_to_seen', {'target_class': 'flare_blue', 'axes': 'turn,ahead', 'target': -0.4}], ['go_to_seen', {'target_class': 'final_gate', 'axes': 'turn'}],
+             ['go_to_seen', {'target_class': 'drum_blue', 'axes': 'aside,ahead', 'target': 0.05}], ['move_distance', {'target': -2.0, 'target_name': 'sway'}],
+             ['move_forward', {'duration': 3}], ['set_depth', {'target': -1.2}], ['a_new_verb', {}]]
+    js = ('const module={exports:{}};const CAMERAS=["forward","downward"],TUNABLE={},THEME_CSS="";const VERBS='
+          + json.dumps({v: {'defaults': c.get('defaults') or {}} for v, c in COMMANDS.items()}) + ';' + (PANELS / 'common.js').read_text() + INSTRUMENTS_JS
+          + f'process.stdout.write(JSON.stringify([Object.keys(module.exports.SAYS), {json.dumps(asked)}.map(([v, f]) => module.exports.saysOf(v, f))]));process.exit(0);')
+    said = subprocess.run(['node', '-'], input=js, capture_output=True, text=True, timeout=30, check=True).stdout
+    names, words = json.loads(said)
+    assert set(names) == set(COMMANDS)
+    assert words == ['Swimming to the blue flare and 0.4 m past it', 'Turning to the gate', 'Swimming over the blue drum', 'Swimming 2 m to the left',
+                     'Swimming ahead for 3 s', 'Going to 1.2 m deep', 'a new verb']
+
+
+@NEEDS_NODE
+def test_a_long_command_is_not_a_silent_manager():
+    """The manager says what it does when that changes, up to a minute apart in a recorded final. The first screen must not call that silence."""
+    import subprocess
+    js = ('const module={exports:{}};const CAMERAS=["forward","downward"],TUNABLE={},VERBS={},THEME_CSS="";'
+          'class N{constructor(){this.k=[];this.t="";this.dataset={};this.style={}}setAttribute(){}append(...x){this.k.push(...x)}addEventListener(){}'
+          'get text(){return this.k.map((x)=>(x&&x.k?x.text:String(x))).join(" ")}}globalThis.document={createElement:()=>new N(),createElementNS:()=>new N()};'
+          + (PANELS / 'common.js').read_text() + INSTRUMENTS_JS + """
+const now = Date.now(), t = now / 1000, d = { now: { verb: "go_to_seen", fields: { target_class: "flare_red", axes: "turn,ahead", target: -0.4, timeout: 60 }, since: t - 40 }, recent: [], stamp: t - 40 };
+const say = (vAt) => module.exports.nowDraw({ doing: d, dAt: now - 40000, vAt, aliveAt: now, missionName: "sauvc_full" }, now).map((e) => e.text).join(" | ");
+process.stdout.write(JSON.stringify([say(now - 100), say(now - 9000)])); process.exit(0);""")
+    alive, dead = json.loads(subprocess.run(['node', '-'], input=js, capture_output=True, text=True, timeout=30, check=True).stdout)
+    assert 'Swimming to the red flare and 0.4 m past it' in alive and 'silent' not in alive and '0:40 of 1:00' in alive
+    assert 'the manager has been silent for 9 s' in dead

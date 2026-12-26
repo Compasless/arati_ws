@@ -104,7 +104,7 @@ function parseVerbLine(line, verbs) {
 function initPanel(context, kind = "ControlCenter") {
   const parts = PARTS[kind];
   if (typeof context.setDefaultPanelTitle === "function") context.setDefaultPanelTitle(TITLE[kind]);
-  const box = mount(context, kind === "Keys" ? "pad" : undefined);
+  const box = mount(context, kind === "Keys" ? (context.initialState && context.initialState.across ? "pad across" : "pad") : undefined);
 
   let state = {};
   let vehicle = null, vehicleAt = 0;

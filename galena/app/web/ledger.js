@@ -1,19 +1,16 @@
 // The ledger: what was measured on every front of Arati, from the light in a camera to the water behind a thruster, and what was made of it.
-import { $, S, ask, seg, src, fin } from "./kit.js";
+import { $, ask, seg, src, fin, hinted } from "./kit.js";
 import { go, keep, query } from "./app.js";
 import { glyph } from "./glyph.js";
 import { text } from "./record.js";
+import { SCENES } from "./scenes.js";
 
-const BANDS = [["See", "What reaches the cameras, and what is made of it", ["light", "eyes", "hold", "chip"]], ["Know", "Where it is, how fast it swims, what comes next", ["speed", "place", "mission", "link"]],
-  ["Move", "From a wish to pushed water", ["board", "push", "hull", "water"]], ["Prove", "How it is seen, and why it can be believed", ["show", "method"]]];
 let book = null;
 export const theBook = async () => (book ||= await ask("ledger"));
 const day = (d) => (d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
 const at = (path, q) => ({ href: `/${path}${q ? "?" + new URLSearchParams(q) : ""}`, onclick: (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); go(path, q || {}); } });
 const show = (v) => (typeof v === "number" ? String(v).replace("-", "\u2212") : v);
 const st = (b, s) => $("span", { class: `st ${s}` }, b.states[s]);
-const mix = (b, c) => $("div", { class: "mix", role: "img", "aria-label": Object.entries(c).filter(([, n]) => n).map(([s, n]) => `${n} ${b.states[s]}`).join(", "), title: Object.entries(c).filter(([, n]) => n).map(([s, n]) => `${n} ${b.states[s]}`).join(", ") },
-  Object.entries(c).filter(([, n]) => n).map(([s, n]) => $("i", { class: s, style: `flex:${n}` })));
 const row = (b, e, near, here) => $("a", { class: "rowe", ...at("ledger", { n: e.key }) }, $("span", { class: "num" }, e.key.replace(/^x\d+/, "\u2013")), $("span", {}, e.says, near ? $("small", {}, `\u2026${near}\u2026`) : ""),
   $("span", { class: "f" }, here ? b.where[e.where] : b.fronts.find((f) => f.key === e.front).name), st(b, e.state), $("time", {}, e.day ? new Date(e.day).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""));
 
@@ -25,19 +22,31 @@ export function moved(m) {
     $("footer", {}, m.bar ? $("span", {}, `dashed: the mark, ${m.bar}`) : "", m.sim ? $("span", {}, "simulated") : "", $("span", { style: "margin-left:auto" }, src(m.ref ?? m.doc))));
 }
 const head = (h) => [$("div", { class: "big" }, show(h.value), h.unit ? $("small", {}, ` ${h.unit}`) : "")];
-const front = (b, f) => $("a", { class: "front", ...at("front", { is: f.key }) }, $("header", {}, glyph(f.glyph, { size: 22 }), f.name), $("p", {}, f.asks), $("div", {}, head(f.head), $("span", { class: "says" }, f.head.says)), mix(b, f.counts));
-
 const versus = (s) => { const n = typeof s.now === "number", top = n ? Math.max(s.then, s.now) : 1, bar = (v, ink) => (n ? $("div", { class: "pt", style: "grid-template-columns:1fr" }, $("div", { class: "t", style: `--k:${ink}` }, $("i", { style: `width:${Math.max(0.6, (74 * v) / top)}%` }), $("b", { style: `left:calc(${(74 * v) / top}% + 9px)` }, show(v)))) : v);
   return $("div", { class: "vsr" }, $("h3", {}, s.title, s.unit ? $("small", {}, s.unit) : ""), $("dl", {}, $("dt", {}, "then"), $("dd", {}, bar(s.then, "var(--lit)")), $("dt", {}, "now"), $("dd", {}, bar(s.now, "var(--c1)"))), $("p", {}, s.means, " ", src(s.doc))); };
 
+// The journey: what the light becomes on its way to the thrusters. A line a stop, the number, and the thing itself moving beside it.
+const STOPS = [["light", "Light bends before it arrives", "A flat window turns every ray. Uncorrected, the hull would aim beside each flare."], ["eyes", "It learns what a gate looks like", "In a pool it has never seen, by one small network."],
+  ["hold", "The detector blinks. Arati does not", "Points on the thing itself carry it until the network sees it again."], ["chip", "Every picture, in time", "The network was chosen to fit the chip in one piece."],
+  ["speed", "The floor tells it how fast it swims", "No sonar, no satellite. A camera looks down and counts tiles."], ["place", "Then it swims a whole final", "The gate, three flares in the drawn order, a ball into the blue drum, and up inside the square. The simulator, 26 December."],
+  ["link", "Its reflexes left the computer", "The hull is held by its own board now. A slow computer no longer shakes it."], ["board", "And the water agrees", "Its first swim without a cable, 15 December: told to hold 0.2 m."], ["push", "Until water moves", "A thruster that starts late turns a small correction into a shove."]];
+const NUMBERS = { place: { value: 207.6, unit: "points", says: "of what it can do today. Picking the ball up again is not yet one of them" }, light: { value: 33, unit: "%", says: "too far aside, if nobody corrects it", ref: 33 }, board: { value: 2.7, unit: "cm", says: "spread of the depth", ref: 124 }, link: { value: 2, unit: "writes a second", says: "80 before" }, push: { value: 0.3, unit: "s", says: "to start, nine times in ten; 1.13 before", ref: 121 }, chip: { value: 319, unit: "a second", says: "98 with the network before it", ref: 98 } };
+
 export async function home(box, { alive }) {
   const b = await theBook(); if (!alive()) return;
-  const f = Object.fromEntries(b.fronts.map((x) => [x.key, x])), back = b.entries.filter((e) => e.state === "back").length, fixed = b.defects.filter((d) => d.fixed).length;
-  box.append($("h1", {}, "From light to thrust"), $("p", { class: "lead" }, "Arati is a robot that swims alone. This is what we measured while building it: what works, what did not, and what we still do not know."),
-    $("div", { class: "sum" }, $("a", at("ledger"), $("b", {}, b.entries.length), "things measured"), $("a", at("ledger", { state: "back" }), $("b", {}, back), "taken back"), $("a", at("defects"), $("b", {}, b.defects.length), `defects found, ${fixed} put right`), $("a", at("firmware"), $("b", {}, b.revisions.at(-1).n), "revisions of our firmware")),
-    ...BANDS.map(([name, words, keys]) => $("section", { class: "band" }, $("div", {}, $("b", {}, name), $("span", {}, words)), $("div", { class: "fronts" }, keys.map((k) => front(b, f[k])), keys.length < 4 ? $("div", { style: "grid-column:span 2;align-self:center" }, $("div", { class: "row", style: "gap:8px 22px" }, Object.keys(b.states).map((s) => st(b, s))), $("p", { class: "note", style: "margin:10px 0 0" }, "The thin bar on each card is its entries, by what became of them.")) : ""))),
-    $("h2", {}, "The stack before, and this one"), $("p", { class: "sub" }, b.stacks.about), $("div", { class: "vs" }, b.stacks.rows.map(versus)),
-    $("h2", {}, "Newest"), $("div", { class: "rows" }, b.entries.slice(-7).reverse().map((e) => row(b, e))));
+  const f = Object.fromEntries(b.fronts.map((x) => [x.key, x])), hull = $("canvas", { class: "hull", "aria-label": "Arati's hull, from its drawing" }), dive = $("div", { class: "dive" });
+  const stop = ([key, title, words]) => { const n = NUMBERS[key] || f[key].head; return $("section", { class: `stn${key === "place" ? " wide" : ""}` }, $("div", { class: "pic_" }, SCENES[key]()), $("div", { class: "w" }, $("div", { class: "k" }, glyph(f[key].glyph, { size: 20 }), f[key].name), $("h2", {}, title), $("p", {}, words), $("div", { class: "n" }, $("b", {}, show(n.value), $("small", {}, ` ${n.unit}`)), $("span", {}, n.says)), $("a", { class: "more", ...at("front", { is: key }) }, "How, and why"))); };
+  dive.append($("div", { class: "deep0" }, hull, $("div", { class: "wrapd title" }, $("h1", {}, "From light to thrust"), $("p", {}, "Arati is a robot that swims alone. Follow the light down to see how."))), $("div", { class: "ray" }, $("i")), $("div", { class: "wrapd" }, STOPS.map(stop)));
+  box.append(dive, $("h2", { style: "font-size:clamp(27px,2.9vw,46px);letter-spacing:-.034em;margin-top:clamp(56px,9vh,110px)" }, `${b.entries.length} things measured. ${b.entries.filter((e) => e.state === "back").length} of them we took back.`), field(b),
+    $("div", { class: "row", style: "gap:8px 24px;margin-bottom:60px" }, Object.keys(b.states).map((s) => st(b, s)), $("a", { class: "more", style: "margin-left:auto", ...at("ledger") }, "Read them")),
+    $("h2", {}, "The stack before, and this one"), $("p", { class: "sub" }, b.stacks.about), $("div", { class: "vs" }, b.stacks.rows.map(versus)));
+  const ray = () => { if (!dive.isConnected) { removeEventListener("scroll", ray); return; } const r = dive.getBoundingClientRect(), top = Math.min(innerHeight * 0.92, 900); dive.style.setProperty("--p", Math.max(0, Math.min(1, (innerHeight * 0.55 - r.top - top) / (r.height - top))).toFixed(4)); }; addEventListener("scroll", ray, { passive: true }); ray();
+  if (!window.AratiHull) await new Promise((ok) => document.head.append($("script", { src: "/hull/hull-viewer.js", onload: ok, onerror: ok })));
+  if (alive() && window.AratiHull) window.AratiHull(hull, "/hull/hull.arti", { yaw: -0.75, pitch: 0.2, rim: "#5a8dff", ambient: [0.09, 0.14, 0.3] }).catch(() => hull.remove());
+}
+// Every measurement as a point, a row a front: what became of it is its shape and colour, what it found is under the pointer.
+export function field(b, only) {
+  return $("div", { class: "field" }, b.fronts.filter((f) => !only || f.key === only).map((f) => { const mine = b.entries.filter((e) => e.front === f.key); return $("div", { class: "frow" }, $("a", at("front", { is: f.key }), glyph(f.glyph, { size: 20 }), f.name), $("div", { class: "dots" }, mine.map((e) => $("a", { class: e.state, "aria-label": `${e.says}: ${b.states[e.state]}`, ...at("ledger", { n: e.key }), ...hinted(() => [$("div", { style: "font-weight:600;margin-bottom:5px" }, e.says), st(b, e.state)]) }))), $("span", { class: "num" }, mine.length)); }));
 }
 
 export async function aFront(box, { alive }) {
@@ -46,6 +55,7 @@ export async function aFront(box, { alive }) {
   const mine = b.entries.filter((e) => e.front === f.key).reverse(), list = $("div", { class: "rows" }), bar = $("div", { class: "filters" }), i = b.fronts.indexOf(f), next = b.fronts[(i + 1) % b.fronts.length], more = mine.filter((e) => e.moved.length).flatMap((e) => e.moved.map((m) => ({ ...m, ref: e.key, sim: e.where === "sim" }))).filter((m) => !f.moved.some((x) => x.title === m.title)); let state = "";
   const draw = () => { bar.replaceChildren(seg([["", `All ${mine.length}`], ...Object.entries(b.states).filter(([s]) => f.counts[s]).map(([s, w]) => [s, `${w[0].toUpperCase()}${w.slice(1)} ${f.counts[s]}`])], state, (v) => { state = v; draw(); })); list.replaceChildren(...mine.filter((e) => !state || e.state === state).map((e) => row(b, e, "", true))); };
   box.append(...[$("div", { class: "fhead" }, $("div", {}, $("div", { class: "kick" }, glyph(f.glyph, { size: 26 }), f.name), $("h1", {}, f.asks)), $("div", { class: "r" }, head(f.head), $("span", {}, f.head.says, " ", f.head.ref || f.head.doc ? src(f.head.ref ?? f.head.doc) : ""))),
+    SCENES[f.key] ? $("div", { class: "fscene" }, SCENES[f.key]()) : "",
     $("div", { class: "cols" }, $("div", {}, $("h3", {}, "How it works now"), $("p", {}, f.now)), $("div", {}, $("h3", {}, "Why this way"), $("p", {}, f.why))),
     f.moved.length + more.length ? [$("h2", {}, "How it moved"), $("div", { class: "moves", style: `--in:${(f.moved.length + more.length) % 3 ? 2 : 3}` }, [...f.moved, ...more].map(moved))] : "",
     f.key === "board" ? [$("h2", {}, "Hengla, revision by revision"), $("p", { class: "sub" }, "Our firmware since August. Press one to read all of it."), firmwareList(b, 8), $("p", {}, $("a", { class: "src", ...at("firmware") }, "all of them"))] : "",

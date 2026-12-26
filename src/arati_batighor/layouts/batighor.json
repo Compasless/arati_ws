@@ -1,19 +1,5 @@
 {
   "configById": {
-    "Image!cockpit.forward": {
-      "imageMode": {
-        "imageTopic": "/arati/vision/forward/stream/compressed",
-        "annotations": {
-          "/arati/vision/forward/annotations": {
-            "visible": true
-          }
-        }
-      },
-      "lichtblickPanelTitle": "forward camera"
-    },
-    "arati.batighor.Caption!cockpit.forward_caption": {
-      "camera": "forward"
-    },
     "Image!cockpit.downward": {
       "imageMode": {
         "imageTopic": "/arati/vision/downward/stream/compressed",
@@ -34,66 +20,26 @@
     "arati.batighor.Caption!cockpit.downward_caption": {
       "camera": "downward"
     },
-    "arati.batighor.ControlCenter!cockpit.control": {},
     "arati.batighor.Vehicle!cockpit.vehicle": {},
-    "3D!cockpit.hull": {
-      "followTf": "arati",
-      "followMode": "follow-position",
-      "topics": {
-        "/arati/batighor/scene": {
-          "visible": true
+    "Image!cockpit.forward": {
+      "imageMode": {
+        "imageTopic": "/arati/vision/forward/stream/compressed",
+        "annotations": {
+          "/arati/vision/forward/annotations": {
+            "visible": true
+          }
         }
       },
-      "scene": {
-        "backgroundColor": "#05070c",
-        "labelScaleFactor": 1.0,
-        "transforms": {
-          "showLabel": false,
-          "enablePreloading": true,
-          "lineWidth": 0,
-          "axisScale": 0.5
-        }
-      },
-      "cameraState": {
-        "distance": 1.6,
-        "perspective": true,
-        "phi": 55,
-        "thetaOffset": 200,
-        "targetOffset": [
-          0,
-          0,
-          0
-        ],
-        "target": [
-          0,
-          0,
-          0
-        ],
-        "targetOrientation": [
-          0,
-          0,
-          0,
-          1
-        ],
-        "fovy": 45,
-        "near": 0.01,
-        "far": 5000
-      },
-      "layers": {
-        "hull": {
-          "visible": true,
-          "label": "Arati",
-          "layerId": "foxglove.Urdf",
-          "instanceId": "hull",
-          "sourceType": "url",
-          "url": "/model/arati.urdf",
-          "order": 1
-        }
-      },
-      "lichtblickPanelTitle": "attitude"
+      "lichtblickPanelTitle": "forward camera"
     },
-    "arati.batighor.Intent!cockpit.intent": {},
-    "arati.batighor.Vision!cockpit.vision": {},
+    "arati.batighor.Caption!cockpit.forward_caption": {
+      "camera": "forward"
+    },
+    "arati.batighor.Now!cockpit.now": {},
+    "arati.batighor.RunMap!cockpit.run_map": {},
+    "arati.batighor.Keys!cockpit.keys": {
+      "across": true
+    },
     "arati.batighor.Terminal!terminal.terminal": {},
     "arati.batighor.Recording!recording.recording": {},
     "arati.batighor.Map!mission.map": {},
@@ -1017,35 +963,30 @@
                 "splitPercentage": 93.0
               },
               "second": {
-                "direction": "column",
-                "first": "Image!cockpit.downward",
-                "second": "arati.batighor.Caption!cockpit.downward_caption",
-                "splitPercentage": 93.0
+                "direction": "row",
+                "first": {
+                  "direction": "column",
+                  "first": "Image!cockpit.downward",
+                  "second": "arati.batighor.Caption!cockpit.downward_caption",
+                  "splitPercentage": 93.0
+                },
+                "second": "arati.batighor.Vehicle!cockpit.vehicle",
+                "splitPercentage": 45.0
               },
-              "splitPercentage": 50.0
+              "splitPercentage": 66.0
             },
             "second": {
-              "direction": "row",
-              "first": "arati.batighor.ControlCenter!cockpit.control",
+              "direction": "column",
+              "first": "arati.batighor.Now!cockpit.now",
               "second": {
                 "direction": "column",
-                "first": {
-                  "direction": "row",
-                  "first": "arati.batighor.Vehicle!cockpit.vehicle",
-                  "second": "3D!cockpit.hull",
-                  "splitPercentage": 50.0
-                },
-                "second": {
-                  "direction": "column",
-                  "first": "arati.batighor.Intent!cockpit.intent",
-                  "second": "arati.batighor.Vision!cockpit.vision",
-                  "splitPercentage": 45.5
-                },
-                "splitPercentage": 50.0
+                "first": "arati.batighor.RunMap!cockpit.run_map",
+                "second": "arati.batighor.Keys!cockpit.keys",
+                "splitPercentage": 82.5
               },
-              "splitPercentage": 47.6
+              "splitPercentage": 37.0
             },
-            "splitPercentage": 37.0
+            "splitPercentage": 52.0
           }
         },
         {
@@ -1375,7 +1316,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "b673fb6d8b27"
+    "layoutRev": "0d26feed990f"
   },
   "userNodes": {
     "arati-detections-per-frame": {

@@ -357,9 +357,10 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith('/view/'):
                 return self._file(store.one_of(JOBS, path[6:]) / 'view.mp4')
             fonts = store.GALENA.parent / 'docs/assets/fonts'
-            for prefix, folder in (('/theme/fonts/', fonts), ('/theme/', THEME)):
+            site = store.GALENA.parent / 'docs/assets'
+            for prefix, folder in (('/theme/fonts/', fonts), ('/theme/', THEME), ('/hull/hull.arti', site / 'cad'), ('/hull/', site)):
                 if path.startswith(prefix):
-                    return self._file(store.one_of(folder, path.removeprefix(prefix)))
+                    return self._file(store.one_of(folder, path.rsplit('/', 1)[-1] if prefix.startswith('/hull') else path.removeprefix(prefix)))
             file = store.one_of(WEB, path[1:] if '.' in path else 'index.html')
             if file.name == 'index.html':
                 return self._send(file.read_text().replace('{{KEY}}', KEY).encode(), 'text/html; charset=utf-8')
