@@ -310,7 +310,7 @@ class Around:
                 for name, weight in k.called.items():
                     one.name_it(name, k.pole_m[name], weight)
         for k in self.things:
-            if not k.mark and k.evidence <= GONE and k.hits >= GLIMPSED and not k.follows():
+            if not k.mark and k.evidence <= GONE and k.hits >= GLIMPSED and not k.follows() and not k.denied:
                 self.glimpsed[k.name] = k
         self.things = [k for k in self.things if k.mark or (k.evidence > GONE and not k.follows())]
         self.glimpsed = {n: k for n, k in self.glimpsed.items() if not any(q.name == n and q.sure for q in self.things)}
@@ -355,7 +355,7 @@ class Around:
         """The best doubtful place of each name that has no sure one: let go of, or never seen well enough to act on."""
         out = dict(self.glimpsed)
         for k in self.things:
-            if not k.sure and k.hits >= GLIMPSED and k.hits > getattr(out.get(k.name), 'hits', 0) and not any(q.name == k.name and q.sure for q in self.things):
+            if not k.sure and not k.denied and k.hits >= GLIMPSED and k.hits > getattr(out.get(k.name), 'hits', 0) and not any(q.name == k.name and q.sure for q in self.things):
                 out[k.name] = k
         return list(out.values())
 

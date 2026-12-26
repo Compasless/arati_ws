@@ -317,3 +317,15 @@ def test_a_gate_wider_than_the_picture_is_not_missing_when_two_marks_on_a_wall_l
         around.picture(k / 30, [real if whole else false], at=(x, 0.0, 0.0), half_view=HALF, way=x, blind=0.0, stream='f')
     gates = [t for t in around.things if t.name == 'final_gate']
     assert any(abs(t.x - 6.0) < .3 and t.sure for t in gates), 'the gate it is swimming through is still where it stands'
+
+
+def test_what_the_map_denies_is_not_offered_as_a_glimpse_either():
+    """Known to 1.0 m as a glimpse it beat the map's 1.5, and the hull went into nothing 9.6 m from the red flare (simulated, 2026-12-27)."""
+    around = Around()
+    around.told = [('flare_red', 13.0, 15.0, 1.5)]
+    for k in range(12):
+        around.picture(k * .3, [Sight('flare_red', 12.4, -8.1, .02, .02, math.pi / 2, .4, .8, .8)], at=(12.4, -8.5, math.pi / 2), half_view=.7, way=20.0, blind=0.0, stream='f')
+    assert around.record()['glimpsed'] == []
+    around.told = []
+    around.picture(9.0, [], at=(12.4, -8.5, math.pi / 2), half_view=.7, way=20.0, blind=0.0, stream='f')
+    assert not any(k.denied for k in around.things)

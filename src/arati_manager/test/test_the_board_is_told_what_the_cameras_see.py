@@ -399,3 +399,14 @@ def test_the_hull_swims_on_to_the_gate_it_was_sent_to_whatever_else_looks_like_o
     around = n._around_map(n._flow_path)
     assert len([k for k in around.things if k.name == 'final_gate']) == 2 and any(k.number == aimed for k in around.things)
     assert len(n.sent) == told, 'the board hears only of the one it swims to'
+
+
+def test_the_board_does_not_hear_of_what_the_map_denies():
+    """A flare 5 m ahead from one spot, and the map has it 14 m to the right: the board was told of it all the same, and flew there (simulated, 2026-12-27)."""
+    for told, hears in (((), True), ((('flare_red', 0.0, 14.0, 1.5),), False)):
+        n = _swimming(_Node(), x=0.0)
+        n._around_map(n._flow_path).told = list(told)
+        for _ in range(12):
+            n.arati.seen._last.clear()
+            n.see(('flare_red', 640.0, 360.0, 6.0, 213.0, 0.9), age=0.03)
+        assert (len(n.sent) > 0) is hears

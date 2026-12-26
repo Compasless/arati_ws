@@ -192,7 +192,7 @@ class SeenMixin:
         # And what the hull was sent to stays what it swims to: another of its name is another thing, however often it is seen by now.
         aimed, there = self.__dict__.get('_aimed', {}), {(around.run, k.number) for k in around.things}
         self._unlikely = {id(box) for (box, _), k in zip(whose, things)
-                          if k.hits < LIKELY * most.get(k.name, 0) or k.name != str(box[0]).strip().lower()
+                          if k.denied or k.hits < LIKELY * most.get(k.name, 0) or k.name != str(box[0]).strip().lower()
                           or aimed.get(k.name) in there and aimed[k.name] != (around.run, k.number)} | no_place
         return {id(box): s._replace(range_m=math.hypot(k.x - eye[0], k.y - eye[1]), sd_2=k.sd)
                 for (box, s), k in zip(whose, things) if k.sure and not s.placed}
