@@ -207,7 +207,7 @@ class SeenMixin:
             lies = self._pool_lies(path.run, yaw, self._around_map(path).things)
             # For a map: the hull on the same axes, and how the pool lies on them.
             here = {'here': [round(path.x, 2), round(path.y, 2), None if yaw is None else round(math.degrees(yaw), 1)],
-                    'pool': lies and [round(math.degrees(lies[0]), 2), round(lies[1], 2), round(lies[2], 2)]}
+                    'pool': lies and [round(math.degrees(math.atan2(lies.b, lies.a)), 2), round(lies.dx, 2), round(lies.dy, 2), round(math.hypot(lies.a, lies.b), 3), lies.props]}
             self._around_publisher.publish(String(data=json.dumps({**got[0], **here, 'board': self._board_keeps(), 'told': told})))
 
     def _told_here(self) -> list:

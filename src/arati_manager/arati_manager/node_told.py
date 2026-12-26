@@ -13,7 +13,7 @@ import math
 import os
 import time
 
-from arati_control import line
+from arati_control import line, pool_fit
 from arati_control.flow_path import heading_at
 from std_msgs.msg import String
 
@@ -67,11 +67,10 @@ class ToldMixin:
         path, yaw = getattr(self, '_flow_path', None), heading_at(self._yaw_history, time.time())
         if path is None or yaw is None or self._travel_now() is None:
             raise ValueError('where the hull is now is not known yet: no speed from the downward camera, or no heading')
-        north, dx, dy = self._pool_lies(path.run, yaw, self._around_map(path).things)
+        lies = self._pool_lies(path.run, yaw, self._around_map(path).things)
         held = self._held_yaw()
         bow = math.radians(held) if math.isfinite(held) else yaw            # the board starts from the way it holds, and the bow swings on it
-        c, s = math.cos(north), math.sin(north)
-        on_path = [line.Point(c * x - s * y + dx, s * x + c * y + dy) for x, y in ways[key]]
+        on_path = [line.Point(*lies(x, y)) for x, y in ways[key]]
         points = line.from_here(on_path, path.x, path.y, bow)
         while len(points) > 1 and math.hypot(points[0].ahead, points[0].right) < AT_IT_M:
             points = points[1:]
@@ -84,15 +83,13 @@ class ToldMixin:
         lies = self._pool_lies(run, yaw, seen)
         if lies is None:
             return []
-        north, dx, dy = lies
-        c, s = math.cos(north), math.sin(north)
-        return [(n, c * x - s * y + dx, s * x + c * y + dy, sd) for n, x, y, sd in self._course_props]
+        return [(n, *lies(x, y), sd) for n, x, y, sd in self._course_props]
 
     def _pool_lies(self, run, yaw, seen=()):
-        """`(north, x, y)`: how the pool lies on the path's axes, the way bearing 0 points and where the start zone's middle is.
+        """How the pool lies on the path's axes (`arati_control/pool_fit.py`), or None while the hull's start is not known.
 
-        `seen`: the map's things. The path drifts by a hand's width every ten metres, so the pool is laid where the MEASURED prop
-        seen last was found, when that is within `DRIFT_M` of where it was told."""
+        `seen`: the map's things. Every MEASURED prop that was found within `DRIFT_M` of where it was told has its say, the one the hull swam least since
+        the loudest. Until 2026-12-26 the pool was only shifted onto the prop seen last, and a place 22 m further on was up to a metre out."""
         begun = self.__dict__.get('_told_run')
         if begun is None or begun[0] != run:
             if yaw is None:
@@ -100,8 +97,13 @@ class ToldMixin:
             begun = self._told_run = (run, yaw)
         north = self._told_bearing if self._told_bearing is not None else begun[1]
         c, s = math.cos(north), math.sin(north)
-        taped = {n: (c * x - s * y, s * x + c * y) for n, x, y, sd in self._course_props if sd <= MEASURED_SD_M}
-        off = [(k.last_t, k.x - taped[k.name][0], k.y - taped[k.name][1]) for k in seen if k.sure and k.name in taped]
-        off = [o for o in off if math.hypot(*o[1:]) <= DRIFT_M]
-        _, dx, dy = max(off, default=(0.0, 0.0, 0.0))
-        return north, dx, dy
+        named = [n for n, _, _, sd in self._course_props if sd <= MEASURED_SD_M]
+        taped = {n: (x, y, sd) for n, x, y, sd in self._course_props if named.count(n) == 1}      # of three red drums nobody knows which was seen
+        path, pairs = getattr(self, '_flow_path', None), []
+        way, blind = getattr(path, 'length_m', 0.0), getattr(path, 'blind_s', 0.0)
+        for k in seen:
+            if k.sure and k.name in taped:
+                x, y, sd = taped[k.name]
+                if math.hypot(k.x - (c * x - s * y), k.y - (s * x + c * y)) <= DRIFT_M:
+                    pairs.append((x, y, k.x, k.y, math.hypot(sd, k.sd_now(way, blind))))
+        return pool_fit.fit(pairs, north)

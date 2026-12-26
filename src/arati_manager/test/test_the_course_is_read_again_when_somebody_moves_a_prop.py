@@ -67,15 +67,20 @@ def test_a_way_drawn_is_kept_in_the_same_file(deck):
         course_survey.draw_path('sauvc_olympic', [(0, float('nan'))])
 
 
-def test_the_pool_is_laid_where_the_measured_prop_seen_last_was_found(deck):
+def test_the_pool_is_laid_where_the_measured_props_were_found(deck):
     for name, x, y in (('final_gate', 10.0, 0.0), ('drum_blue', 20.0, -4.0), ('surfacing_square', 5.0, -20.0)):
         course_survey.survey('sauvc_olympic', name, {'x': x, 'y': y}, detect_class=name)
     n = _Node('sauvc_olympic')
+    n._flow_path = SimpleNamespace(run=1, length_m=40.0, blind_s=0.0)
 
-    def saw(name, x, y, t):
-        return SimpleNamespace(name=name, x=x, y=y, last_t=t, sure=True)
+    def saw(name, x, y, way):
+        return SimpleNamespace(name=name, x=x, y=y, sure=True, sd_now=lambda now, _blind: 0.05 + 0.02 * (now - way))
     at = lambda *seen: next(t[1:3] for t in n._told_things(1, 0.0, seen) if t[0] == 'surfacing_square')  # noqa: E731
     assert at() == (5.0, -20.0)
-    gate, drum = saw('final_gate', 10.1, 0.2, 60.0), saw('drum_blue', 20.5, -4.6, 250.0)
-    assert at(gate) == pytest.approx((5.1, -19.8)) and at(gate, drum) == at(drum, gate) == pytest.approx((5.5, -20.6))
-    assert at(saw('drum_blue', 20.0, 3.0, 250.0)) == (5.0, -20.0)          # seven metres off is another drum
+    gate, drum = saw('final_gate', 10.1, 0.2, 12.0), saw('drum_blue', 20.5, -4.6, 39.0)
+    assert at(gate) == pytest.approx((5.1, -19.8), abs=0.2) and at(gate, drum) == pytest.approx(at(drum, gate))
+    # A bow two degrees off at the start: both props say so, and the square is turned with them. The last one's shift alone left it 0.8 m out.
+    c, s = math.cos(math.radians(2)), math.sin(math.radians(2))
+    turned = [saw(name, c * x - s * y, s * x + c * y, 39.0) for name, x, y in (('final_gate', 10.0, 0.0), ('drum_blue', 20.0, -4.0))]
+    assert math.dist(at(*turned), (c * 5 + s * 20, s * 5 - c * 20)) < 0.45
+    assert at(saw('drum_blue', 20.0, 3.0, 39.0)) == (5.0, -20.0)          # seven metres off is another drum
