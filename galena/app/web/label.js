@@ -10,6 +10,7 @@ export async function label(box, { alive, query, keep, go }) {
   const sets = await ask("collections"); if (!alive()) return;
   const q = { at: sets[0] && sets[0].at, kind: "", order: "", offset: 0, ...query() }, side = $("div", { style: "max-height:72vh;overflow:auto" }), top = $("div"), grid = $("div", { class: "pics", style: "--w:230px" }), more = $("div", { class: "row bar" });
   let pictures = [], names = {}, n = 0;
+  const over = $("div", { class: "over", role: "dialog", "aria-label": "train on this set" });
   box.append(...head("Pictures", "Open one to put its boxes right. A new set comes from a film: Any film, then Make pictures of it."),
     $("div", { style: "display:grid;grid-template-columns:minmax(200px,270px) 1fr;gap:18px" }, side, $("div", { style: "min-width:0" }, top, grid, more)));
   const groups = [...new Set(sets.map((s) => s.group))];
@@ -22,9 +23,27 @@ export async function label(box, { alive, query, keep, go }) {
     names = d.names; const from = pictures.length; pictures.push(...d.pictures);
     const kinds = [["", "every picture"], ...Object.entries(names).filter(([, v]) => v && v !== "None").map(([k, v]) => [k, v]), ["empty", "nothing in it"], ["unlabelled", "no label yet"], ...(d.waiting ? [["proposed", `not looked at yet, ${d.waiting}`]] : [])];
     top.replaceChildren($("div", { class: "row bar", style: "margin-top:0" }, $("select", { "aria-label": "what is in the picture", onchange: (e) => { q.kind = e.target.value; start(); } }, kinds.map(([v, w]) => $("option", { value: v, selected: v === String(q.kind) }, w))),
-      $("button", { onclick: () => { q.order = q.order ? "" : "mixed"; start(); } }, q.order ? "In order" : "Mixed"), (sets.find((s) => s.at === q.at) || {}).group === "films labelled" ? $("button", { class: "main", onclick: () => go("training", { pack: q.at.split("/").pop() }) }, "Train on this set") : ""));
+      $("button", { onclick: () => { q.order = q.order ? "" : "mixed"; start(); } }, q.order === "mixed" ? "In order" : "Mixed"), $("button", { class: q.order === "useful" ? "on" : "", "aria-pressed": String(q.order === "useful"), title: "no label yet first, then the proposals no one has checked", onclick: () => { q.order = q.order === "useful" ? "" : "useful"; start(); } }, "Most useful first"), (sets.find((s) => s.at === q.at) || {}).group === "films labelled" ? $("button", { class: "main", onclick: () => trainSet(sets.find((s) => s.at === q.at), d.waiting || 0) }, "Train on this set") : ""),
+      d.waiting ? $("p", { class: "note", style: "margin:6px 0 0" }, `${count(Math.max(0, (sets.find((s) => s.at === q.at) || {}).pictures - d.waiting))} checked, ${count(d.waiting)} waiting for a person to check: the waiting ones are left out of training until they are checked.`) : "");
     grid.append(...d.pictures.map((p, i) => picture(p.at, shown(p.boxes), { cap: $("span", { class: "row", style: "justify-content:space-between" }, p.labelled ? inside(p.boxes, names) : $("span", { class: "note" }, "no label"), p.proposed ? $("span", { class: "state bad" }, "check") : ""), onclick: () => bench(from + i) })));
     more.replaceChildren(d.more ? $("button", { onclick: () => { q.offset += 60; load(); } }, "More") : d.pictures.length ? "" : $("p", { class: "note" }, "No picture like that here."));
+  }
+  // Training on a set made here: the checked pictures only, unless asked; a share of the main pack too, so it is not forgotten. Judged by the exam, not the curve.
+  async function trainSet(s, waiting) {
+    const [t] = await Promise.all([ask("training")]);
+    const main = t.packs.filter((p) => p.kind === "pack").sort((a, b) => b.pictures - a.pictures)[0];
+    const checked = Math.max(0, (s.pictures || 0) - waiting), say = $("span", { class: "note" }), go_ = $("input", { type: "checkbox", checked: true }), with_ = $("input", { type: "checkbox", checked: false }), recipe = $("select", {}, t.recipes.map((r) => $("option", { value: r, selected: r === "v8n" }, r))),
+      name = $("input", { value: `${s.name}_${Date.now().toString(36).slice(-4)}`.replace(/[^A-Za-z0-9_-]/g, "_"), spellcheck: false });
+    const start = async () => { say.className = "note"; say.textContent = "starting";
+      try { const r = await tell("train", { recipe: recipe.value, pack: s.name, name: name.value.trim(), mix: go_.checked && !!main, unchecked: with_.checked }); say.textContent = `started: ${r.counts ? r.counts.text : ""}`; } catch (e) { say.className = "err"; say.textContent = e.message; } };
+    over.replaceChildren($("div", { class: "row" }, $("b", {}, s.name.replace(/_/g, " ")), $("span", { class: "note" }, `${count(checked)} checked, ${count(waiting)} waiting`), $("button", { style: "margin-left:auto", onclick: () => over.remove() }, "Close")),
+      $("div", { style: "padding:16px 0;max-width:70ch", class: "grid", }, 
+        $("label", { class: "row" }, go_, main ? `Mix in the main pack, ${main.name} (${count(main.pictures)} pictures), so that what it knows is not forgotten` : "No main pack to mix in"),
+        $("label", { class: "row" }, with_, `Also train on the ${count(waiting)} pictures no person has checked: a model's guess taught as the truth. Off by default`),
+        $("div", { class: "row" }, $("label", { class: "f" }, "recipe", recipe), $("label", { class: "f" }, "name", name)),
+        $("p", { class: "note" }, "Judge the run by the exam on the Models page, not by its curve: the curve is measured on the pictures it learnt from, and is always higher."),
+        $("div", { class: "row" }, $("button", { class: "main", onclick: start }, "Start on this machine"), say)));
+    if (!over.isConnected) document.body.append(over);
   }
   const shown = (b) => b.map(([c, x0, y0, x1, y1]) => ({ x0, y0, x1, y1, ink: propInk(names[c]) }));
 
@@ -65,4 +84,11 @@ export async function label(box, { alive, query, keep, go }) {
     document.body.append(over); addEventListener("keydown", keys); cls = (classes[0] || [0])[0]; drawBar(); open(i);
   }
   await start();
+  // Who made the pictures: each source, its team or account, its page, and the licence its own page states (galena/credit.py).
+  const credits = await ask("credits").catch(() => ({})); if (!alive()) return;
+  box.append($("div", { class: "card", style: "margin-top:18px;padding:12px 16px", "aria-label": "where the pictures come from" },
+    $("div", { class: "lab", style: "margin-bottom:8px" }, `Where the pictures come from: ${Object.keys(credits).length} sources`),
+    $("table", {}, $("thead", {}, $("tr", {}, ["source", "team or account", "page", "licence"].map((h) => $("th", {}, h)))),
+      $("tbody", {}, Object.entries(credits).map(([name, c]) => $("tr", {}, $("td", { class: "soft" }, name.replace(/_/g, " ")), $("td", {}, c.team),
+        $("td", {}, c.link ? $("a", { href: c.link, target: "_blank", rel: "noopener noreferrer" }, c.link.replace(/^https:\/\//, "")) : "--"), $("td", { class: "soft" }, c.licence)))))));
 }

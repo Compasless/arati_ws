@@ -112,7 +112,8 @@ def with_day(sources: dict, folder: pathlib.Path, classes, times=2) -> dict:
     """The day's own pictures, all of them, and `times` as many of every other pool, so those are not forgotten."""
     names = yaml.safe_load((folder / 'data.yaml').read_text())['names']
     names = names if isinstance(names, list) else [names[k] for k in sorted(names)]
-    found = [('val' if k % 20 == 0 else 'train', p) for k, p in enumerate(p for p in pictures(folder / 'images') if label_of(p).exists())]
+    waiting = set((folder / 'proposed.txt').read_text().split()) if (folder / 'proposed.txt').exists() else set()     # no person has checked them
+    found = [('val' if k % 20 == 0 else 'train', p) for k, p in enumerate(p for p in pictures(folder / 'images') if label_of(p).exists() and p.name not in waiting)]
     k = min(1.0, times * len(found) / max(1, sum(len(f) for f, _, _ in sources.values())))
     rest = {n: (random.Random(1).sample(f, max(1, round(len(f) * k))), c, s) for n, (f, c, s) in sources.items() if f}
     return {'day': (found, [n if n in classes else 'ignore' for n in names], None), **rest}
