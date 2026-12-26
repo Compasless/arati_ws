@@ -13,25 +13,31 @@ were given for a touch. Every simulated score from it is withdrawn and none is q
 
 ## What the rulebook pays, and what that means today
 
-Source: the SAUVC 2027 rulebook (sauvc.org/rulebook). Read the whole rulebook before changing a point of the run.
+Source: the SAUVC 2027 rulebook, section "Points" (sauvc.org/rulebook). Read the whole rulebook before changing a point of the run.
 
-| what | rule | points |
-|---|---|---|
-| gate | pass through the navigation gate | 15 |
-| flares | the ball drops from a flare, by contact or proximity | 20 each |
-| all three in the order told | the ball drops from all three in the specified order (in addition to the above) | 60 |
-| blue drum | the ball drops into the blue drum (the first ball only) | 30 |
-| surfacing | surface, and the surfacing bonus | 5 |
-| surfacing square | surface inside the square without touching any side | 20 |
-| time | 0.03 for each second under 900, once two tasks are done | 0.03 a second |
+| what | rule | points | reachable today |
+|---|---|---|---|
+| gate | pass through the navigation gate | 15 | yes |
+| flares | bump a flare: the golf ball resting on top of it drops (by contact or proximity) | 20 each | yes |
+| all three flares in the order told | the balls drop from all three in the specified order, in addition to the above | 60 | only by chance (see below) |
+| surfacing | surface (surfacing ends the attempt) | 5 | yes |
+| surfacing square | surface inside the 2 m square without touching any side, after navigation | 20 | yes |
+| time | (900 − run time in seconds) × 0.03, when at least two tasks are done | 0.03 a second | yes |
+| blue drum | drop the vehicle's own ball into the blue drum | 30 | no: no dropper |
+| red drum with the pinger, other red drum | the same, 50 and 10 | 50 and 10 | no: no dropper |
+| picking the ball up again | pick up the dropped ball and hold it to the end | 60 | no: no dropper |
 
-**Warning:** flares pay only when a ball drops. A flare touched by the hull and no ball released scores nothing. Arati has
-no dropper wired to a payload channel (`DROPPER_1_CHANNEL` is 0), so **today the flares score 0**. The reachable plan today is the
-gate (15), surfacing (5, and 20 more inside the square), and the time bonus once two tasks are done. The ordered 60 is out of
-reach until a dropper drops.
+The 10-point size bonus and the 10-point weight bonus count only if the team passes the qualifying round.
 
-**The order is told only after the gate**, and it may change between attempts. The mission's own order (red, yellow, blue) is a
-fallback. Between attempts the order, the gate's place, the flares' places and the drums' order and pinger may all change.
+**The flares need no dropper.** Each flare is an 80 cm pole with a golf ball resting on top of it, put there by the organisers.
+Bumping the pole makes the ball fall. The dropper is for the drums only: the ball the vehicle carries itself.
+
+**The order is told only after the gate**, and it may change between attempts. The vehicle has no working underwater radio, so it cannot
+be told the order. A bump in a random order hits the specified order one time in six. The mission's own fallback order (red,
+yellow, blue) is the only order it can use today.
+
+**Reachable today, in one attempt:** the gate (15), three flares (60), surfacing (5), the square (20), and the time bonus once two
+tasks are done. Not reachable: the drum's ball (30, 50 or 10), the pick-up (60), and the ordered 60 except by chance.
 
 ## The steps the code takes
 
@@ -48,22 +54,20 @@ The numbers are from `competition_config.py`.
 | 6 | `to_the_square` | when the square is on the map and known to under 1 m, `vision.over('surfacing_square')`; otherwise nothing | noted; the mission still surfaces |
 | 7 | `surface`, then `disarm` in a `finally` | comes up, and disarms even if surfacing raises | the disarm still runs |
 
-**Warning, code against rulebook:** step 4 scores a flare by *touching* it (`vision.touch`), which the rulebook does not pay. The
-`sauvc_full` docstring still lists points per touched flare. Both must change to the ball-drop rule before the run is trusted; that
-is a code change, not a documentation one.
+**Note:** step 4 scores a flare by bumping it (`vision.touch`). That is what the rulebook pays: the golf ball falls. The simulator
+paid for the touch and never let the ball fall; that is why the simulated scores are withdrawn, and not a fault in the mission.
 
 **Warning:** every depth above is shallower than `SAUVC_MAX_DEPTH_M` (-1.35 m). The shield limit must be at least 1.35 m for the
 flares, because a dive overshoots by 0.12 m.
 
 ## What the run cannot do yet
 
-- **The drop.** No payload channel is assigned, so no ball is dropped and no flare or drum pays.
-- **The radio order.** The order comes from `flare_order`; without a working underwater radio the fixed fallback order is used.
-- **The return through the gate.** `sauvc_full` does not come back through the gate. The rulebook gives the return no points in the
-  final, so this is not a loss of points; it is in the owner's plan only for the second pass.
-- **Picking a ball up again.** Nothing reloads a dropper or fetches a second ball. The rulebook scores only the first ball.
-- **The surfacing square.** The mission goes to the square only when it is on the map; the whole hull must be inside it and touch no
-  side for the 20 points.
+- **The drum.** No dropper is wired to a payload channel (`DROPPER_1_CHANNEL` is 0), so the vehicle cannot drop its ball. The drum's 30,
+  50 and 10 points are out of reach until it can.
+- **The pick-up.** The 60 for picking the dropped ball up again needs the drum first. Nothing reloads a dropper or fetches a second ball.
+- **The order.** Without a working underwater radio, the order cannot be heard; the fallback order is used, and the ordered 60 is by chance.
+- **The return through the gate.** `sauvc_full` does not come back through the gate. The rulebook gives no points for it in the final.
+- **The surfacing square.** The mission goes to the square only when it is on the map. The whole hull must be inside it and touch no side.
 
 ## Before the run
 

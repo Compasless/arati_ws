@@ -7,7 +7,7 @@
 <line x1="238" y1="380" x2="238" y2="332" stroke="#e4e8ef" stroke-width="1.2" marker-end="url(#fa)"/>
 <rect x="120" y="290" width="236" height="40" rx="3" fill="#07090d" stroke="#ff2a14" stroke-width="1.2"/><text x="130.0" y="307.0" class="v" text-anchor="start">1  gate  15 points</text><text x="130.0" y="322.0" class="l" text-anchor="start">through it, by sight or on the map</text>
 <line x1="238" y1="290" x2="238" y2="262" stroke="#e4e8ef" stroke-width="1.2" marker-end="url(#fa)"/>
-<rect x="120" y="220" width="236" height="40" rx="3" fill="#07090d" stroke="#f0a030" stroke-width="1.2"/><text x="130.0" y="237.0" class="v" text-anchor="start">2  flares  20 each</text><text x="130.0" y="252.0" class="l" text-anchor="start">pays only when the ball drops</text>
+<rect x="120" y="220" width="236" height="40" rx="3" fill="#07090d" stroke="#f0a030" stroke-width="1.2"/><text x="130.0" y="237.0" class="v" text-anchor="start">2  flares  20 each</text><text x="130.0" y="252.0" class="l" text-anchor="start">bump: the golf ball drops</text>
 <rect x="120" y="150" width="236" height="40" rx="3" fill="#07090d" stroke="#788294" stroke-width="1.2" stroke-dasharray="4 4"/><text x="130.0" y="167.0" class="v" text-anchor="start">3  blue drum  30</text><text x="130.0" y="182.0" class="l" text-anchor="start">needs a dropper: not wired today</text>
 <line x1="238" y1="220" x2="238" y2="192" stroke="#e4e8ef" stroke-width="1.2" stroke-dasharray="4 4"/>
 <line x1="238" y1="150" x2="238" y2="126" stroke="#e4e8ef" stroke-width="1.2" stroke-dasharray="4 4"/>
@@ -21,9 +21,9 @@
 <text x="430.0" y="180.0" class="l" text-anchor="start">the flares, in the order told</text>
 <text x="430.0" y="310.0" class="l" text-anchor="start">order told only after the gate</text>
 <text x="430.0" y="330.0" class="l" text-anchor="start">the order may change between attempts</text>
-<text x="430.0" y="370.0" class="r" text-anchor="start">Today: no dropper, so flares, drum and the</text>
-<text x="430.0" y="388.0" class="r" text-anchor="start">ordered 60 score 0. The reachable plan:</text>
-<text x="430.0" y="406.0" class="r" text-anchor="start">gate 15, surfacing 5 and 20, time bonus.</text>
+<text x="430.0" y="370.0" class="b" text-anchor="start">Reachable today: gate 15, flares 60,</text>
+<text x="430.0" y="388.0" class="b" text-anchor="start">surfacing 5, square 20, time bonus.</text>
+<text x="430.0" y="406.0" class="r" text-anchor="start">Not today: the drum (no dropper), the ordered 60 (by chance).</text>
 <defs><marker id="fa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e4e8ef"/></marker></defs>
 <text x="24.0" y="452.0" class="l" text-anchor="start">Source: the SAUVC 2027 rulebook (sauvc.org/rulebook), arati_ws competition_config.py and sauvc_full.py.</text>
 </svg>
