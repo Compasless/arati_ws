@@ -15,6 +15,9 @@ judged:
   another_team:          # an unseen pool; not its training half, which its team recoloured and turned over
     at: datasets/universe/muhammad-firzha-farhan-5qozw__sauvc-wnsdh__v3
     within: [valid/images, test/images]
+    # Not every one was taken by a camera under water, as was believed until 2026-12-26: another team's simulator (camera_N, and a white pool), buckets on
+    # grass, and buckets recoloured by a web page. They are out.
+    without: ['/camera_\d', '/[-_\d]+_jpg', '/imgonline', '/20240313', '/IMG_369']
     names: [ball, drum_blue, flare_blue, gate, flare_orange, drum_red, flare_red, flare_yellow]
   nhq_gate_flare:        # our pool of May 2025
     library: 2025/datasets/practice-may/gate_flare_labelled

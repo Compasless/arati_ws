@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Label a film by itself, and leave a person only what it is unsure of.
 
-    training/label.py pool.mkv --model best.pt [--model other_team.onnx] --out ~/arati_data/datasets/labelled/today
-    training/review.py ~/arati_data/datasets/labelled/today        # look, click, done
-    training/label.py --self-test
+    galena/label.py pool.mkv --model best.pt [--model other_team.onnx] --out ~/arati_data/datasets/labelled/today
+    galena/review.py ~/arati_data/datasets/labelled/today        # look, click, done
+    galena/label.py --self-test
 
 A detector alone labels a film badly where it matters: it misses the hard pictures and is wrong with
 confidence in a few. But a prop stands still and the hull swims past it, so one prop is in hundreds of

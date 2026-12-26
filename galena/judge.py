@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Score any detector on the frozen exam (exam.py), ours or another team's, .pt or .onnx, and say how sure that is.
 
-    training/judge.py runs/NAME/weights/last.pt other_team.onnx
-    training/judge.py NEW.pt --against OLD.pt     # better, worse, or cannot tell
-    training/judge.py --table                     # every score on the exam that counts now, best first
-    training/judge.py --self-test
+    galena/judge.py runs/NAME/weights/last.pt other_team.onnx
+    galena/judge.py NEW.pt --against OLD.pt     # better, worse, or cannot tell
+    galena/judge.py --table                     # every score on the exam that counts now, best first
+    galena/judge.py --self-test
 
 AP50 for each prop in each pool, and their mean, with the interval that 95 of 100 draws of the scenes fall in. Two models are
 compared on the same draws, so what is hard for both does not hide the difference. What a mission feels is said beside it:

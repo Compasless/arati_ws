@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Where do unrelated models and the exam's labels disagree, and who is right? A person says, once for each place.
 
-    training/audit.py MODEL MODEL ...            the open questions, as numbered sheets (--sealed for the sealed sets)
-    training/audit.py --say 12=yes 13=no 14-20=no 21=out        your answers; `exam.py --freeze` then takes them in
-    training/audit.py --left | --self-test
+    galena/audit.py MODEL MODEL ...            the open questions, as numbered sheets (--sealed for the sealed sets)
+    galena/audit.py --say 12=yes 13=no 14-20=no 21=out        your answers; `exam.py --freeze` then takes them in
+    galena/audit.py --left | --self-test
 
 Three kinds of question:
   is it one?     two models see a prop where no label is: `yes` adds the label

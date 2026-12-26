@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Train detectors one after another, each from a recipe, and judge each on real pools it never saw.
 
-    training/train.py v8n v8s v26n --pack ~/arati_data/training/packs/v1
-    training/train.py v8n --pack ... --set epochs=2 --name smoke
-    training/train.py v8n --pack ... --resume           # after a power cut
+    galena/train.py v8n v8s v26n --pack ~/arati_data/training/packs/v1
+    galena/train.py v8n --pack ... --set epochs=2 --name smoke
+    galena/train.py v8n --pack ... --resume           # after a power cut
 
 A run is $ARATI_DATA/training/runs/<name>: Ultralytics' own files, and `run.json`, which says what it is
-doing now, for the monitor. When it ends, `judge.py` scores it. A name already trained is not trained again.
+doing now, for the app. When it ends, `judge.py` scores it. A name already trained is not trained again.
 """
 import argparse
 import contextlib
@@ -107,13 +107,19 @@ def train(name: str, book: dict, pack: pathlib.Path, resume: bool) -> pathlib.Pa
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('recipes', nargs='+')
-    ap.add_argument('--pack', required=True, type=pathlib.Path)
+    ap.add_argument('recipes', nargs='*')
+    ap.add_argument('--pack', type=pathlib.Path)
+    ap.add_argument('--job', type=pathlib.Path, help='a file with recipe, pack, name and set in it: how the app asks')
     ap.add_argument('--name', help='of the run; the recipe and the pack without it')
     ap.add_argument('--set', nargs='*', default=[], metavar='KEY=VALUE', help='change the recipe, for a trial')
     ap.add_argument('--resume', action='store_true')
     ap.add_argument('--no-judge', action='store_true')
     a = ap.parse_args()
+    if a.job:
+        d = json.loads(a.job.read_text())
+        a.recipes, a.pack, a.name, a.set = [d['recipe']], pathlib.Path(d['pack']), d['name'], d['set']
+    if not a.recipes or not a.pack:
+        ap.error('a recipe and --pack')
     if a.name and len(a.recipes) > 1:
         ap.error('--name is for one recipe')
     pack = a.pack.expanduser().resolve()

@@ -1,4 +1,32 @@
-# Training: from a film of the pool to a detector on the chip
+# Galena: where Arati's eyes are made
+
+Named after Jagadish Chandra Bose's galena detector (গ্যালেনা, patent filed in 1901, granted in 1904): a crystal of lead sulphide, the first
+semiconductor to sense what no eye can, which he called an artificial retina.
+
+```bash
+galena/app/serve.py --tailnet          # http://localhost:8792, and this machine's Tailscale address from anywhere
+```
+
+| page | what it answers |
+|---|---|
+| Now | what the vehicle's model sees, from how far, how often it makes something up; a pool film with its boxes |
+| Any film | any of the library's films through any model; one button makes a labelled set of its different moments |
+| Pictures | every set. The bench: touch a prop and SAM 2.1 draws its box, ask our own model, carry the boxes to the next picture, or draw |
+| Training | start, stop and compare runs; train on a set that was labelled here |
+| Models | every model since 2023. One model's page: how far it sees each prop, in which water, what it makes up, what it missed, what it learnt from, beside any other |
+| The exam | real pools no model has learnt from, picture by picture; any model asked on the spot |
+| The chip | the Hailo-8: rates, contexts, what 8 bits cost, does it fit |
+| Holding on | the lock, XFeat, trackers and flow: what each rung holds and costs |
+| YOLO to Hailo | every step with its command, its gain and its trap |
+| The record | all of measured-bars.md, searchable, with what was taken back |
+
+How a box is best made was measured on 60 props of each kind of the exam (2026-12-26): a touch in the middle gives a good box (IoU over 0.7) for 73 % of the drums, 70 % of the
+flares, 55 % of the orange flares and 33 % of the gates, in 30 ms. A gate's middle is water: there our own model proposes, and a hand draws what it missed.
+
+It runs on the machine that has the data and shows it to the owner's own devices only. Nothing is sent anywhere. A public page is another thing, and each item on
+it is approved first. The app reads what the tools below leave; it has no memory of its own. No library, no build: `app/web` is what the browser gets.
+
+# From a film of the pool to a detector on the chip
 
 Everything that makes a detector is in this folder. Each step is one file, runs by itself, and has a
 `--self-test`. The data never goes into git: it is under `$ARATI_DATA` (default `~/arati_data`).
@@ -8,7 +36,7 @@ Everything that makes a detector is in this folder. Each step is one file, runs 
                         boxes from    a person      one small   props a      one recipe   pools no     the same    hailo_compile.sh
                         two models    answers the   set, no     set forgot   after        model has    pools in
                         and a track   doubtful      copies      to mark      another      seen         8 bits
-                                                                              └── monitor.py: watch it in a browser
+                                                                              └── app/serve.py: watch it in a browser
 ```
 
 ## The day's own pool, the same day
@@ -16,12 +44,12 @@ Everything that makes a detector is in this folder. Each step is one file, runs 
 The footage of this morning is worth more than any public set. From the film to a model:
 
 ```bash
-training/from_run.py RUN_FOLDER --out ~/arati_data/datasets/runs/today          # a recorded run as pictures with everything known at each
-training/label.py film.mkv --out ~/arati_data/datasets/labelled/today --model BEST.pt      # boxes and tracks
-training/review.py ~/arati_data/datasets/labelled/today                                    # localhost:8790, one key a prop
-training/pack.py --out ~/arati_data/training/packs/today --day ~/arati_data/datasets/labelled/today
-training/train.py day --pack ~/arati_data/training/packs/today --set weights=BEST.pt       # on top of our best model
-training/judge.py ~/arati_data/training/runs/day_today/weights/best.pt                     # no worse in the other pools
+galena/from_run.py RUN_FOLDER --out ~/arati_data/datasets/runs/today          # a recorded run as pictures with everything known at each
+galena/label.py film.mkv --out ~/arati_data/datasets/labelled/today --model BEST.pt      # boxes and tracks
+galena/review.py ~/arati_data/datasets/labelled/today                                    # localhost:8790, one key a prop
+galena/pack.py --out ~/arati_data/training/packs/today --day ~/arati_data/datasets/labelled/today
+galena/train.py day --pack ~/arati_data/training/packs/today --set weights=BEST.pt       # on top of our best model
+galena/judge.py ~/arati_data/training/runs/day_today/weights/best.pt                     # no worse in the other pools
 ```
 
 `label.py` keeps a prop only when it is followed through the film, so one bad frame makes no label. What it
@@ -44,7 +72,8 @@ cannot decide goes to `review.py`, where a person judges each prop once, not onc
 | `hue.py` | which colour a flare or a drum is. The detector only finds it |
 | `from_run.py` | a recorded run (Recording tab: `training`) as pictures, each with depth, lean, turn rates, motors, speeds, boxes, the map and the mission's line at that instant |
 | `label.py`, `review.py` | boxes for a new film, and a page to put them right |
-| `monitor.py` | every run and every score at `localhost:8791`; `--also host:folder` for a second machine |
+| `card.py` | a card for every model: its props, the pictures and boxes of each, where they came from, who drew the boxes, the water. Nothing in a weights file is run |
+| `app/` | Galena's own pages, above |
 
 ## What to believe
 
@@ -72,9 +101,9 @@ Until then it had looked like a tie. A better answer is a new trial, not a feeli
 A trial: write the question and the arms in `trials/NAME.yaml`, then
 
 ```bash
-training/trial.py NAME --check        # is it fair?
-training/trial.py NAME                # hours; it can be stopped and goes on where it was
-training/trial.py NAME --verdict
+galena/trial.py NAME --check        # is it fair?
+galena/trial.py NAME                # hours; it can be stopped and goes on where it was
+galena/trial.py NAME --verdict
 ```
 
 Two habits that cost a day each: check what a class **shows** before mapping its name, and check that a

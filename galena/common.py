@@ -11,7 +11,7 @@ for part in ('tools', 'tools/studies', 'src/arati_vision'):
 from pool_holdout import IMG_EXT, as_box, coarse, dhash, fine  # noqa: E402,F401  (the class words live there)
 
 DATA = pathlib.Path(os.environ.get('ARATI_DATA', pathlib.Path.home() / 'arati_data'))
-RUNS = DATA / 'training'            # every run, its log and its scores: what the monitor reads
+RUNS = DATA / 'training'            # every run, its log and its scores: what the app reads
 KINDS = ('gate', 'flare', 'drum')
 
 

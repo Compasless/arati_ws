@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Find the props a public set shows and never marked, before a detector learns they are water.
 
-    training/fill.py ~/arati_data/training/packs/v3 runs/v8n_v1/weights/best.pt ours.pt another.onnx
-    training/fill.py --again ~/arati_data/training/packs/v4 runs/v8s_v3/weights/best.pt
-    training/fill.py --self-test
+    galena/fill.py ~/arati_data/training/packs/v3 runs/v8n_v1/weights/best.pt ours.pt another.onnx
+    galena/fill.py --again ~/arati_data/training/packs/v4 runs/v8s_v3/weights/best.pt
+    galena/fill.py --self-test
 
 A set that boxes only the blue drum teaches that the red one beside it is background. For the classes a
 set leaves unmarked (it never names them, or `mix.yaml` says `missing`) several models look, and vote,

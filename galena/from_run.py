@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """A recorded run as pictures, each with a row of everything the hull saw, felt and was doing at that instant.
 
-    training/from_run.py ~/arati/runs/20270301/blackbox/sauvc_full-101500 --out ~/arati_data/datasets/runs/today
-    training/label.py ~/arati_data/datasets/runs/today/images/forward --model best.pt --out ...        # then labelled as any film
-    training/from_run.py --self-test
+    galena/from_run.py ~/arati/runs/20270301/blackbox/sauvc_full-101500 --out ~/arati_data/datasets/runs/today
+    galena/label.py ~/arati_data/datasets/runs/today/images/forward --model best.pt --out ...        # then labelled as any film
+    galena/from_run.py --self-test
 
 Any bag of Arati's will do: the session's, a mission's blackbox, the Recording tab's `training`, the lightest. In --out:
 

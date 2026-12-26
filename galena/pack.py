@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Make one training set out of every source in `mix.yaml`: small, quick to load, no near-copies.
 
-    training/pack.py --out ~/arati_data/training/packs/v1            # 640 px
-    training/pack.py --out ... --size 960 --apart 40
-    training/pack.py --out ... --day ~/arati_data/datasets/labelled/today      # this morning's film, in minutes
-    training/pack.py --out .../v5 --like .../v4 --size 1280     # the same pictures and labels, at the camera's own size
-    training/pack.py --self-test
+    galena/pack.py --out ~/arati_data/training/packs/v1            # 640 px
+    galena/pack.py --out ... --size 960 --apart 40
+    galena/pack.py --out ... --day ~/arati_data/datasets/labelled/today      # this morning's film, in minutes
+    galena/pack.py --out .../v5 --like .../v4 --size 1280     # the same pictures and labels, at the camera's own size
+    galena/pack.py --self-test
 
 Published sets are films cut into pictures, and teams copy each other's: of 44 448 pictures 28 % were
 within 28 of 256 fingerprint bits of another. A copy costs an epoch as much as a new picture does and

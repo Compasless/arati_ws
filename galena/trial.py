@@ -2,10 +2,10 @@
 """A fair comparison, or none: `trials/NAME.yaml` says the question and the arms before anything is trained, and this refuses
 what could not answer it.
 
-    training/trial.py family              check it, then train every arm with every seed, and judge them
-    training/trial.py family --check      only say whether it would be fair
-    training/trial.py family --verdict    what it came to so far
-    training/trial.py --self-test         breaks each rule once and sees it refused
+    galena/trial.py family              check it, then train every arm with every seed, and judge them
+    galena/trial.py family --check      only say whether it would be fair
+    galena/trial.py family --verdict    what it came to so far
+    galena/trial.py --self-test         breaks each rule once and sees it refused
 
 Every rule here was broken once, and cost a result (README, "Rules"):
   - the arms differ in one setting, and it is named; two that must move together need `together: why`;

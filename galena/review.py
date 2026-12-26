@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Look through what `label.py` labelled, least sure first, and put right what is wrong. In a browser.
 
-    training/review.py ~/arati_data/datasets/labelled/today          # then open http://localhost:8790
-    training/review.py --self-test
+    galena/review.py ~/arati_data/datasets/labelled/today          # then open http://localhost:8790
+    galena/review.py --self-test
 
 One card is one prop followed through the film, with six moments of it: a person judges the prop once, not
 once a picture. Keys: Enter it is right, X it is nothing, 1 to 9 it is that class, U takes the last answer back, left and right
