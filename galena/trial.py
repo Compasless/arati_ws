@@ -31,7 +31,7 @@ import yaml
 from common import DATA, HERE, RUNS
 
 TRIALS = HERE / 'trials'
-KNOWN = {'question', 'why', 'pack', 'share', 'seeds', 'same', 'arms', 'together', 'exam'}
+KNOWN = {'question', 'answer', 'why', 'pack', 'share', 'seeds', 'same', 'arms', 'together', 'exam'}
 
 
 def fingerprint(paths) -> str:
