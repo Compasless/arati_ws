@@ -1253,6 +1253,77 @@ host-side is how a mission comes to believe it moved a metre it never moved.
 
 ---
 
+## A drawn line, swum by the board
+
+A line is a list of points in the pool, and the board draws one smooth curve through them. The mission writes the points in metres from
+where the hull is when the line starts, and the board holds the hull on the curve:
+
+```python
+arati.follow('warmup')                            # a way drawn on the pool map, kept under that name
+arati.follow([(3, 0), (5, 2), (8, 2, -1.5)])      # ahead, right, and a depth for the last point
+```
+
+A point is `ahead, right`, with a depth, a heading and a speed when wanted. The board takes up to 32 points, a line of up to 100 m, and
+the bow held, along the line, or as each point says. It is firmware revision 32 and has been flown only in the simulator. The simulator's
+median error on the line is 2 cm, and 95 of 100 runs are within 6 cm with the camera's metre right. Without a camera for 10 seconds the
+revision 32 board misses the bar of 10 cm; revision 33, on the firmware's main branch, brings it to 13 cm.
+
+Every point, limit and refusal is in [trajectories.md](.claude/context/missions/trajectories.md). A line is drawn in Batighor's **Map** view
+(**Draw the way**, then **Keep it as** with a name). Its check is `mission line_check`: a loop of about 9.7 m that must end where it began.
+
+## The command set, as it is today
+
+A mission is a Python file with one `run(arati)` function. It calls the same verbs the operator types, and a few more that only a mission
+needs. The whole set, what each one answers and what it does when it fails, is in
+[client-and-dsl-api.md](.claude/context/missions/client-and-dsl-api.md). The short version:
+
+| what a mission asks | the verbs |
+|---|---|
+| the hull's own moves | `arm`, `disarm`, `set_depth`, `move_forward`, `turn`, `yaw_right`, `follow`, `pause`, `stop`, `surface` |
+| what it sees | `where`, `wait_for`, `detected`, `around`, `remembered`, `told` |
+| moves to a seen thing | `vision.align`, `vision.move`, `vision.through`, `vision.touch`, `vision.over`, `go_to` |
+| time and the record | `use_budget`, `task`, `worth_attempting`, `note`, `log_scoreboard` |
+
+The shipped missions surface and disarm in a `finally`, so a failed step still brings the hull up. The finals run is
+[finals.md](.claude/context/missions/finals.md): gate, three flares in order, then the surfacing square. The drop and the return through the
+gate are not in it yet, and the reasons are on that page.
+
+## The simulator
+
+`arati_sim` is the simulator Arati flies its missions in before a pool day. It is a private repository, `https://github.com/Compasless/arati_sim`:
+the firmware in its own build, a simulated hull, and the pictures of a simulated pool. Its results are the ones marked `sim` in the ledger.
+It is not a pool: every number from it is labelled as simulated, and the water is the only thing that settles a question.
+
+The simulator flies the real board firmware, compiled for a PC, against a model of the hull and the pool, and draws the cameras' pictures
+for the detectors to read. Its own README is in that repository. Use it to rehearse a mission and to find the faults that a
+mission can have before the water does.
+
+## Galena: the ledger, and the eyes' workshop
+
+Galena is the record of what Arati is known to do. It holds 234 entries, each a measurement from the light in a camera to the water behind a
+thruster, with what became of it: kept, not taken, taken back, replaced or open. The fourteen fronts are the questions in the order a run
+asks them, from the light to the thrust. It also holds the workshop in which the detectors are made: from a film of the pool, through the
+labels and the training, to a model on the chip.
+
+Its own page is [galena/README.md](galena/README.md), and the public copy is at
+`https://compasless.github.io/arati_ws/galena/`. The chapter in the book is [galena.md](.claude/context/galena.md).
+
+```bash
+galena/app/serve.py            # the ledger in a browser, at http://localhost:8792
+galena/ledger.py               # how many entries, by front and state
+```
+
+## What to read next, by question
+
+| question | read |
+|---|---|
+| how a pool day goes, first command to last | [Pool day](#pool-day-first-command-to-last) |
+| what a line does, and what the board draws | [trajectories.md](.claude/context/missions/trajectories.md) |
+| what each firmware revision lets a mission do | [firmware-revisions.md](.claude/context/platform/firmware-revisions.md) |
+| what a mission may call | [client-and-dsl-api.md](.claude/context/missions/client-and-dsl-api.md) |
+| the finals, step by step | [finals.md](.claude/context/missions/finals.md) |
+| the ledger of measurements | [galena.md](.claude/context/galena.md) |
+
 ## Batighor: the lighthouse
 
 Batighor (বাতিঘর) is a lighthouse: it watches the water and guides the vessel home. It is
