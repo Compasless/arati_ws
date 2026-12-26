@@ -410,3 +410,17 @@ def test_the_board_does_not_hear_of_what_the_map_denies():
             n.arati.seen._last.clear()
             n.see(('flare_red', 640.0, 360.0, 6.0, 213.0, 0.9), age=0.03)
         assert (len(n.sent) > 0) is hears
+
+
+def test_the_surfacing_square_is_placed_by_the_hulls_depth():
+    """2 m of white pipe on the surface, 6 m ahead and 1 m to the right, with the lens 1 m under it. No range is read off its size."""
+    n = _swimming(_Node(medium='air'), x=0.0)
+    n.fc.get_attitude = lambda: {'roll': 0.0, 'pitch': 0.0, 'depth': -1.0}
+    k, corners = 2.05 / 2, []
+    for a, b in ((k, k), (k, -k), (-k, -k), (-k, k)):
+        x, y = 6.0 + a - 0.3, 1.0 + b
+        corners.append((640.0 + F * y / x, 360.0 - F * 1.0 / x))
+    u, v = zip(*corners)
+    n.see(('surfacing_square', (min(u) + max(u)) / 2, (min(v) + max(v)) / 2, max(u) - min(u), max(v) - min(v), 0.8), age=0.03)
+    (told, _), = n.sent
+    assert told.placed and math.dist((told.ahead, told.right), (6.0, 1.0)) < 0.3

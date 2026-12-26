@@ -15,10 +15,10 @@ from arati_control import seen
 from arati_control.around import Around, Sight
 from arati_control.flow_path import heading_at
 from arati_control.motion_vision.control import EDGE_MARGIN
-from arati_vision.box_place import box_bearing, box_place, cut_off, place_below, round_below, whole_height
+from arati_vision.box_place import afloat_above, box_bearing, box_place, cut_off, place_below, round_below, whole_height
 from arati_vision.optics import rectifier_for
 from arati_vision.stamps import capture_monotonic
-from arati_vision.target_geometry import height_for, mouth_for, width_for
+from arati_vision.target_geometry import afloat_for, height_for, mouth_for, width_for
 
 
 FLOOR_KEPT_S = 60.0                 # 24 m at the speed a mission swims, 9 cm of SAUVC's slope at the worst
@@ -314,10 +314,23 @@ class SeenMixin:
 
     def _from_behind(self, cam, optics, number, box):
         name, cx, cy = box[:3]
+        if (side := afloat_for(name)) > 0.0:
+            return self._afloat(cam, optics, number, box, side)
         height = self._vision_state_for(cam, preflight=False).image_size()[1]
         got = box_place(*optics, box[1:5], width_for(name), height_for(name), float(height))
         far, sd = both(got and (got.range_m, got.sd_m), self._by_two_eyes(box, self._seen_stamps[cam]) if cam == 'forward' else None)
         return seen.by_bearing(number, got.bearing if got else box_bearing(*optics, cx, cy), far, self._lens(cam), range_sd=sd)
+
+    def _afloat(self, cam, optics, number, box, side):
+        lean = self.fc.get_attitude()
+        if lean is None:
+            return 'the board says no attitude'
+        lens, pitch = self._lens(cam), math.radians(lean['pitch'])
+        under = -float(lean.get('depth', math.nan)) - math.sin(pitch) * lens[0]
+        at = afloat_above(*optics, box[1:5], under, math.radians(lean['roll']), pitch, side) if under > 0.3 else None
+        if at is None:
+            return f'{box[0]} is not in the picture as a frame on the surface would be'
+        return seen.by_place(number, lens[0] + at[0], lens[1] + at[1], *at[2:])
 
     def _from_above(self, cam, optics, number, box):
         height = self._height_now()

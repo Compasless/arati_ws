@@ -8,6 +8,8 @@ from __future__ import annotations
 import math
 from typing import NamedTuple
 
+import numpy as np
+
 END_PX = 4.0            # a box that ends this near the edge of the picture may go on beyond it
 
 
@@ -111,3 +113,52 @@ def round_below(rect, K_rect, box, height_m: float, roll: float, pitch: float, r
     ahead, sd_ahead = middle(foot[0], top[0], cy + h / 2 < tall - END_PX, cy - h / 2 > END_PX)
     aside, sd_aside = middle(left[1], right[1], cx - w / 2 > END_PX, cx + w / 2 < wide - END_PX)
     return ahead, aside, sd_ahead, sd_aside
+
+
+def afloat_above(rect, K_rect, box, depth_m: float, roll: float, pitch: float, side_m: float):
+    """`(ahead, right, sd_ahead, sd_right)` of the middle of a square frame that floats, seen from below and before it, or None.
+
+    The surface is flat and the board knows its depth, so a frame on it is known by three numbers: where its middle is, and how it is turned. They are
+    those whose picture has the box's four edges. `depth_m`: the lens under the surface. The box holds all of the frame; from under 3 m its near side
+    is out of the picture.
+    """
+    cx, cy, w, h = (float(v) for v in box)
+    edge = _through(rect, [[cx - w / 2, cy], [cx + w / 2, cy], [cx, cy - h / 2], [cx, cy + h / 2]])
+    f = (float(K_rect[0][0]), float(K_rect[1][1]))
+    seen = np.array([(edge[0][0] - K_rect[0][2]) / f[0], (edge[1][0] - K_rect[0][2]) / f[0], (edge[2][1] - K_rect[1][2]) / f[1], (edge[3][1] - K_rect[1][2]) / f[1]], float)
+    cr, sr, cp, sp = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch)
+
+    def looks(p):
+        """The box's edges, as slopes, of a frame at `p` = (ahead, right, turned)."""
+        c, s, k = math.cos(p[2]), math.sin(p[2]), side_m / 2
+        x, y = p[0] + k * np.array([c - s, c + s, s - c, -c - s]), p[1] + k * np.array([s + c, s - c, -s - c, c - s])
+        a, d = x * cp + depth_m * sp, x * sp - depth_m * cp                # nose up by `pitch`, then down to starboard by `roll`
+        if a.min() < 0.3:
+            return None
+        u, v = (y * cr + d * sr) / a, (d * cr - y * sr) / a
+        return np.array([u.min(), u.max(), v.min(), v.max()])
+    if not (depth_m > 0.0 and w > 0.0 and h > 0.0):
+        return None
+    # The top edge first: the near side of it, a side's half before the middle.
+    d = seen[2] * cp * cr - sp
+    if d > -0.05:
+        return None                                         # not above the lens, or too flat to say how far
+    near, line, best = depth_m / -d, (seen[0] + seen[1]) / 2, None
+    for turned in (0.1, 0.8, 1.4):                          # it looks the same after a quarter turn
+        p = np.array([near + 0.6 * side_m, line * (near + 0.6 * side_m), turned])
+        for _ in range(8):
+            now = looks(p)
+            if now is None:
+                break
+            J = np.array([(q - now) / 1e-4 if (q := looks(p + np.eye(3)[k] * 1e-4)) is not None else np.zeros(4) for k in range(3)]).T
+            p = p + np.clip(np.linalg.lstsq(J.T @ J + 1e-7 * np.eye(3), J.T @ (seen - now), rcond=None)[0], -1.0, 1.0)
+        now = looks(p)
+        if now is not None and (best is None or np.abs(now - seen).max() < best[0]):
+            best = np.abs(now - seen).max(), p
+    if best is None or best[0] > 0.03:                      # no frame of this size looks so: the box is of something else, or cuts it
+        return None
+    ahead, right = float(best[1][0]), float(best[1][1])
+    far = math.hypot(ahead, right)
+    along, across = 0.05 + math.radians(0.7) * (far ** 2 + depth_m ** 2) / depth_m, 0.05 + 0.02 * far     # 0.7 degrees of lean nobody told us of
+    c, s = ahead / far, right / far
+    return ahead, right, math.hypot(along * c, across * s), math.hypot(along * s, across * c)

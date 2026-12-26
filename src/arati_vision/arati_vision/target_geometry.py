@@ -333,6 +333,11 @@ def mouth_for(class_name: str, competition: str = '') -> float:
     return _size_for('mouth_m', class_name, competition)
 
 
+def afloat_for(class_name: str, competition: str = '') -> float:
+    """The side of a square frame that floats on the surface, metres: placed by the hull's depth. NaN when it is none."""
+    return _size_for('afloat_m', class_name, competition)
+
+
 def width_for(class_name: str, competition: str = '') -> float:
     """True width in metres of what the detector boxes for `class_name`.
 
