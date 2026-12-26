@@ -298,5 +298,7 @@ Below 32 `follow` is refused. The floor stays 20. Flown in the simulator; not ru
   After 15 s of floor in a run it is trusted; a drawn line then goes on for 15 s without a floor, a leg for 3. `VM_V` tells its speed, `VM_STAT` sets bit 128, so Arati's own path uses it as well.
 - **33**: the BNO's level wandered by a third of a degree and took the ICM's attitude with it. For navigation that pull is taken back out; the controllers fly on the attitude they had.
 
+- **33**: a seen thing's place is started again only when as many sightings in a row do not fit as it was made of, 6 to 90. It was 6 always: a red flare known from over a hundred pictures gave way to a box round a piece of it, and the hull passed 46 cm beside it.
+
 Lines on 96 swims it was not tuned on, metre right: 5 s without the camera end 3.7 cm off in the median and 7.3 in 95 of 100, 10 s 6.3 and 13.0 (32, on 24 swims: 14.3, 19.9 and 31.8, 46.6). The bar is 10 (measured-bars 183). Nothing is refused below it.
 The floor stays 20. Simulated; not run on a board.
