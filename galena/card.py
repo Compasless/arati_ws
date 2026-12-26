@@ -270,7 +270,7 @@ def learnt(rec: dict, path: pathlib.Path, index: list) -> dict | None:
             sources.append(dict(name=name, pictures=s['pictures'], props=s['props'], drawn=a.get('drawn', False), where=a.get('where'), labels=a.get('labels', 'its publisher' if name in mix else None),
                                 from_=mix.get(name, {}).get('at'), by_model=sum(v for k, v in f.items() if k not in ('looked', 'filled', 'aside')), sample=s['sample']))
         whole = sum(s['pictures'] for s in sources)
-        drawn = sum(s['pictures'] for s in sources if s['drawn'])
+        drawn = sum(s['pictures'] for s in sources if s['drawn'] in (True, 'mostly'))
         return dict(name=folder.name, kind='ours', saw=got.get('saw', 0), pictures=whole, halves=got['halves'], drawn=drawn, props={k: dict(pictures=n, boxes=b) for k, (n, b) in total.items()},
                     boxes=sum(b for _, b in total.values()), by_model=sum(s['by_model'] for s in sources), exact=sum(b for s in sources if s['labels'] == 'exact' for _, b in s['props'].values()),
                     sources=sources)
