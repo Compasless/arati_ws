@@ -5,7 +5,7 @@ where: laptop
 day: 2026-12-26
 says: 'No recipe for the one-day loop passes the mark: more empty water and a gentler rate do not stop false boxes rising'
 moved:
-- {title: "Wrong boxes in empty water, a picture, arena", unit: boxes, better: lower, bar: 0.4946, points: [["shipped", 0.4946], ["base recipe", 0.5806], ["more empty water", 0.6882]], ref: 201}
+- {title: "Wrong boxes in empty water, a picture, arena", unit: boxes, better: lower, bar: 0.4946, points: [["shipped", 0.4946], ["base recipe", 0.5806], ["more empty water", 0.6882]], ref: 202}
 ---
 **Asked.** Which recipe makes the one-day loop pass the mark? Three recipes on our labels, all three pools, two seeds, averaged weights judged beside the new ones: the base (50 empty pictures in the replay), more empty water (150), and a gentler rate with fewer passes (0.0005, 5 passes, 150 empty).
 

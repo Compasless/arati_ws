@@ -5,8 +5,8 @@ where: laptop
 day: 2026-12-26
 says: 'Our labels, with a person checking only the unsure boxes, miss most of a morning film: the detector never proposed a third of its props'
 moved:
-- {title: "Props of a morning film with no box after the check, another team's pool", unit: props of 296, better: lower, points: [["perfect labels", 0], ["our labels, after the check", 196]], ref: 200}
-- {title: "Misses in the run, another team's pool, the same pictures (both seeds)", unit: props missed, better: lower, points: [["perfect labels", 20], ["our labels, base recipe", 51]], ref: 200}
+- {title: "Props of a morning film with no box after the check, another team's pool", unit: props of 296, better: lower, points: [["perfect labels", 0], ["our labels, after the check", 196]], ref: 201}
+- {title: "Misses in the run, another team's pool, the same pictures (both seeds)", unit: props missed, better: lower, points: [["perfect labels", 20], ["our labels, base recipe", 51]], ref: 201}
 ---
 **Asked.** Can a person correct only the unsure boxes of the detector's labels on a morning film, and still train a model near the one trained on perfect labels?
 

@@ -5,8 +5,8 @@ where: laptop
 day: 2026-12-26
 says: 'A morning film with perfect labels does not pass the mark: far misses fall in one pool, and false boxes rise in two of three'
 moved:
-- {title: "Gates and flares missed far off (under a tenth of the picture high), new pool, the morning with perfect labels, shipped against after", unit: props, better: lower, points: [["shipped, another team's pool", 6], ["after the morning, two seeds", 5]], ref: 199}
-- {title: "Wrong boxes in empty water, a picture, arena", unit: boxes, better: lower, bar: 0.4946, points: [["shipped", 0.4946], ["after the morning, two seeds", 0.5806]], ref: 199}
+- {title: "Gates and flares missed far off (under a tenth of the picture high), new pool, the morning with perfect labels, shipped against after", unit: props, better: lower, points: [["shipped, another team's pool", 6], ["after the morning, two seeds", 5]], ref: 200}
+- {title: "Wrong boxes in empty water, a picture, arena", unit: boxes, better: lower, bar: 0.4946, points: [["shipped", 0.4946], ["after the morning, two seeds", 0.5806]], ref: 200}
 ---
 **Asked.** The ceiling of the one-day loop: train on a morning film's perfect labels, judge on the rest of that pool and on the others, against the mark written before the split (galena/day.md).
 
