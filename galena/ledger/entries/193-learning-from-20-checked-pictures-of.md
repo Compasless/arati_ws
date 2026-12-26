@@ -5,7 +5,7 @@ where: laptop
 day: 2026-12-26
 says: 'Learning from 20 checked pictures of one film cut the human work by 4 to 6 %, not the half the mark asked for'
 moved:
-- {title: Human seconds a finished picture, on the same test pictures, shipped against after 20 checks, unit: s a picture, better: lower, points: [["shipped, split 0", 2.14], ["after 20 checks, split 0", 2.02], ["shipped, split 1", 2.23], ["after 20 checks, split 1", 2.15]], ref: 192}
+- {title: Human seconds a finished picture, on the same test pictures, shipped against after 20 checks, unit: s a picture, better: lower, points: [["shipped, split 0", 2.14], ["after 20 checks, split 0", 2.02], ["shipped, split 1", 2.23], ["after 20 checks, split 1", 2.15]], ref: 193}
 ---
 **Asked.** Does checking a few pictures of a film, and learning from them, make the rest of that film need less human work? The owner asked for it with the pictures on disk and no downloads.
 

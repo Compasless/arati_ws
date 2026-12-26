@@ -5,7 +5,7 @@ where: laptop
 day: 2026-12-26
 says: 'Boxes from our detector, SAM or a mix: none gets 70 in 100 right at IoU 0.7, so the touch bench stays'
 moved:
-- {title: Props with a box of IoU 0.7 or more, all kinds, on held-out pictures, unit: share of props, better: higher, bar: 0.7, points: [["our detector, threshold 0.3", 0.51], ["one touch at the true centre", 0.55], ["one touch, jittered", 0.57], ["the detector's boxes tightened by SAM", 0.56]], ref: 193}
+- {title: Props with a box of IoU 0.7 or more, all kinds, on held-out pictures, unit: share of props, better: higher, bar: 0.7, points: [["our detector, threshold 0.3", 0.51], ["one touch at the true centre", 0.55], ["one touch, jittered", 0.57], ["the detector's boxes tightened by SAM", 0.56]], ref: 194}
 ---
 **Asked.** Which way of proposing boxes saves the most human work on pictures no model learnt from: our detector (two versions), a touch with SAM 2.1, or the detector's boxes tightened by SAM? The mark, written before any number: IoU 0.7 for at least 70 props in 100, and IoU 0.5 for 85 in 100, wrong boxes at most 0.5 a picture, at most 1 s a picture on the RTX 2060, gates found in half.
 

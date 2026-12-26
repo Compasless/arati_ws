@@ -5,7 +5,7 @@
     galena/study_labelling.py table      # the table, from the cache: thresholds chosen on one half, reported on the other
     galena/study_labelling.py --self-test
 
-Design (the pass mark was written before any number existed; the findings are ledger entry 193):
+Design (the pass mark was written before any number existed; the findings are ledger entry 194):
   * one fixed subset: 150 exam pictures, stratified by the kinds in the picture and how far off the nearest prop
     stands, drawn with a fixed seed; the same pictures for every proposer;
   * each model proposer's score threshold is chosen on half of the pictures (by a hash of the file name) and
@@ -39,7 +39,7 @@ OUT = DATA / 'galena/label-study'
 SUBSET = 150
 SEED = 0
 THRESHOLDS = [round(x, 2) for x in np.arange(0.05, 0.96, 0.05)]
-COST = dict(glance=1.0, adjust=3.0, draw=8.0, delete=2.0)          # seconds: the cost model of ledger entry 193
+COST = dict(glance=1.0, adjust=3.0, draw=8.0, delete=2.0)          # seconds: the cost model of ledger entry 194
 VOCAB = {'gate': 'gate', 'red flare': 'flare', 'yellow flare': 'flare', 'blue flare': 'flare', 'orange flare': 'flare_orange',
          'red drum': 'drum', 'blue drum': 'drum'}
 WEIGHTS = DATA / 'galena/label-study/weights'

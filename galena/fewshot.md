@@ -23,7 +23,7 @@ N checked pictures are spread evenly over the film's frames. Test pictures are t
 
 ## Measures
 
-On the test pictures: share of props with a box of IoU at least 0.7 and at least 0.5; wrong boxes a picture (score 0.3 or more); human seconds per finished picture by the cost model of ledger entry 193 (glance 1 s; adjust 3 s; draw 8 s; delete 2 s per wrong box). Threshold 0.3 for every model arm, fixed before the run, not tuned.
+On the test pictures: share of props with a box of IoU at least 0.7 and at least 0.5; wrong boxes a picture (score 0.3 or more); human seconds per finished picture by the cost model of ledger entry 194 (glance 1 s; adjust 3 s; draw 8 s; delete 2 s per wrong box). Threshold 0.3 for every model arm, fixed before the run, not tuned.
 
 Forgetting: the same IoU 0.5 share on the other judged pools (arena and another_team, which were not used for training), shipped against ft20.
 
