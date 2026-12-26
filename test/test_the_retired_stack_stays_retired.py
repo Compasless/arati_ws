@@ -69,6 +69,7 @@ EXEMPT = {
     '.claude/context/BUGS.md': 'the defect history, including the retired backend',
     'docs/evidence/': 'the water lineage: which vehicle, autopilot and stack was in water (#87)',
     'galena/ledger/': 'the ledger: the stack before is measured beside this one',
+    'docs/galena/data/': 'the same ledger and the defects, copied for everybody by galena/publish.py',
     '.claude/context/measured-bars.md': 'the ledger keeps every number with where it was measured',
     '.claude/context/the-shift.md': 'the platform change, before and after',
     'docs/the-shift.md': 'the platform change, before and after',

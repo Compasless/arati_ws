@@ -16,6 +16,8 @@ OLD = 'arati' + '.local'           # split, or this file would name it
 # Each exemption is history, with its reason.
 HISTORY = {
     '.claude/context/BUGS.md': 'defects as they were seen, under the name of the day',
+    'docs/galena/data/defect-B-113.json': 'that defect, copied by galena/publish.py',
+    'docs/galena/data/words.json': 'the words of all of them, for the search',
     '.claude/context/workbench/data/board_params_20260923.json': 'a dated capture',
 }
 
