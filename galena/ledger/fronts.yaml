@@ -125,14 +125,8 @@
   asks: What does it do next, and what if that fails?
   now: "A mission is a short list of plain commands. It looks, goes there, and says what happened; the mission decides what comes after a failure."
   why: "Under pressure, on a wet deck, nobody can read a clever plan. So each command does one thing, stops after a time, and answers true or false."
-  head: {value: 165, unit: points, says: "the whole plan in one simulated run", ref: 174}
-  moved:
-    - title: The finals mission in the simulator, arena 1
-      unit: points
-      better: higher
-      points: [["steered from the Pi", 55], ["the board swims, the map corrects it", 135], ["with the order and the ball", 165]]
-      ref: 174
-      sim: true
+  head: {value: 77.6, unit: points, says: "the first simulated final with nothing given", ref: 197}
+  moved: []
   open: ["No vision command has moved the hull in water", "The dropper does not exist yet", "The order of the flares over the radio"]
 - key: link
   name: The wire and the clock
@@ -161,7 +155,7 @@
       better: lower
       points: [["from pressure alone", 0.0111], ["with the motion sensor's help", 0.0042]]
       ref: 125
-  open: ["Revisions 21 to 33 have never been in water", "Revision 33 waits for its finals"]
+  open: ["Revisions 21 to 33 have never been in water"]
 - key: push
   name: Thrusters and power
   glyph: spark

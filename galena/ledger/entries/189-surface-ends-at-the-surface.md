@@ -13,4 +13,4 @@ moved:
 
 **Found.** 3 of 10 before, 10 of 10 after. The firmware's own desk test fails without the change.
 
-**Open:** revision 33 is not merged and not on a board. In water the first thing to watch is that the thrusters do not suck air.
+**Open:** revision 33 is on the firmware's main and not on a board. In water the first thing to watch is that the thrusters do not suck air.

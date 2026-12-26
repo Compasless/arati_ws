@@ -256,8 +256,6 @@ is how `recommend()` happened.
 - [180. Two things that were not worth their cost: 960 pixels, and a model of the whole drum set (2026-12-26)](#180-two-things-that-were-not-worth-their-cost-960-pixels-and-a-model-of-the-whole-drum-set-2026-12-26)
 - [181. What the hull does while its bottom camera is blind (2026-12-26, simulated)](#181-what-the-hull-does-while-its-bottom-camera-is-blind-2026-12-26-simulated)
 - [182. How near the hull keeps to a drawn line (2026-12-26, simulated)](#182-how-near-the-hull-keeps-to-a-drawn-line-2026-12-26-simulated)
-- [183. Ten seconds without the bottom camera (2026-12-26, simulated)](#183-ten-seconds-without-the-bottom-camera-2026-12-26-simulated)
-- [184. The pool's map laid by every prop that was seen (2026-12-26, simulated)](#184-the-pools-map-laid-by-every-prop-that-was-seen-2026-12-26-simulated)
 <!-- contents:end -->
 
 ---
@@ -12350,43 +12348,3 @@ The board's belief of its own place, against the truth, with a perfect camera: 6
 
 Tried and not taken, on the same day: the metre learnt from the accelerometer while the hull speeds up and slows down (Pan and Wu's idea for a DVL): 16 % off in the mean over 16 lines of 28 s, 14.5 % from run to run, against the 2 % it should
 mend. A monotone Hermite curve in place of the centripetal Catmull-Rom, on 300 random lines: further from the straight pieces (19 cm against 15), bends half as wide, and another curve by 17 cm in a pool turned by 37 degrees.
-
-## 183. Ten seconds without the bottom camera (2026-12-26, simulated)
-
-Asked for by the owner, from the size of the props: 10 cm at the most, in 95 of 100. Lines of 3 to 6 points on the whole firmware, the camera gone 8 s after the start, its metre right, a current of 3 cm/s (arati_sim `tools/fly_path.py --blind-at 8`).
-
-| the end of the line is off | 5 s without: median, 95 % | 10 s without |
-|---|---|---|
-| firmware 32 (24 lines) | 14.3, 19.9 cm | 31.8, 46.6 cm |
-| firmware 33, first settings (96 lines) | 4.1, 8.1 | 8.9, 18.2 |
-| **firmware 33 as it is (the same 96 lines, none of them used for tuning)** | **3.7, 7.3** | **6.3, 13.0** |
-
-**5 s are inside the bar, 10 s are not yet.** On the 32 lines it was tuned on, 10 s read 5.5 and 9.3, which would have passed: only lines the tuning never saw can say.
-
-**What it was.** The accelerometer feels the eddies that no thrust model can, and its own error is a wrong idea of level. The ICM's attitude is pulled to the BNO's with a time constant of 2 s, and its gyro bias with 60 s; the BNO's level wanders by 0.3 degrees,
-which is 0.03 m/s2 of acceleration that is not there, another one every ten seconds. Navigation now takes both back out. More of the hull's physics did not help: the propellers' loss in moving water, cross-flow and the turning terms left the blind seconds as they were.
-
-**The filter** (firmware `control/inertial_way.h`): speed, level error, accelerometer bias and gyro drift (both fixed to the hull), the eddy of the moment; driven by the accelerometer, corrected by each camera sample at the instant it was taken and by what the thrust
-model says the hull should be gaining. Settings by a rule set beforehand, on seeds 100 to 131: thrust model 0.015 m/s2, eddies 0.06, level walk 3.5e-4. Differences of 2 to 3 cm at the 95th percentile between runs of 32 are chance.
-Sampling the accelerometer 100 times a second for the study folded vibration into it and read three times too noisy; the board sums at 500.
-
-## 184. The pool's map laid by every prop that was seen (2026-12-26, simulated)
-
-After the flares and the drums a final swims about 22 m to the Surfacing Square, which nothing on board can see: by the map alone. In eight finals the hull ended 38, 38, 53, 83, 90, 94, 99 and 105 cm from its middle, and the two
-furthest got nothing for it. The map was shifted onto the one measured prop seen last, never turned and never stretched, so a bow one degree off at the start or a metre 2 % out is half a metre there.
-
-`arati_control/pool_fit.py` lays it by all of them: shift, turn and stretch together, each prop as sure as its tape and its sighting (and the way swum since) make it, with a start known to 2 degrees and a metre to 3 %. One prop alone still only shifts it.
-A prop more than three sigma from what the others say has no word.
-
-| the square's place when the hull gets there, 4000 drawn finals | median | 95 % | within 70 cm |
-|---|---|---|---|
-| props taped to 5 cm: by the last prop | 61 cm | 141 | 59 % |
-| by all of them | **40** | 86 | **86 %** |
-| taped to 15 cm: by the last prop | 66 | 145 | 55 % |
-| by all of them | **49** | 100 | **76 %** |
-| taped to 30 cm: by the last prop | 78 | 168 | 43 % |
-| by all of them | **63** | 132 | **57 %** |
-
-Drawn with a bow 1.2 degrees off (1 sigma), a metre 2 % out, a path that wanders 1 % of what is swum. **So tape the props well:** 5 cm instead of 30 is worth as much as the better arithmetic.
-
-**Tried on the same day and taken out:** letting the board aim 10 to 30 cm past zero in SURFACE, because a hull whose sensor was zeroed 3 cm deep ended 2 mm short of showing its back. It brought the hull up 2 mm more with the cascade, 7 mm with the single loop.
