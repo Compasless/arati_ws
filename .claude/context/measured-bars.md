@@ -11913,7 +11913,7 @@ With this, all 6 legs of the next gate mission were flown as measured legs, the 
 
 ## 166. Detectors judged in pools they never saw (2026-12-25)
 
-**The exam** (`training/judge.py`): up to 250 pictures from each of six real sources, five with props and our own films of empty water. No set may be
+**The exam** (`galena/judge.py`): up to 250 pictures from each of six real sources, five with props and our own films of empty water. No set may be
 trained on a picture that looks like one of them (`pack.py`, by fingerprint). A box counts when it overlaps the label by half; a miss of a class a set
 never marked is not counted. AP is the mean over the pools; false boxes are counted a picture at a score of 0.25.
 
@@ -11936,7 +11936,7 @@ came from. 0.764, 0.882, 0.872, 0.879 and the family comparison made on it are v
 **A wider input alone gives nothing.** `v8n_v1` on 200 pictures of a real pool at 1080p it never saw (`narwhal`), at 640 / 832 / 960 px: gate AP
 0.61 / 0.55 / 0.53, flare 0.75 / 0.72 / 0.72, drum 0.83 / 0.79 / 0.77. It would have to be trained at that width.
 
-**The colour reader** (`training/hue.py`, 370 kB), on 1 555 props of a pool it never saw, single looks, three trainings each:
+**The colour reader** (`galena/hue.py`, 370 kB), on 1 555 props of a pool it never saw, single looks, three trainings each:
 
 | looks put in other water and light | right |
 |---|---|
@@ -11955,7 +11955,7 @@ Until then it had been judged on simulator pictures only (bead `arati-qzen`).
 **Packing**: near-copies are found by 32-byte fingerprints compared in OpenCV's Hamming matcher, 1.2 ms against 60 000 kept pictures where numpy
 took 51 ms. 72 699 pictures in 7.5 minutes.
 
-**The chip without a chip** (`training/chip.py`): the exam run in the Hailo compiler's emulator. `three_v8n` in float reads AP 0.561 with 0.36 false at 60
+**The chip without a chip** (`galena/chip.py`): the exam run in the Hailo compiler's emulator. `three_v8n` in float reads AP 0.561 with 0.36 false at 60
 pictures a source. **Its 8-bit model after fine-tuning found nothing at all**: every output zero. The compiler had said it was done. So fine-tuning is now
 off unless asked for (`hailo_compile.py --finetune`).
 
@@ -12181,7 +12181,7 @@ The third cause is the colour reader, which had learnt no such water: section 17
 
 ## 176. A colour reader that can say none (2026-12-26)
 
-The reader (`training/hue.py`, `detection/named.py`) knew three answers, so the orange flare from afar and the post of a gate always came out red, yellow or blue. It learns a fourth now, `none`: from 23 216 labelled
+The reader (`galena/hue.py`, `detection/named.py`) knew three answers, so the orange flare from afar and the post of a gate always came out red, yellow or blue. It learns a fourth now, `none`: from 23 216 labelled
 orange flares and from the two posts of every labelled gate (43 938), all of real sets, beside 30 017 flares and 39 266 drums; and from 7 450 crops drawn in nine waters. A flare gets no colour when the mean of its looks says `none`
 at 0.8 or more; else it gets the likeliest of the three.
 
@@ -12269,7 +12269,7 @@ And in flight, one flight each, the vehicle's code the same but for the last few
 So it is taken for what it finds from afar and in blue water, not for the exam. On the exam's real arena, float, through the chip's own parser: gate AP 0.99, flares 0.96, drums 0.93. The orange flare under 2 m is not found, and by then the map
 has held it for metres.
 
-**In the chip's 8 bits it loses nothing the exam can see** (`training/chip.py`, Hailo's emulator, 653 pictures): AP 0.872 (0.843 to 0.902) against 0.870 (0.841 to 0.903) in float through the same parser, +0.003 (-0.007 to +0.015). The arena's three kinds each
+**In the chip's 8 bits it loses nothing the exam can see** (`galena/chip.py`, Hailo's emulator, 653 pictures): AP 0.872 (0.843 to 0.902) against 0.870 (0.841 to 0.903) in float through the same parser, +0.003 (-0.007 to +0.015). The arena's three kinds each
 lose a little (gate 0.99 to 0.96, flares 0.96 to 0.95, drums 0.93 to 0.89), a practice pool's flares gain (0.63 to 0.73). The run on the vehicle's chip has the last word. The pictures go to the emulator 64 at a time now: one at a time it built its graph anew
 for each, and the exam took a morning; it takes under 9 minutes, with the same answers (64 pictures, worst difference 0.0005).
 
@@ -12293,7 +12293,7 @@ Not measured: a real pair. Durbin has no calibration and its pictures are not pr
 
 ## 180. Two things that were not worth their cost: 960 pixels, and a model of the whole drum set (2026-12-26)
 
-**960 px finds no more than 640.** `training/trial.py resolution`: YOLOv8s, a seventh of pack v4, 6 passes, two seeds each, each judged at its own size: AP -0.012 (-0.045 to +0.013; by seed -0.028, +0.005). Far props, the reason for asking: 23 and 31 % found against 29 and 34 %. It costs
+**960 px finds no more than 640.** `galena/trial.py resolution`: YOLOv8s, a seventh of pack v4, 6 passes, two seeds each, each judged at its own size: AP -0.012 (-0.045 to +0.013; by seed -0.028, +0.005). Far props, the reason for asking: 23 and 31 % found against 29 and 34 %. It costs
 the chip more than twice the work, so 640 stays. The first verdict printed was +0.005 for both seeds: the tool held seed 1 against itself twice and never counted seed 0. Fixed, with a check in its self-test that fails without it.
 
 **The drums with their mat as one thing are seen less far than one drum of them.** YOLOv8n of one class, 30 passes on 2540 pictures of the set and 9646 without a drum; bar 0.45. On pictures never trained on: 98 % of 161 sets in two unseen pools, 97 % of 319 in another team's film of

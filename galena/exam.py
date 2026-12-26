@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The exam: real pictures no model of ours learns from, counted by scene, and frozen.
 
-    training/exam.py                 what is in it, and whether it is still the one that was frozen
-    training/exam.py --freeze        after a set or a label was put right: every model is then to be scored again
-    training/exam.py --self-test
+    galena/exam.py                 what is in it, and whether it is still the one that was frozen
+    galena/exam.py --freeze        after a set or a label was put right: every model is then to be scored again
+    galena/exam.py --self-test
 
 A film gives a thousand pictures of one moment. Fifty-eight of our "practice_2026" were one scene, and Mirpur's three
 hundred were twenty-two: a model could gain by luck on two scenes what looked like progress over hundreds of pictures. So pictures that
@@ -104,7 +104,7 @@ def load(sealed=False) -> tuple:
     if not file.exists():
         sets = build()
         if mark(sets) != lock['exam']:
-            raise SystemExit(f'the pictures or labels of the exam are not those of {lock["exam"]}: training/exam.py --freeze, and score every model again')
+            raise SystemExit(f'the pictures or labels of the exam are not those of {lock["exam"]}: galena/exam.py --freeze, and score every model again')
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(json.dumps(sets))
     sets = json.loads(file.read_text())
@@ -157,7 +157,7 @@ def main() -> int:
     if a.freeze:
         (RUNS / 'exams').mkdir(parents=True, exist_ok=True)
         (RUNS / 'exams' / f'{mark(sets)}.json').write_text(json.dumps(sets))
-        LOCK.write_text(f'# The exam every score is of (training/exam.py). Another one here means every model is scored again.\nexam: {mark(sets)}\n')
+        LOCK.write_text(f'# The exam every score is of (galena/exam.py). Another one here means every model is scored again.\nexam: {mark(sets)}\n')
         print(f'frozen: {mark(sets)}' + (f', was {was}: scores of that one no longer compare' if was and was != mark(sets) else ''))
         return 0
     print(f'{mark(sets)}: ' + ('as frozen' if mark(sets) == was else f'NOT the frozen one, {was}'))

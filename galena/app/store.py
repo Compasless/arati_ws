@@ -1,0 +1,436 @@
+"""What Galena knows, read from the files its tools leave: runs, scores, exams, packs, films. Nothing is kept anywhere else.
+
+Every picture has an address, `root/path under it`, so that a browser can ask for one and for nothing outside the roots.
+"""
+from __future__ import annotations
+
+import csv
+import functools
+import json
+import math
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+import yaml
+
+GALENA = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(GALENA))
+
+from common import DATA, IMG_EXT, KINDS, RUNS, boxes, label_of  # noqa: E402
+
+FILM_EXT = {'.mp4', '.mkv', '.avi', '.mov', '.webm', '.MP4', '.MOV'}
+STALE_S = 180.0             # a run that said nothing for so long has no process any more
+FAR, NEAR = 0.15, 0.35      # of the picture's height: judge.py's far, middle and near
+
+
+def number(v):
+    """For JSON: a NaN is nothing."""
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+# --- roots ------------------------------------------------------------------------------------------------------------------
+@functools.lru_cache
+def library() -> pathlib.Path | None:
+    try:
+        from library_root import library as at
+        root = pathlib.Path(at())
+        return root if root.is_dir() else None
+    except Exception:           # noqa: BLE001 -- no library on this machine is a state, not a fault
+        return None
+
+
+def roots() -> dict:
+    out = {'data': DATA}
+    if library():
+        out['library'] = library()
+    return out
+
+
+def find(address: str) -> pathlib.Path:
+    """The file an address means. PermissionError for anything that is not under a root."""
+    name, _, rest = str(address).partition('/')
+    root = roots().get(name)
+    if root is None or not rest:
+        raise PermissionError(address)
+    real = pathlib.Path(os.path.realpath(root / rest))
+    allowed = [pathlib.Path(os.path.realpath(r)) for r in roots().values()]
+    if '..' in pathlib.PurePosixPath(rest).parts or not any(real.is_relative_to(r) for r in allowed):
+        raise PermissionError(address)
+    return real
+
+
+def address(path) -> str:
+    path = pathlib.Path(path)
+    for name, root in roots().items():
+        if path.is_relative_to(root):
+            return f'{name}/{path.relative_to(root)}'
+    raise PermissionError(str(path))
+
+
+# --- training ---------------------------------------------------------------------------------------------------------------
+def run_folders() -> list:
+    """Every run of this machine and of those that are followed (`elsewhere/`)."""
+    out = [(None, f.parent) for f in (RUNS / 'runs').glob('*/run.json')]
+    for there in sorted((RUNS / 'elsewhere').glob('*/')):
+        out += [(there.name, f.parent) for f in (there / 'runs').glob('*/run.json')]
+    return out
+
+
+def table(folder) -> dict:
+    """results.csv as {column: [numbers]}, names shortened."""
+    file = folder / 'results.csv'
+    if not file.exists():
+        return {}
+    with open(file, newline='') as f:
+        rows = [{k.strip(): v for k, v in r.items() if k} for r in csv.DictReader(f)]
+    short = {'metrics/mAP50(B)': 'mAP50', 'metrics/mAP50-95(B)': 'mAP50-95', 'metrics/precision(B)': 'precision', 'metrics/recall(B)': 'recall'}
+    return {short.get(k, k): [number(r.get(k)) for r in rows] for k in (rows[0] if rows else {})}
+
+
+def run(folder, elsewhere=None, whole=False) -> dict:
+    r = json.loads((folder / 'run.json').read_text())
+    is_, at = r.get('state', '?'), r.get('at') or 0
+    if is_ in ('training', 'starting') and time.time() - at > STALE_S:
+        is_ = 'stopped'
+    done, spent = float(r.get('done') or 0), float(r.get('spent_s') or 0)
+    t = table(folder)
+    out = dict(id=f'{elsewhere or "here"}/{folder.name}', name=folder.name, where=elsewhere or r.get('host') or 'here', why=r.get('why', ''), state=is_, at=at,
+               why_failed=r.get('why_failed', ''), done=done, epoch=r.get('epoch'), epochs=r.get('epochs'), spent_s=spent,
+               left_s=spent * (1 - done) / done if is_ == 'training' and done > .02 else None,
+               pack=pathlib.Path(r.get('pack') or '').name, weights=_named(r.get('weights')), curve=t.get('mAP50', []),
+               settings=r.get('settings') or {}, score=score_of(folder.name))
+    if whole:
+        out['table'] = t
+        out['sheets'] = [address(p) for p in sorted(folder.glob('*.jpg')) + sorted(folder.glob('*.png'))] if not elsewhere else []
+        weights = folder / 'weights/best.pt'
+        out['size_mb'] = round(weights.stat().st_size / 1e6, 1) if weights.exists() else None
+        args = folder / 'args.yaml'
+        out['args'] = yaml.safe_load(args.read_text()) if args.exists() else {}
+    return out
+
+
+def _named(weights) -> str:
+    p = pathlib.Path(str(weights or ''))
+    return p.parents[1].name if p.name in ('best.pt', 'last.pt') and len(p.parts) > 2 else p.stem
+
+
+def training() -> dict:
+    runs = []
+    for there, folder in run_folders():
+        try:
+            runs.append(run(folder, there))
+        except (OSError, ValueError):           # being written this moment
+            continue
+    runs.sort(key=lambda r: (r['state'] not in ('training', 'starting'), -r['at']))
+    book = yaml.safe_load((GALENA / 'recipes.yaml').read_text())
+    packs = [dict(name=p.name, pictures=_count(p)) for p in sorted((RUNS / 'packs').glob('*/')) if list(p.glob('*.yaml'))]
+    return dict(runs=runs, base=book.pop('base'), recipes=book, packs=packs, machines=machines(), trials=trials())
+
+
+@functools.lru_cache(maxsize=256)
+def _count(folder) -> int:
+    return sum(1 for d, _, files in os.walk(folder / 'images') for f in files if pathlib.Path(f).suffix.lower() in IMG_EXT)
+
+
+def machines() -> list:
+    """This one's graphics card now. Another one's is asked by the app's own Galena there."""
+    out = []
+    smi = shutil.which('nvidia-smi')
+    if smi:
+        got = subprocess.run([smi, '--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw', '--format=csv,noheader,nounits'],
+                             capture_output=True, text=True, timeout=5)
+        for line in got.stdout.splitlines():
+            name, busy, used, whole, hot, watts = (x.strip() for x in line.split(','))
+            out.append(dict(host=os.uname().nodename, card=name, busy=number(busy), used_mb=number(used), whole_mb=number(whole), hot=number(hot), watts=number(watts)))
+    free = shutil.disk_usage(DATA)
+    out.append(dict(host=os.uname().nodename, disk_free_gb=round(free.free / 1e9), load=os.getloadavg()[0], cores=os.cpu_count()))
+    return out
+
+
+def trials() -> list:
+    out = []
+    for f in sorted((GALENA / 'trials').glob('*.yaml')):
+        d = yaml.safe_load(f.read_text()) or {}
+        out.append(dict(name=f.stem, question=d.get('question') or d.get('why', ''), arms=list(d.get('arms') or {}), answer=d.get('answer', ''), differs=d.get('differs', '')))
+    return out
+
+
+# --- models and the exam ------------------------------------------------------------------------------------------------------
+def scores() -> list:
+    """The newest score of each model at each size on each exam, best first."""
+    last = {}
+    files = [RUNS / 'scores.jsonl', *(RUNS / 'elsewhere').glob('*/scores.jsonl')]
+    for file in files:
+        if file.exists():
+            for line in file.read_text().splitlines():
+                if line.strip():
+                    s = json.loads(line)
+                    last[(s['model'], s.get('size'), s.get('exam'))] = s
+    return sorted(last.values(), key=lambda s: -(s.get('ap') or 0))
+
+
+def model_name(path: str) -> str:
+    path, _, bits = str(path).partition('#')
+    return _named(path) + (f' ({bits})' if bits else '')
+
+
+def score_of(run_name: str):
+    got = [s for s in scores() if _named(s['model'].partition('#')[0]) == run_name and s.get('exam') == newest_exam()]
+    return dict(ap=got[0]['ap'], range=got[0].get('ap_95')) if got else None
+
+
+def newest_exam() -> str:
+    """The exam that counts now: the one the lock names."""
+    lock = GALENA / 'exam.lock'
+    words = lock.read_text().split() if lock.exists() else []
+    known = [w.strip('",:') for w in words]
+    for w in known:
+        if (RUNS / 'exams' / f'{w}.json').exists():
+            return w
+    return max((s.get('exam') or '' for s in scores()), key=lambda e: sum(s.get('exam') == e for s in scores()), default='')
+
+
+def models() -> dict:
+    exam, rows = newest_exam(), []
+    for s in scores():
+        path = s['model'].partition('#')[0]
+        rows.append(dict(name=model_name(s['model']), path=s['model'], exam=s.get('exam'), now=s.get('exam') == exam, size=s.get('size'), at=s.get('at'),
+                         ap=number(s.get('ap')), range=s.get('ap_95'), bar=number(s.get('bar')), found=s.get('found') or {}, by_size=s.get('by_size') or {},
+                         quiet=number(s.get('quiet')), orange_told=number(s.get('orange_told')), colour=number(s.get('colour')), sure=s.get('sure') or [],
+                         answers=_answers_name(s), runs_here=pathlib.Path(path).exists() and path.endswith(('.pt', '.onnx')),
+                         sets={k: dict(pictures=v.get('pictures'), kinds=v.get('kinds')) for k, v in (s.get('sets') or {}).items()}))
+    exams = [dict(id=f.stem, pictures=sum(len(v['rows']) for v in json.loads(f.read_text()).values() if isinstance(v, dict) and 'rows' in v))
+             for f in sorted((RUNS / 'exams').glob('*.json')) if len(f.stem) == 10]
+    return dict(exam=exam, exams=exams, models=rows, vehicle=on_the_vehicle(), trials=trials(), kinds=KINDS)
+
+
+def _answers_name(s):
+    for f in (RUNS / 'answers' / str(s.get('exam'))).glob('*.json'):
+        head = _head(f)
+        if head.get('model') == s['model'] and head.get('size') == s.get('size'):
+            return f.name
+    return None
+
+
+@functools.lru_cache(maxsize=512)
+def _head(file) -> dict:
+    d = json.loads(file.read_text())
+    return {k: d.get(k) for k in ('model', 'exam', 'size', 'sealed')}
+
+
+@functools.lru_cache(maxsize=8)
+def _answers(file) -> dict:
+    return json.loads(file.read_text())['sets']
+
+
+@functools.lru_cache(maxsize=4)
+def _exam(name) -> dict:
+    return json.loads((RUNS / 'exams' / f'{name}.json').read_text())
+
+
+def set_root(name):
+    s = yaml.safe_load((GALENA / 'sets.yaml').read_text())['judged'][name]
+    if 'at' in s:
+        return DATA / s['at']
+    return library() / s['library'] if library() else None
+
+
+def exam_pictures(exam: str, answers: str, bar: float, kind='', what='missed', where='', far='', offset=0, limit=48) -> dict:
+    """The exam's pictures with what one model said of each: `what` is missed, false, found or all."""
+    file = RUNS / 'answers' / pathlib.Path(exam).name / pathlib.Path(answers).name
+    out, total, counts = [], 0, dict(missed=0, false=0, found=0, pictures=0)
+    for name, said in _answers(file).items():
+        if where and name != where:
+            continue
+        root, rows = set_root(name), _exam(exam)[name]['rows']
+        for (scene, r), row in zip(said, rows):
+            missed, false, found = [], [], []
+            for k in ([kind] if kind else KINDS):
+                marks = [m for m in r['kinds'][k]['marks'] if m[0] >= bar]
+                hit = sorted(m[2] for m in marks if m[1])
+                left = sorted(r['kinds'][k]['props'])
+                for h in hit:
+                    near = min(left, key=lambda p: abs(p - h), default=None)
+                    if near is not None:
+                        left.remove(near)
+                missed += [(k, t) for t in left if _in(t, far)]
+                found += [(k, t) for t in hit if _in(t, far)]
+                false += [(k, m[2], m[0]) for m in marks if not m[1] and _in(m[2], far)]
+            counts['missed'] += len(missed)
+            counts['false'] += len(false)
+            counts['found'] += len(found)
+            counts['pictures'] += 1
+            if what != 'all' and not dict(missed=missed, false=false, found=found)[what]:
+                continue
+            total += 1
+            if offset < total <= offset + limit and root is not None:
+                out.append(dict(at=_try(root / row['at']), set=name, scene=scene, truth=_with_fate(row['truth'], missed), missed=missed, false=false, found=found))
+    return dict(total=total, counts=counts, pictures=out)
+
+
+def _with_fate(truth, missed) -> list:
+    """Each prop of a picture with whether it was missed: told by its kind and its height, which is what an answer keeps."""
+    left, out = list(missed), []
+    for name, x0, y0, x1, y1 in truth:
+        same = [m for m in left if m[0] in str(name) and abs(m[1] - (y1 - y0)) < .004]
+        if same:
+            left.remove(same[0])
+        out.append([name, x0, y0, x1, y1, bool(same)])
+    return out
+
+
+def _in(tall, far) -> bool:
+    return not far or dict(far=tall < FAR, middle=FAR <= tall < NEAR, near=tall >= NEAR)[far]
+
+
+def _try(path):
+    try:
+        return address(path)
+    except PermissionError:
+        return None
+
+
+def on_the_vehicle() -> list:
+    """The models that ship: what is in the package, and what its sidecar says."""
+    out = []
+    for f in sorted((GALENA.parent / 'src/arati_vision/models').glob('*.yaml')):
+        d = yaml.safe_load(f.read_text()) or {}
+        top = f.read_text().splitlines()[0]
+        first = top.lstrip('# ') if top.startswith('#') else ''
+        out.append(dict(name=f.stem, says=first, names=d.get('names'), conf=d.get('recommended_conf'),
+                        files=[p.suffix[1:] for p in sorted(f.parent.glob(f.stem + '.*')) if p.suffix != '.yaml']))
+    return out
+
+
+# --- pictures and labels ------------------------------------------------------------------------------------------------------
+def collections() -> list:
+    """Every folder of pictures that has labels, or could: packs, labelled films, public sets, exam sets."""
+    out = []
+    for group, root in (('packs', RUNS / 'packs'), ('films labelled', DATA / 'datasets/labelled'), ('runs', DATA / 'datasets/runs'),
+                        ('public sets', DATA / 'datasets/universe'), ('drawn', DATA / 'datasets/drawn')):
+        for p in sorted(root.glob('*/')) if root.is_dir() else []:
+            n = _pictures_in(p)
+            if n:
+                out.append(dict(group=group, name=p.name, at=address(p), pictures=n))
+    for name in yaml.safe_load((GALENA / 'sets.yaml').read_text())['judged']:
+        root = set_root(name)
+        if root and root.is_dir():
+            out.append(dict(group='the exam', name=name, at=_try(root), pictures=_pictures_in(root), locked=True))
+    return [c for c in out if c['at']]
+
+
+@functools.lru_cache(maxsize=512)
+def _listing(folder: str, stamp) -> tuple:
+    return tuple(sorted(os.path.join(d, f) for d, _, files in os.walk(folder, followlinks=True) for f in files if os.path.splitext(f)[1].lower() in IMG_EXT))
+
+
+def listing(folder) -> tuple:
+    return _listing(str(folder), int(time.time() // 600))
+
+
+def _pictures_in(folder) -> int:
+    return len(listing(folder))
+
+
+def names_of(folder) -> dict:
+    """The class numbers of a set, from its data.yaml, wherever it lies above the pictures."""
+    folder = pathlib.Path(folder)
+    for up in (folder, *folder.parents[:4]):
+        for f in (*up.glob('data.yaml'), *up.glob('*.yaml')):
+            try:
+                names = (yaml.safe_load(f.read_text()) or {}).get('names')
+            except (yaml.YAMLError, AttributeError, UnicodeDecodeError):
+                continue
+            if names:
+                return {int(k): str(v) for k, v in (names.items() if isinstance(names, dict) else enumerate(names))}
+    return {}
+
+
+def look(at: str, kind='', offset=0, limit=60, order='') -> dict:
+    """A collection's pictures with their boxes. `kind`: a class number, 'empty' or 'unlabelled'."""
+    folder = find(at)
+    files, names, out, total = listing(folder), names_of(folder), [], 0
+    if order == 'mixed':                    # another corner of the set each time the page is opened, the same all along it
+        files = sorted(files, key=lambda f: hash(f) % 1000003)
+    for f in files:
+        if kind != '':
+            label = label_of(f)
+            if kind == 'unlabelled':
+                if label.exists():
+                    continue
+            else:
+                held = {b[0] for b in boxes(label)}
+                if (kind == 'empty' and (held or not label.exists())) or (kind.isdigit() and int(kind) not in held):
+                    continue
+        total += 1
+        if offset < total <= offset + limit:
+            out.append(dict(at=address(f), boxes=boxes(label_of(f)), labelled=label_of(f).exists()))
+        if total > offset + 20 * limit:     # enough to turn pages by; a whole pack is 70 000 files
+            break
+    return dict(names=names, total=total, more=total > offset + limit, pictures=out)
+
+
+def save_labels(at: str, new: list) -> dict:
+    """Boxes put right by hand. What was there is kept beside it, dated; an exam's labels are never touched from here."""
+    picture = find(at)
+    for name in yaml.safe_load((GALENA / 'sets.yaml').read_text())['judged']:
+        root = set_root(name)
+        if root and picture.is_relative_to(pathlib.Path(os.path.realpath(root))):
+            raise PermissionError('an exam picture: its labels are locked (audit.py)')
+    label, rows = label_of(picture), []
+    for c, x0, y0, x1, y1 in new:
+        x0, x1, y0, y1 = max(0., min(x0, x1)), min(1., max(x0, x1)), max(0., min(y0, y1)), min(1., max(y0, y1))
+        if x1 - x0 < .002 or y1 - y0 < .002:
+            raise ValueError('a box without a size')
+        rows.append(f'{int(c)} {(x0 + x1) / 2:.6f} {(y0 + y1) / 2:.6f} {x1 - x0:.6f} {y1 - y0:.6f}')
+    if label.exists():
+        kept = DATA / 'labelling/before_galena' / time.strftime('%Y-%m-%d') / label.relative_to(label.anchor)
+        if not kept.exists():
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(label, kept)
+    label.parent.mkdir(parents=True, exist_ok=True)
+    fresh = label.with_suffix('.new')
+    fresh.write_text('\n'.join(rows) + ('\n' if rows else ''))
+    os.replace(fresh, label)
+    return dict(saved=len(rows))
+
+
+# --- films and the chip --------------------------------------------------------------------------------------------------------
+def films() -> list:
+    out = []
+    for root in (DATA / 'galena/films', DATA / 'finals-2026-12-26', library()):
+        if root and root.is_dir():
+            for d, _, files in os.walk(root, followlinks=True):
+                out += [pathlib.Path(d) / f for f in files if pathlib.Path(f).suffix in FILM_EXT]
+    seen = [dict(at=address(f), name=f.name, folder=str(f.parent.name), mb=round(f.stat().st_size / 1e6, 1)) for f in out if f.stat().st_size > 1e5]
+    return sorted(seen, key=lambda f: (f['folder'], f['name']))[:2000]
+
+
+def usable() -> list:
+    """The models a picture or a film can be run through on this machine."""
+    out = [dict(name=f.parents[1].name, path=str(f)) for f in sorted((RUNS / 'runs').glob('*/weights/best.pt'), key=lambda f: -f.stat().st_mtime)]
+    ship = [dict(name=f'{f.stem}, on the vehicle', path=str(f)) for f in sorted((GALENA.parent / 'src/arati_vision/models').glob('*.pt'))]
+    # The one the missions ask for first: it is what a film or a picture is shown to as a rule.
+    ship.sort(key=lambda m: not m['name'].startswith(mission_model() + ','))
+    return ship[:1] + out + ship[1:]
+
+
+@functools.lru_cache
+def mission_model() -> str:
+    file = GALENA.parent / 'src/arati_planner/arati_planner/missions/competition_config.py'
+    got = re.search(r"^SAUVC_MODEL\s*=\s*'([\w-]+)'", file.read_text(), re.M) if file.exists() else None
+    return got[1] if got else ''
+
+
+def chip() -> dict:
+    """What was measured of the chip and of the live chain, with where each number is written down (chip.yaml)."""
+    return yaml.safe_load((GALENA / 'app/measured.yaml').read_text())

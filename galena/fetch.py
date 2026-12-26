@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Download every public set named in `open_sets.txt`, and say what is in each.
 
-    training/fetch.py                       # all of them; what is held already is skipped
-    training/fetch.py owner/project ...
-    training/fetch.py --list                # what each is, without downloading it
+    galena/fetch.py                       # all of them; what is held already is skipped
+    galena/fetch.py owner/project ...
+    galena/fetch.py --list                # what each is, without downloading it
 
 Needs your own Roboflow key, in ~/.config/roboflow_key or $ROBOFLOW_API_KEY. It is sent to Roboflow and
 to nobody else, and never printed. Each set lands in $ARATI_DATA/datasets/universe with a SOURCE.md that

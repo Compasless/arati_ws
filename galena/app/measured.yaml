@@ -1,0 +1,69 @@
+# What was measured of the chip and the live chain, for Galena's pages. Every number with the section of measured-bars.md that has its
+# method. A number that is not there is not here: `ms: null` is a stage nobody has timed by itself yet.
+chain:                          # from light to thrust, in the order it happens
+  - {name: camera, ms: 4.7, says: "210 pictures a second, one shutter for the whole picture", bar: 17, does: "The newest picture waits in a mailbox. A queue would hand over the oldest: 396 ms old instead of 17."}
+  - {name: decode, ms: null, says: "the camera's JPEG becomes pixels", bar: 118, does: "One channel is decoded for the camera that measures speed: half the time of colour."}
+  - {name: detector, ms: 6.3, says: "YOLOv8n on the Hailo-8, one context", bar: 98, does: "The network runs on the chip in 8 bits. The boxes come back as numbers and the Pi sorts them."}
+  - {name: tracker, ms: null, says: "OC-SORT gives each box a name that stays", bar: 88, does: "A box that is guessed for a moment is told apart from one that is seen."}
+  - {name: ladder, ms: null, says: "detection, held, follow, anchor, lost", bar: 35, does: "When the detector loses the thing, the next rung holds it: first the guess, then the pixels round it, then XFeat's memory of how it looks."}
+  - {name: place, ms: null, says: "a box becomes metres and a bearing", bar: 175, does: "Known size, the water's bending of light and the hull's lean make a place of it, and the board keeps it."}
+  - {name: board, ms: 2.0, says: "500 times a second", bar: 171, does: "The board flies to the place, not to the picture: a late picture costs nothing."}
+photon_to_detection_ms: {value: 18.0, bar: 3}
+models:                         # the same data, the same passes, on the chip
+  - {name: yolo11n, contexts: 3, fps: 97.8, ms: 8.33, ap8: 0.981, ap: 0.988, bar: 98}
+  - {name: yolov8n, contexts: 1, fps: 319.3, ms: 6.27, ap8: 0.981, ap: 0.982, bar: 98}
+  - {name: "XFeat 320x240", contexts: 1, fps: 701.2, ms: 1.43, bar: 28}
+depth:                          # pictures under way at once, a 3-context network
+  - {depth: 1, fps: 153.2, ms: 6.51}
+  - {depth: 2, fps: 224.5, ms: 7.91}
+  - {depth: 4, fps: 291.6, ms: 10.32}
+  - {depth: 8, fps: 343.4, ms: 14.70}
+eight_bits:                     # what 8 bits cost the model on the vehicle, emulated on this machine
+  model: sauvc_v8s
+  exam: 88402235ff
+  ap: 0.870
+  ap8: 0.872
+sharing:                        # one chip, three networks
+  - {what: "both detectors alone", forward: 30.1, downward: 44.9, xfeat: null, bar: 95}
+  - {what: "with XFeat 3 times a second", forward: 30.1, downward: 42.6, xfeat: 3.1, bar: 95}
+  - {what: "with XFeat flat out", forward: 30.1, downward: 31.1, xfeat: 30.1, bar: 95}
+whole_graph: {forward: 29.8, downward: 32.7, free_mb: 2727, bar: 87}
+xfeat:
+  why: "The detector says what a thing is. XFeat remembers how it looks: 1024 points of the picture with a description of each, so a thing can be found again when the detector no longer sees it."
+  matches:                      # right matches a pair of pictures, against a truth that was made
+    - {what: "as it was ported", right: 168.3, precise: 0.448, bar: 92}
+    - {what: "its own sampling", right: 187.3, precise: 0.488, bar: 92}
+    - {what: "with its reliability head", right: 232.6, precise: 0.559, bar: 92}
+    - {what: "with LighterGlue", right: 272.3, precise: 0.785, bar: 92}
+  where:                        # one picture through the backbone
+    - {what: "on the Pi's processor", ms: 33.1, bar: 28}
+    - {what: "on the Hailo-8", ms: 1.43, bar: 28}
+  murky:                        # points that still agree so many seconds later, float on the Pi and 8 bits on the chip
+    - {clip: mirpur_torpedo, cpu: [187, 64, 136, 26], chip: [180, 60, 115, 21]}
+    - {clip: mirpur_torpedo_1, cpu: [74, 49, 55, 13], chip: [80, 51, 43, 12]}
+    - {clip: mirpur_gate, cpu: [202, 36, 236, 30], chip: [186, 37, 211, 26]}
+    - {clip: octagon, cpu: [184, 113, 74, 25], chip: [139, 99, 80, 35]}
+    - {clip: torpedo_clear, cpu: [362, 199, 123, 98], chip: [344, 197, 108, 89]}
+  murky_seconds: [1, 3, 5, 8]
+  murky_bar: 15
+  port: "The stock network does not parse: its first step is written as 71 transposes. That step is one operation the chip has, space to depth. Put in its place the network answers the same to the last bit, and fits one context."
+trackers:                       # a gate film of 192 s, truth by hand
+  - {what: "the detector alone", seen: 0.296, wrong: 0.064, bar: 88}
+  - {what: "OC-SORT, on the vehicle", seen: 0.321, wrong: 0.037, bar: 88}
+  - {what: "ByteTrack", seen: 0.455, wrong: 0.216, bar: 88}
+  - {what: "ByteTrack, guessing 5 s", seen: 0.619, wrong: 0.487, bar: 88}
+gaps:                           # how long the detector loses a thing: 338 gaps of 253 s of a real session
+  p50: 116
+  p90: 1124
+  p99: 3044
+  most: 7645
+  rungs: [{name: "the box as it was", ms: 200, outrun: 0.35}, {name: "the tracker's guess", ms: 800, outrun: 0.124}, {name: "the lock's patience", ms: 1000, outrun: 0.109}, {name: "the filter's guess", ms: 1500, outrun: 0.068}, {name: "the track's memory", ms: 5000, outrun: 0.003}]
+  bar: 50
+flow:                           # the bottom camera's speed on real floors, against features matched by way of a third picture
+  - {film: "final run, bin", told: 0.85, off: 0.30, off95: 0.82, bar: 164}
+  - {film: "final run, octagon", told: 0.90, off: 0.50, off95: 2.29, bar: 164}
+  - {film: "July practice, soft white tiles", told: 0.97, off: 0.29, off95: 0.96, bar: 164}
+  - {film: "blue mosaic", told: 0.69, off: 0.77, off95: 2.94, bar: 164}
+  - {film: "bin clip", told: 0.96, off: 0.14, off95: 0.53, bar: 164}
+  - {film: "RoboSub 2026", told: 0.90, off: 0.32, off95: 1.01, bar: 164}
+  - {film: "RoboSub, evening sun", told: 0.93, off: 0.33, off95: 0.64, bar: 164}

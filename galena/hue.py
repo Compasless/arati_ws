@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Which colour is this flare or drum? A small reader that looks at the box and the water round it.
 
-    training/hue.py crops                    # cut every coloured prop out of the split, and the unseen pool's
-    training/hue.py add FOLDER ...           # and out of sets of our own that name their colours: the simulator's (arati_sim tools/score_detector.py --keep)
-    training/hue.py train [--also FOLDER]    # a few minutes; judged on the unseen pool, and on FOLDER; writes hue.onnx
-    training/hue.py --self-test
+    galena/hue.py crops                    # cut every coloured prop out of the split, and the unseen pool's
+    galena/hue.py add FOLDER ...           # and out of sets of our own that name their colours: the simulator's (arati_sim tools/score_detector.py --keep)
+    galena/hue.py train [--also FOLDER]    # a few minutes; judged on the unseen pool, and on FOLDER; writes hue.onnx
+    galena/hue.py --self-test
 
 A detector that also names the colour has two weaknesses. It learns each colour in the few pools it saw it
 in, and water changes a colour more than a pool changes a shape. And two sets in five say "flare" or "drum"

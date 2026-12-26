@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The training picture, as it would look in another pool: more water before it, of that pool's colour.
 
-    training/water.py PACK --show out.jpg   # the same pictures in water after water, to look at
-    training/water.py --self-test
+    galena/water.py PACK --show out.jpg   # the same pictures in water after water, to look at
+    galena/water.py --self-test
 
 Every team films in one or two pools, so a prop is learnt together with that pool's water. This puts more
 water between the camera and the picture, the way water does it: what comes from the prop fades with

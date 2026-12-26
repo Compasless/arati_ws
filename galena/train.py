@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Train detectors one after another, each from a recipe, and judge each on real pools it never saw.
 
-    training/train.py v8n v8s v26n --pack ~/arati_data/training/packs/v1
-    training/train.py v8n --pack ... --set epochs=2 --name smoke
-    training/train.py v8n --pack ... --resume           # after a power cut
+    galena/train.py v8n v8s v26n --pack ~/arati_data/training/packs/v1
+    galena/train.py v8n --pack ... --set epochs=2 --name smoke
+    galena/train.py v8n --pack ... --resume           # after a power cut
 
 A run is $ARATI_DATA/training/runs/<name>: Ultralytics' own files, and `run.json`, which says what it is
-doing now, for the monitor. When it ends, `judge.py` scores it. A name already trained is not trained again.
+doing now, for the app. When it ends, `judge.py` scores it. A name already trained is not trained again.
 """
 import argparse
 import contextlib

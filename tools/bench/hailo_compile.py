@@ -293,7 +293,7 @@ def calib_frames(n: int, imgsz: int, seed: int = 0, roots=(), exclude=()):
 
 
 def calib_pictures(folder, n: int, imgsz: int, seed: int = 0):
-    """n pictures of a training set (training/pack.py), set as the vehicle sets a frame: whole, in a grey square.
+    """n pictures of a training set (galena/pack.py), set as the vehicle sets a frame: whole, in a grey square.
 
     What the chip's scales should be taken from is what the model was taught on, props and all. Films of
     another season show it water and few of its props.
@@ -429,9 +429,9 @@ def main() -> int:
                          'the archive). Name the current season\'s water: the '
                          'models compiled are that season\'s')
     ap.add_argument('--calib-pictures', type=pathlib.Path, metavar='PACK',
-                    help='calibrate on the training pictures of a pack (training/pack.py) instead of films')
+                    help='calibrate on the training pictures of a pack (galena/pack.py) instead of films')
     ap.add_argument('--har-only', action='store_true',
-                    help='stop after the optimise: enough for training/chip.py to score it')
+                    help='stop after the optimise: enough for galena/chip.py to score it')
     ap.add_argument('--allow-reduced-optimization', action='store_true',
                     help='proceed below 1024 frames; the HEF will have '
                          'corrupted scores and must not be deployed')

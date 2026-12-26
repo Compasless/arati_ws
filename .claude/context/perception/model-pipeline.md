@@ -21,20 +21,20 @@ works in a pool it has never seen. Every step below is ordered by that question.
 
 ## The steps
 
-Everything that makes a detector is in [`training/`](https://github.com/Compasless/arati_ws/tree/main/training), one file a step, each with a `--self-test`;
+Everything that makes a detector is in [`galena/`](https://github.com/Compasless/arati_ws/tree/main/training), one file a step, each with a `--self-test`;
 its README is the guide, the day's own pool first. This table says what each step must not let through.
 
 | # | step | tool | gate |
 |---|---|---|---|
 | 1 | Record each pool, with an empty-water segment | `tools/pool/pool_record.sh` | every run has frames with no prop |
-| 2 | Label the film: two models, a track, then a person | `training/label.py`, `training/review.py` | a prop is labelled only when followed through the film; the doubtful are answered once a prop |
-| 3 | Say what each set's words mean, by looking | `training/mix.yaml` | seven pictures of every class seen by a person before it is mapped |
-| 4 | Pack | `training/pack.py` | no near-copies; nothing like an exam picture, whichever team's set it came in |
-| 5 | Find what a set never marked | `training/fill.py` | two of three models agree, or the picture is left out |
-| 6 | Train | `training/train.py`, `training/monitor.py` | one recipe, one question |
-| 7 | Judge | `training/judge.py` | pools no model saw, against the best published model; **the curve of the run is not evidence** |
-| 8 | The colour reader | `training/hue.py` | its own unseen pool |
-| 9 | Quantise and judge again in the chip's 8 bits | `tools/bench/hailo_compile.sh --calib-pictures PACK`, `training/chip.py` | what the chip costs in AP and in false boxes, on the same exam |
+| 2 | Label the film: two models, a track, then a person | `galena/label.py`, `galena/review.py` | a prop is labelled only when followed through the film; the doubtful are answered once a prop |
+| 3 | Say what each set's words mean, by looking | `galena/mix.yaml` | seven pictures of every class seen by a person before it is mapped |
+| 4 | Pack | `galena/pack.py` | no near-copies; nothing like an exam picture, whichever team's set it came in |
+| 5 | Find what a set never marked | `galena/fill.py` | two of three models agree, or the picture is left out |
+| 6 | Train | `galena/train.py`, watched in `galena/app/serve.py` | one recipe, one question |
+| 7 | Judge | `galena/judge.py` | pools no model saw, against the best published model; **the curve of the run is not evidence** |
+| 8 | The colour reader | `galena/hue.py` | its own unseen pool |
+| 9 | Quantise and judge again in the chip's 8 bits | `tools/bench/hailo_compile.sh --calib-pictures PACK`, `galena/chip.py` | what the chip costs in AP and in false boxes, on the same exam |
 | 10 | Score on the chip itself | `tools/bench/hef_map.py`, `tools/bench/hailo_int8_shift.py` | the emulated answer holds |
 | 11 | Set the sidecar bar | `tools/studies/conf_bar.py` | `recommended_conf` measured on held-out frames, written in the ledger |
 | 12 | Deploy the weights, reader and sidecar together; keep the previous set | `kutum/deploy.sh` | the previous set is on the vehicle and the rollback was rehearsed |
@@ -46,7 +46,7 @@ set beforehand, the previous HEF and sidecar fly, unchanged.
 
 Teams agree on what a flare or a drum looks like and seldom on its colour: two sets in five name none. So the
 detector finds `gate`, `flare`, `flare_orange`, `drum` and `ball`, learnt from every set, and a reader of 370 kB
-(`detection/named.py`, taught by `training/hue.py`) names the colour from the box and the water beside it. It
+(`detection/named.py`, taught by `galena/hue.py`) names the colour from the box and the water beside it. It
 keeps the mean of a prop's last ten looks, so one bad picture does not rename it, and says plain `flare` while no
 colour is likely enough. Missions, courses and trackers see one detector with the stack's own names. The orange
 flare is a class of its own because its cloth is red in many pools: its shape tells it, not its colour.
@@ -71,7 +71,7 @@ held-out data there is, with two rules:
 
 Every team names the props its own way (`Red pail`, `red_tub`, `Blue Bucket`, `ember-biru` are one drum), and
 some words mean another thing in another set: `flare` is the orange flare in most, all flares in some, and the
-glare of a car's lamps in one. No keyword rule survives that, so `training/mix.yaml` holds one line a set,
+glare of a car's lamps in one. No keyword rule survives that, so `galena/mix.yaml` holds one line a set,
 written after looking at it.
 
 The datasets live in `arati_data/datasets/`, outside git, each with a `SOURCE.md` naming its

@@ -2,8 +2,8 @@
 """What will this model score on the Hailo-8? The exam of judge.py, on the chip's own arithmetic, with no chip.
 
     env -u PYTHONPATH PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python ~/hailo-dfc-venv/bin/python \\
-        training/chip.py ~/hailo_work/NAME_optimized.har 
-    training/chip.py --self-test            # any Python
+        galena/chip.py ~/hailo_work/NAME_optimized.har 
+    galena/chip.py --self-test            # any Python
 
 `tools/bench/hailo_compile.sh` leaves the .har beside the .hef. Hailo's compiler can run it two ways: in
 floating point, and in the 8 bits the chip works in. Both are scored on the same pictures, so the difference

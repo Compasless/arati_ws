@@ -2,7 +2,7 @@
 
 The detector finds a prop by its shape: it learnt "flare" and "drum" from every public set, and most
 of those name no colour, or name it in one pool only. What colour it is a small reader says, from the
-box and the water beside it (`training/hue.py` makes it, and says how well it does). The two together
+box and the water beside it (`galena/hue.py` makes it, and says how well it does). The two together
 answer with the stack's own class names, so no mission, course or tracker knows that there are two.
 
 A sidecar turns it on:

@@ -126,7 +126,7 @@ camera running. **A step that fails ends the ladder there**: the next one stands
 **Before 7, measure two things with a tape and put them on the map** (`course_survey`, metres from the start): the gate and the Surfacing Square. A measured gate is swum to even when it cannot be seen from the start, which in murky
 water it cannot, and without the gate nothing counts. The square is 20 points, and no model knows it: it is gone to only when it was measured.
 **Before 9 put the flares there too** (Batighor, Map), by eye is enough: the mission looks there first.
-**Record every dive** with the Recording tab's `training`: `training/from_run.py` makes pictures of it with everything the hull felt, the same evening.
+**Record every dive** with the Recording tab's `training`: `galena/from_run.py` makes pictures of it with everything the hull felt, the same evening.
 
 ## Every verb on the day: how to run it, what proves it
 
