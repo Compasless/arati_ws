@@ -32,6 +32,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import store  # noqa: E402
+import ledger  # noqa: E402 -- it lies beside the app, where `store` has just made Python look
 
 WEB, THEME = HERE / 'web', store.GALENA.parent / 'src/arati_batighor/theme'
 KEY = secrets.token_urlsafe(18)
@@ -131,8 +132,12 @@ def get(path: str, q: dict):
         return state(one('id'))
     if path == 'chip':
         return dict(store.chip(), vehicle=store.on_the_vehicle(), machines=store.machines())
-    if path == 'record':
-        return store.record(one('find'), one('n') or None)
+    if path == 'ledger':
+        return store.book()
+    if path in ('entry', 'defect', 'revision'):
+        return store.page(path, one('n'))
+    if path == 'words':
+        return store.words(one('find'))
     if path == 'document':
         return store.document(one('path'))
     if path == 'hailo':
@@ -493,11 +498,14 @@ def self_test() -> int:
         fake.kill()
     code, chip = ask('/api/chip')
     assert code == 200 and json.loads(chip)['chain'], 'the measured numbers are read'
-    code, said = ask('/api/record')
-    assert code == 200 and len(json.loads(said)['entries']) > 150, 'the whole record is read'
-    assert 'taken back' in {e['state'] for e in json.loads(said)['entries']}, 'and says what was taken back'
+    code, said = ask('/api/ledger')
+    said = json.loads(said)
+    assert code == 200 and len(said['entries']) > 224 and len(said['fronts']) > 10, 'the whole ledger is read'
+    assert sum(e['state'] == 'back' for e in said['entries']) > 9 and not ledger.check(), 'it says what was taken back, and nothing in it is wrong'
+    assert ask('/api/entry?n=28b')[0] == 200 and b'space-to-depth' in ask('/api/entry?n=28b')[1], 'a number used twice opens its own page'
+    assert '83' in json.loads(ask('/api/words?find=hailort+service')[1]), 'and its words are found'
     for step in (h := store.hailo())['steps'] + h['running']:
-        assert 'bar' not in step or store.record(id_=str(step['bar'])), step['name']
+        assert 'bar' not in step or ledger.entry(step['bar']), step['name']
         assert 'doc' not in step or store.document(step['doc']), step['name']
     assert ask('/api/document?path=../../../../etc/passwd')[0] == 404
     s.shutdown()
@@ -527,6 +535,7 @@ def main() -> int:
         there = store.RUNS / 'elsewhere' / host
         there.mkdir(parents=True, exist_ok=True)
         threading.Thread(target=follow, args=(o.also, there), daemon=True).start()
+    threading.Thread(target=lambda: (store.collections(), store.films()), daemon=True).start()       # the library lies on another computer: its lists take seconds the first time
     for one in at[1:]:
         threading.Thread(target=serve(one, o.port).serve_forever, daemon=True).start()
     for one in at:

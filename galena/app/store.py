@@ -22,6 +22,7 @@ import yaml
 GALENA = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GALENA))
 
+import ledger  # noqa: E402
 from common import DATA, IMG_EXT, KINDS, RUNS, boxes, label_of  # noqa: E402
 
 FILM_EXT = {'.mp4', '.mkv', '.avi', '.mov', '.webm', '.MP4', '.MOV'}
@@ -535,43 +536,35 @@ def mission_model() -> str:
 
 # --- the record ---------------------------------------------------------------------------------------------------------------
 BOOK = GALENA.parent / '.claude/context'
-ABOUT = [('the chip', r'hailo|int8|hef\b|nms|yolo|compile'), ('detector', r'detect|model|recall|train|exam|label|clahe|drum|gate|flare'), ('lock', r'lock|ladder|anchor|xfeat|track|follow|gap|rung|feature|match|re-?id'),
-         ('own motion', r'flow|velocity|distance|localiz|ekf|heading|odom|place|loop|drift|line|leg|blind|camera'), ('control', r'depth|thrust|control|gain|yaw|hold|mixer|pid|esc|rpm|servo|tune|frame'),
-         ('link and clock', r'link|clock|serial|latency|uplink|mavlink|board|firmware|kutum|kernel|jpeg|numpy'), ('water', r'water|pool|murk|turbid|underwater|colou?r')]
 
 
-@functools.lru_cache(maxsize=2)
-def _record(stamp) -> tuple:
-    text = (BOOK / 'measured-bars.md').read_text()
-    # The contents say of some that they were taken back, or measured and not adopted: that word is the record's own.
-    said = {m[1].strip(): m[2] for m in re.finditer(r'^- \[(.+?)\]\(#.*?\) \u2014 \*(.+?)\*$', text, re.M)}
-    out = []
-    for part in re.split(r'^(?=## )', text, flags=re.M)[1:]:
-        title, _, body = part[3:].partition('\n')
-        title = title.strip()
-        n = re.match(r'\u00a7?(\d+)\.\s*', title)
-        day = re.search(r'20\d\d-\d\d-\d\d', title) or re.search(r'20\d\d-\d\d-\d\d', body[:900])
-        low, state_ = title.lower(), said.get(title, '')
-        if not state_:
-            state_ = 'taken back' if 'retracted' in low else 'taken back in part' if re.search(r'\*\*retracted|^retracted', body, re.I | re.M) else ''
-        out.append(dict(id=len(out), n=int(n[1]) if n else None, title=re.sub(r'\s*\(20\d\d-\d\d-\d\d[^)]*\)$', '', title[n.end():] if n else title), day=day[0] if day else None, state=state_,
-                        about=next((name for name, words in ABOUT if re.search(words, low)), 'method'), simulated=bool(re.search(r'simulated|arati_sim', (title + body[:1500]).lower())), body=body.strip()))
-    return tuple(out)
+def book() -> dict:
+    """The ledger without the text of its entries: the fronts, every entry in a sentence, the two stacks, the firmware, the defects."""
+    r = ledger.read()
+    short = [{k: v for k, v in e.items() if k != 'body'} for e in r['entries']]
+    counts = {f['key']: {s: sum(e['state'] == s for e in short if e['front'] == f['key']) for s in ledger.STATES} for f in r['fronts']}
+    back = sum(e['state'] == 'back' for e in short)
+    return dict(fronts=[dict(f, counts=counts[f['key']], head=dict(f['head'], value=back) if f['head'].get('count') == 'back' else f['head']) for f in r['fronts']], entries=short,
+                stacks=r['stacks'], states=ledger.STATES, where=ledger.WHERE,
+                revisions=[dict(n=v['n'], day=v['day'], kind=v['kind'], says=v['says']) for v in r['revisions']], defects=[{k: v for k, v in d.items() if k != 'body'} for d in r['defects']])
 
 
-def record(find='', id_=None):
-    """measured-bars.md: every number that ships, with what measured it. One entry whole, or all of them without their text."""
-    all_ = _record(os.path.getmtime(BOOK / 'measured-bars.md'))
-    if id_ is not None:
-        return next(e for e in all_ if str(e['n'] if e['n'] is not None else f"x{e['id']}") == id_)
-    words, out = find.lower().split(), []
-    for e in all_:
-        text = f"{e['title']} {e['body']}".lower()
-        if all(w in text for w in words):
-            at = text.find(words[0], len(e['title'])) if words else -1
-            near = ' '.join(e['body'][max(0, at - len(e['title']) - 70):at - len(e['title']) + 130].split()) if at > 0 else ''
-            out.append({**{k: v for k, v in e.items() if k != 'body'}, 'near': near})
-    return dict(entries=out, all=len(all_))
+def page(what: str, key: str) -> dict:
+    """One entry, one defect or one revision, with its whole text."""
+    r = ledger.read()
+    rows, field = dict(entry=(r['entries'], 'key'), defect=(r['defects'], 'key'), revision=(r['revisions'], 'n'))[what]
+    return next(e for e in rows if str(e[field]) == key)
+
+
+def words(find: str) -> dict:
+    """Which entries and defects hold all of these words, and the piece of text round the first."""
+    r, said, out = ledger.read(), find.lower().split(), {}
+    for e in r['entries'] + r['defects']:
+        text = ' '.join(f"{e['says']} {e.get('title', '')} {e['body']}".split())
+        if said and all(w in text.lower() for w in said):
+            at = text.lower().find(said[0], len(e['says']))
+            out[e['key']] = text[max(0, at - 70):at + 120] if at >= 0 else ''
+    return out
 
 
 def document(path: str) -> dict:

@@ -51,7 +51,7 @@ export function hint(ev, ...what) {
 export const unhint = () => tip.classList.remove("on");
 export const hinted = (what) => ({ onpointermove: (ev) => hint(ev, ...[what()].flat()), onpointerleave: unhint });
 // Where a number comes from: press it to read the method.
-export const src = (n) => { const page = String(n).replace(/, \d+$/, ""); return $("a", { class: "src", href: typeof n === "number" ? `/record?n=${n}` : `/record?doc=${encodeURIComponent(page)}`, title: "read how it was measured" }, typeof n === "number" ? `bars ${n}` : page.split("/").pop()); };
+export const src = (n) => { const page = String(n).replace(/, \d+$/, ""); return $("a", { class: "src", href: /^\d+[a-z]?$/.test(page) ? `/ledger?n=${page}` : `/ledger?doc=${encodeURIComponent(page)}`, title: "read how it was measured" }, /^\d+[a-z]?$/.test(page) ? `entry ${page}` : "source"); };
 export const seg = (options, on, pick) => $("span", { class: "seg", role: "group" }, options.map(([v, words]) =>
   $("button", { class: v === on ? "on" : "", "aria-pressed": String(v === on), onclick: () => pick(v) }, words)));
 export const tiles = (...t) => $("div", { class: "tiles" }, t.filter(Boolean).map(([name, value, unit]) => $("div", { class: "tile" }, $("span", { class: "lab" }, name), $("span", { class: "v" }, value, unit ? $("small", {}, " " + unit) : ""))));
@@ -130,3 +130,9 @@ export function picture(at, list, { w = 420, cap = "", onclick = null } = {}) {
 // the teal and pale blue they replace had 3 and 11. A black edge does the rest (boxes, and the film's canvas).
 const HUES = [[/orange/, "#ff8a00"], [/red/, "#ff4d3d"], [/yellow/, "#ffe600"], [/blue/, "#4d8dff"], [/gate|post|sleeve/, "#ff3df0"], [/flare/, "#ffe600"], [/drum|bucket/, "#b6ff1a"], [/square/, "#c08bff"]];
 export const propInk = (name) => (HUES.find(([r]) => r.test(String(name))) || [0, "#ffffff"])[1];
+
+// On pages and in charts a prop is told by its drawing and its name. Only the ones that truly have a colour show it, and quietly.
+const TRUE_INK = [[/orange/, "#d98a45"], [/red/, "#d5695c"], [/yellow/, "#d4b64c"], [/blue/, "#6f9bdc"]];
+export const thingInk = (name) => (TRUE_INK.find(([r]) => r.test(String(name))) || [0, "var(--ink)"])[1];
+// How much of something, 0 to 1, as one hue from the ground up to the glass of the viewport.
+export const deep = (v) => `color-mix(in oklab, #8fc1e3 ${Math.round(8 + 82 * Math.max(0, Math.min(1, v)))}%, #10161d)`;
