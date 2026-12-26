@@ -211,11 +211,11 @@ function poolMap(course, pose, track, fixes, target, opts) {
   // not-to-scale figure places it.
   for (const z of zones) {
     const [[a0, b0], [a1, b1]] = z.points;
-    const dash = `${4 * u},${3 * u}`, ink = "var(--mb-amber)";
+    const dash = `${4 * u},${3 * u}`, ink = "var(--mb-ink-3)";       // the rulebook's boxes lie quiet under what was truly seen
     kids.push(z.kind === "line"
       ? svg("line", { x1: b0, y1: -a0, x2: b1, y2: -a1, stroke: ink, "stroke-width": 1.5 * u, "stroke-dasharray": dash, opacity: 0.8 })
       : svg("rect", { x: Math.min(b0, b1), y: -Math.max(a0, a1), width: Math.abs(b1 - b0), height: Math.abs(a1 - a0),
-        fill: "rgba(248,135,1,0.05)", stroke: ink, "stroke-width": u, "stroke-dasharray": dash, opacity: 0.8 }));
+        fill: "none", stroke: ink, "stroke-width": u, "stroke-dasharray": dash, opacity: 0.8 }));
     // Named inside its north-west corner, and only where the box holds the
     // name (about 6 px a character at 10 px): centred, the olympic pool's
     // eight names piled into one blur on a small map (2026-11-24).
@@ -251,7 +251,7 @@ function poolMap(course, pose, track, fixes, target, opts) {
       const L = 14 * u;
       kids.push(svg("line", { x1: p.y_m, y1: -p.x_m, x2: p.y_m + L * Math.sin(b), y2: -(p.x_m + L * Math.cos(b)), stroke: ink, "stroke-width": u }));
     }
-    kids.push(text(p.y_m + 6 * u, -p.x_m - 6 * u, p.measured ? p.name : `${p.name} (nominal)`, ink));
+    kids.push(text(p.y_m + 6 * u, -p.x_m - 6 * u, p.measured ? called(p.name) : `${called(p.name)} (nominal)`, ink));
   }
   // What the cameras found, where the vehicle has it: filled, with how unsure it is. The course's own prop stays beside it.
   for (const t of O.seen || []) {
@@ -259,7 +259,7 @@ function poolMap(course, pose, track, fixes, target, opts) {
     const ink = /red/.test(t.name) ? "#ff5a4a" : /yellow/.test(t.name) ? "#ffd23f" : /blue/.test(t.name) ? "#5a8dff" : /orange/.test(t.name) ? "#ff8a1f" : "var(--mb-teal)";
     kids.push(svg("circle", { cx: t.y, cy: -t.x, r: Math.max(fin(t.sd) ? t.sd : 0, 5 * u), fill: ink, opacity: 0.25 }));
     kids.push(svg("circle", { cx: t.y, cy: -t.x, r: 3.5 * u, fill: ink }, svg("title", {}, `${t.name}: seen in ${t.hits} pictures, +/- ${num(t.sd, 1)} m${t.mark ? `, ${t.mark}` : ""}`)));
-    if (!props.some((p) => (p.name === t.name || p.class === t.name) && Math.hypot(p.x_m - t.x, p.y_m - t.y) < 60 * u)) kids.push(text(t.y + 7 * u, -t.x + 12 * u, t.name, ink));
+    if (!props.some((p) => (p.name === t.name || p.class === t.name) && Math.hypot(p.x_m - t.x, p.y_m - t.y) < 60 * u)) kids.push(text(t.y + 7 * u, -t.x + 12 * u, called(t.name), ink));
   }
   // The way somebody drew, from the start: each leg with its metres, so it can be read off as a mission.
   const way = (O.way || C.path || []).filter(([x, y]) => fin(x) && fin(y));
@@ -560,7 +560,8 @@ function drawMap(s, forLocalization) {
       : silent ? el("span", { class: "stale" }, `localization silent ${num(ageS(s.lAt), 0)} s: last position drawn`)
       : anchored ? el("span", { class: "live" }, "anchored in the pool")
         : el("span", { class: "warn" }, `not anchored: drawn by its start (${s.start ? s.start.by : "--"})`))];
-  if (c.error) { out.push(el("div", { class: "err" }, c.error)); return out; }
+  // With no course there is still the run itself: the way it swam and what it saw, laid out from where it began.
+  if (c.error && !run) { out.push(el("div", { class: "err" }, c.error)); return out; }
   const vel = [];
   if (forLocalization && pose && fin(pose.yaw)) {
     // Body-frame velocities (FRD), turned into the pool by the drawn heading.
@@ -693,7 +694,8 @@ function healthNow(s, now) {
 }
 // The manager is heard while any of its rows is fresh: what a latched
 // record of its own (/arati/doing) is current by.
-const managerHeard = (s, now) => (s.health || []).some((r) => (now - (r.at || 0)) / 1000 <= HEALTH_STALE_S);
+// So is its state, 20 times a second, which a recording holds even when it has no health rows.
+const managerHeard = (s, now) => (now - (s.vAt || 0)) / 1000 <= 2 || (s.health || []).some((r) => (now - (r.at || 0)) / 1000 <= HEALTH_STALE_S);
 
 function foldDiagnostics(s, m) {
   s.health = s.health || [];
@@ -1322,6 +1324,56 @@ function intentDraw(s, now) {
   return out;
 }
 
+// -- Now: what Arati does this moment, in words a person on the deck reads once
+// "flare_blue" is the blue flare, "final_gate" the gate. Exported for the test.
+function thing(name) {
+  const w = String(name || "").toLowerCase().split("_").filter((x) => x && x !== "final"), hue = w.filter((x) => /^(red|yellow|blue|orange|green|white)$/.test(x));
+  return w.length ? `the ${[...hue, ...w.filter((x) => !hue.includes(x))].join(" ")}` : "what it looks for";
+}
+// The same on the map, without its article.
+const called = (name) => thing(name).replace(/^the /, "");
+const metres = (v) => `${num(Math.abs(v), Math.abs(v) < 10 && Math.abs(v * 10) % 1 > 0.01 ? 2 : 1).replace(/0$/, "").replace(/\.$/, "")} m`;
+const secs = (f) => (fin(f.duration) ? ` for ${num(f.duration, f.duration % 1 ? 1 : 0)} s` : "");
+// Every command of arati_control/commands.py in words; test_panels.py holds the two lists equal.
+const SAYS = {
+  arm: () => "Switching the thrusters on", disarm: () => "Switching the thrusters off", set_mode: (f) => `Changing to ${String(f.target_name || "another mode").replace(/_/g, " ").toLowerCase()}`,
+  head: () => "Taking this heading as its own", stop: () => "Stopping", mission_reset: () => "Clearing the last run", calibrate_depth: () => "Setting the depth to zero", locate: () => "Looking where it is",
+  start_at: () => "Noting where it starts", travel: () => "Reading how far it came", around: (f) => (f.target_class ? `Asking where ${thing(f.target_class)} is` : "Asking what stands around it"),
+  calc_distance: () => "Measuring a distance", surface: () => "Coming up", pause: (f) => `Holding still${secs(f)}`,
+  move_forward: (f) => `Swimming ahead${secs(f)}`, move_back: (f) => `Swimming back${secs(f)}`, move_left: (f) => `Sliding left${secs(f)}`, move_right: (f) => `Sliding right${secs(f)}`, move_arc: (f) => `Swimming a curve${secs(f)}`,
+  move_distance: (f) => { const side = f.target_name === "sway", v = f.target; return `Swimming ${fin(v) ? metres(v) : ""} ${side ? (v < 0 ? "to the left" : "to the right") : v < 0 ? "back" : "ahead"}${f.turn_deg ? `, turning ${num(f.turn_deg, 0)} degrees on the way` : ""}`; },
+  go_to_seen: (f) => { const v = f.target, turn = String(f.axes || "") === "turn", over = fin(v) && v >= 0 && v < 0.3; return turn ? `Turning to ${thing(f.target_class)}` : over ? `Swimming over ${thing(f.target_class)}` : `Swimming to ${thing(f.target_class)}${fin(v) && v < 0 ? ` and ${metres(v)} past it` : fin(v) && v > 0 ? `, to stop ${metres(v)} before it` : ""}`; },
+  follow: (f) => `Swimming ${f.target_name ? `the way "${f.target_name}"` : "a drawn line"}`, go_to: (f) => `Swimming to the point ${num(f.x_m, 1)}, ${num(f.y_m, 1)}`, drive: (f) => `Driven by hand${secs(f)}`,
+  style_roll: (f) => `Rolling over ${f.flips > 1 ? `${f.flips} times` : "once"}`, yaw_left: (f) => `Turning left${fin(f.target) ? ` by ${num(f.target, 0)} degrees` : ""}`, yaw_right: (f) => `Turning right${fin(f.target) ? ` by ${num(f.target, 0)} degrees` : ""}`,
+  turn: (f) => `Turning to ${num(f.target, 0)} degrees`, set_depth: (f) => `Going to ${metres(f.target)} deep`, vision_align: (f) => `Lining up with ${thing(f.target_class)}`, vision_move: (f) => `Swimming to ${thing(f.target_class)} by its picture`,
+  motor_test: (f) => `Trying thruster ${num(f.target, 0)}`, fire: () => "Letting go",
+};
+function saysOf(verb, fields) {
+  const f = { ...((VERBS[verb] || {}).defaults || {}), ...(fields || {}) };
+  return SAYS[verb] ? SAYS[verb](f) : verb.replace(/_/g, " ");
+}
+const HOW = { done: ["good", "done"], failed: ["err", "failed"], refused: ["err", "refused"], canceled: ["warn", "stopped"] };
+const minsec = (t) => (fin(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}` : "--");
+function nowDraw(s, now) {
+  const d = s.doing && s.doing.now, live = ageS(s.aliveAt) < MISSION_ALIVE_S && s.missionName, task = (s.tasks || []).find((t) => t.state === "running");
+  const top = el("div", { class: "nowtop" }, live ? el("b", {}, s.missionName.replace(/_/g, " ")) : el("span", {}, "No mission"), task ? el("span", {}, task.task.replace(/_/g, " ")) : null);
+  if (!s.doing) return [top, el("p", { class: "now stale" }, "Nothing heard from the manager")];
+  // It speaks of commands only when one begins or ends, up to a minute apart: that it lives is told by the state it sends 20 times a second.
+  const out = [top], old = !managerHeard(s, now), f = d ? { ...((VERBS[d.verb] || {}).defaults || {}), ...(d.fields || {}) } : {};
+  out.push(el("p", { class: `now${old ? " stale" : ""}` }, d ? saysOf(d.verb, d.fields) : "Waiting for the next command"));
+  if (old) out.push(el("div", { class: "warn" }, `the manager has been silent${fin(ageS(s.vAt)) ? ` for ${num(ageS(s.vAt), 0)} s` : ""}`));
+  if (d) {
+    const ran = fin(s.doing.stamp) && fin(d.since) ? s.doing.stamp - d.since + ageS(s.dAt) : NaN, most = fin(f.duration) && f.duration > 0 ? f.duration : f.timeout;
+    const board = s.fb && s.fb.phase === d.verb && fin(s.fb.current_value) ? s.fb.current_value : NaN, share = fin(board) && board > 0 ? board : fin(most) && most > 0 ? ran / most : NaN;
+    if (fin(ran)) out.push(el("div", { class: "nowclock" }, el("div", { class: "bar" }, el("b", { style: `width:${Math.max(0, Math.min(100, 100 * (fin(share) ? share : 0)))}%` })), el("span", {}, `${minsec(ran)}${fin(most) && most > 0 ? ` of ${minsec(most)}` : ""}`)));
+    const why = cannotOf(d, f, s, now).filter((w) => !old || !/state/.test(w));
+    if (why.length) out.push(el("div", { class: "cannot" }, ...why.map((w) => el("span", { class: "err" }, w))));
+  }
+  const past = (s.doing.recent || []).slice(0, 5);
+  if (past.length) out.push(el("div", { class: "steps" }, ...past.flatMap((q) => { const [cls, word] = HOW[q.state] || ["", q.state]; return [el("i", { class: cls, title: word }), el("span", { title: q.message || "" }, saysOf(q.verb, q.fields)), el("em", {}, `${q.state === "done" ? "" : `${word}, `}${fin(q.ended - q.since) ? `${num(q.ended - q.since, 0)} s` : ""}`)]; })));
+  return out;
+}
+
 // -- Vitals: the vehicle at a glance, drawn to be read from the corner of an eye
 // A redraw replaces the drawing, which restarts a CSS animation; a negative
 // delay taken from the clock puts each one back where it was, so the water
@@ -1820,6 +1872,9 @@ function boardModelLine(bv, age) {
     `board model: surge ${bv.source_x}, sway ${bv.source_y}, sigma ${num(bv.sigma, 3)} m/s, ${carried}${warn}`);
 }
 
+const INTENT_TOPICS = ["/arati/doing", "/arati/move/_action/feedback", "/arati/state", "/arati/odom",
+      ...CAMERAS.map(lockTopic), "/arati/mission/task", "/arati/mission_alive", "/diagnostics",
+      "/arati/localization/state", "/arati/board_link"];
 const INSTRUMENTS = {
   // The strip above the console's tabs: what an operator must never have to
   // look for, on every tab, and a mark on each tab whose subject needs an eye.
@@ -2032,6 +2087,20 @@ const INSTRUMENTS = {
     draw: (s) => drawMap(s, false),
   },
 
+  // The run on the first screen: the map alone, no tools, and one line of what is on it.
+  RunMap: {
+    title: "Where it is",
+    kind: "map run",
+    topics: MAP_TOPICS,
+    fold: foldMap,
+    draw(s) {
+      const parts = drawMap(s, false), map = parts.find((p) => p.tagName && p.tagName.toLowerCase() === "svg"), run = ageS(s.aroundAt) <= FRESH_S ? runInPool(s.around) : null;
+      if (!map) return parts.slice(0, 2);
+      const way = run ? run.track.reduce((q, p, i, a) => q + (i ? Math.hypot(p.x - a[i - 1].x, p.y - a[i - 1].y) : 0), 0) : NaN;
+      return [map, el("div", { class: "mapsay" }, run ? el("span", {}, `${run.seen.length} things on its map`) : null, fin(way) ? el("span", {}, `${num(way, 0)} m swum`) : null, s.course && s.course.course ? el("span", {}, s.course.course.replace(/_/g, " ")) : el("span", { class: "stale" }, "no pool chosen: drawn from the start"))];
+    },
+  },
+
   // The same pool, read as the filter's: each fix with the correction it made,
   // the filter's and the flow's velocity as arrows, sigma, and the input ages.
   LocalizationMap: {
@@ -2048,11 +2117,17 @@ const INSTRUMENTS = {
   // one ended (refusals too), whoever sent it.
   // What Arati is trying to do now: the verb's goal against where the
   // vehicle is, whether the error is closing, and what stops it (intentOf).
+  // The same, in words a person on the deck reads once: the first screen's.
+  Now: {
+    title: "Now",
+    kind: "nowp",
+    topics: INTENT_TOPICS,
+    fold: (s, topic, m) => INSTRUMENTS.Intent.fold(s, topic, m),
+    draw: (s) => nowDraw(s, Date.now()),
+  },
   Intent: {
     title: "Intent",
-    topics: ["/arati/doing", "/arati/move/_action/feedback", "/arati/state", "/arati/odom",
-      ...CAMERAS.map(lockTopic), "/arati/mission/task", "/arati/mission_alive", "/diagnostics",
-      "/arati/localization/state", "/arati/board_link"],
+    topics: INTENT_TOPICS,
     fold(s, topic, m) {
       if (topic === "/arati/board_link") { s.link = m; s.linkAt = heard(); return; }
       s.lock = s.lock || {}; s.lockAt = s.lockAt || {};
@@ -2091,8 +2166,9 @@ const INSTRUMENTS = {
 
   Mission: {
     title: "Mission",
-    topics: ["/arati/mission_alive", "/arati/mission/task", "/arati/doing", "/diagnostics"],
+    topics: ["/arati/mission_alive", "/arati/mission/task", "/arati/doing", "/diagnostics", "/arati/state"],
     fold(s, topic, m) {
+      if (topic === "/arati/state") { s.vAt = heard(); return; }
       if (topic === "/diagnostics") foldDiagnostics(s, m);
       else if (topic === "/arati/mission_alive") { s.missionName = m.data; s.aliveAt = heard(); }
       else if (topic === "/arati/mission/task") {
@@ -2898,6 +2974,10 @@ module.exports = {
       extensionContext.registerPanel({ name, initPanel: makePanel(spec) });
     }
   },
+  SAYS,
+  saysOf,
+  thing,
+  nowDraw,
   rungOf,
   goalsOf,
   cannotOf,

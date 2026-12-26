@@ -364,23 +364,16 @@ def _cameras(v: View, *, synced: bool = False):
 
 
 def cockpit(v: View):
-    """The default: both cameras, control, what the vehicle sees and feels, and what it is trying to do.
+    """The run at a glance, in the order a person on the deck asks: what does it see, what does it do now, where is it.
 
-    Three columns, read left to right: the pictures; the Control Center whole
-    (keys, name, verb, mission, log: at a third of a column ARM and SEND were
-    below the fold); the vehicle's numbers and attitude over what holds the
-    target now and which stages run. The lock's history is in `vision`."""
-    return row((CAMERA_COLUMN, _cameras(v)),
-               (30, v('control', instrument('ControlCenter'))),
-               # The Vehicle card carries the board's six lines under its gauges;
-               # at 10 of 21 its last row was cut (Kutum, 2026-11-23).
-               # Intent sits between the vehicle and the vision that serves it: the
-               # verb's goal, whether it closes, what stops it. The lock's
-               # authority history moved to `vision`; Vision still draws each
-               # camera's authority as a bar.
-               (33, col((11, row(v('vehicle', instrument('Vehicle')), v('hull', scene()))),
-                        (5, v('intent', instrument('Intent'))),
-                        (6, v('vision', instrument('Vision'))))))
+    The forward picture is the largest thing. Beside it the command that runs, in words, over the map with the way it swam and what it found;
+    under the pictures the vehicle's own numbers. The three safety keys are always there. Everything else a hand does is on Drive, the log on Log,
+    each rung of the lock on Vision: this screen had all of those, and during a mission its largest part was an empty log (owner, 2026-12-24)."""
+    ahead, *others = CAMERAS
+    extra = {'downward': ['flow_annotations', 'floor_annotations']}
+    below = row(*((45, seen(v, c, c, camera(c, *extra.get(c, [])))) for c in others), (55, v('vehicle', instrument('Vehicle'))))
+    return row((52, col((66, seen(v, ahead, ahead, camera(ahead, *extra.get(ahead, [])))), (34, below))),
+               (48, col((37, v('now', instrument('Now'))), (52, v('run_map', instrument('RunMap'))), (11, v('keys', instrument('Keys', across=True))))))
 
 
 def vision(v: View):

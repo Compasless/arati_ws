@@ -3,8 +3,7 @@ from glob import glob
 from setuptools import find_packages, setup
 
 package_name = 'arati_batighor'
-THEME_FONTS = ('zed-mono-extended', 'zed-mono-extendedbold',
-               'zed-sans-extended', 'zed-sans-extendedbold')
+THEME_FONTS = ('zed-mono-extended', 'zed-mono-extendedbold', 'manrope-latin')
 
 setup(
     name=package_name,

@@ -368,6 +368,9 @@ def annotate(stamp, detections=None, tracks=None, lock=None, candidates=None,
     With a lock and a known size, the image centre is crossed and joined to
     the lock's centre, labelled with the pixel error an alignment closes.
     """
+    # Sizes are said for a picture 640 wide. On one twice as wide a line of 2.5 was a hairline on the screen, and its black edge hid it.
+    scale = max(1.0, size[0] / 640.0) if size else 1.0
+    px = LABEL_PX * scale
     out = ImageAnnotations(timestamp=stamp)
     for pts, rgba in trails:
         out.points.append(PointsAnnotation(
@@ -428,13 +431,13 @@ def annotate(stamp, detections=None, tracks=None, lock=None, candidates=None,
     # Boxes below the floor are drawn first, so the detections lie over them.
     # Labels are placed in order of importance (detections, then the lock, then
     # the weak and coasting ones), so the most important get their first slot.
-    small = LABEL_PX * 0.8
+    small = px * 0.8
     texts = []
     for b in dets:
         rgba = class_colour(b[4])
         ids = ' '.join(f'#{t}' for t in carried(b))
         words = ' '.join(filter(None, (b[4], f'{b[5]:.2f}' if b[5] is not None else '', ids, by_two_eyes(b, ranged))))
-        texts.append(labels.place(_slots(b, LABEL_PX), words, rgba))
+        texts.append(labels.place(_slots(b, px), words, rgba))
     if lock is not None:
         for det in lock.detections:
             x1, y1, x2, y2, label, score = _box(det)
@@ -443,7 +446,7 @@ def annotate(stamp, detections=None, tracks=None, lock=None, candidates=None,
             # box first, where the detector's label above it is not.
             auth = f'{score:.2f}' if score is not None and det.id else ''
             words = ' '.join(filter(None, ('LOCK', det.id, label, auth)))
-            texts.append(labels.place([(x1 + 3, y1 + LABEL_PX + 3)] + _slots(_box(det), LABEL_PX),
+            texts.append(labels.place([(x1 + 3, y1 + px + 3)] + _slots(_box(det), px),
                                       words, rgba))
     for b in weak:
         rgba = class_colour(b[4], 0.55)
@@ -474,9 +477,9 @@ def annotate(stamp, detections=None, tracks=None, lock=None, candidates=None,
                 thickness=th, points=[Point2(x=cx - 14, y=cy), Point2(x=cx + 14, y=cy),
                                       Point2(x=cx, y=cy - 14), Point2(x=cx, y=cy + 14),
                                       Point2(x=cx, y=cy), Point2(x=lx, y=ly)]))
-            texts.append(labels.place([(cx + 8, cy + LABEL_PX + 8), (cx + 8, cy - 8)],
+            texts.append(labels.place([(cx + 8, cy + px + 8), (cx + 8, cy - 8)],
                                       f'err {lx - cx:+.0f} {ly - cy:+.0f} px', rgba,
-                                      LABEL_PX * 0.8))
+                                      px * 0.8))
     out.texts.extend(texts)
     if not (out.points or out.texts or out.circles):
         # Lichtblick files a synchronised annotation under each shape's own
@@ -484,6 +487,8 @@ def annotate(stamp, detections=None, tracks=None, lock=None, candidates=None,
         # never matched and the picture stays blank. One empty point set on
         # the frame's stamp draws nothing and keeps it showing.
         out.points.append(PointsAnnotation(timestamp=stamp, type=PointsAnnotation.POINTS))
+    for line in out.points:
+        line.thickness *= scale
     return out
 
 

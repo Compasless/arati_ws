@@ -132,7 +132,7 @@ const HUES = [[/orange/, "#ff8a00"], [/red/, "#ff4d3d"], [/yellow/, "#ffe600"], 
 export const propInk = (name) => (HUES.find(([r]) => r.test(String(name))) || [0, "#ffffff"])[1];
 
 // On pages and in charts a prop is told by its drawing and its name. Only the ones that truly have a colour show it, and quietly.
-const TRUE_INK = [[/orange/, "#d98a45"], [/red/, "#d5695c"], [/yellow/, "#d4b64c"], [/blue/, "#6f9bdc"]];
+const TRUE_INK = [[/orange/, "#f88701"], [/red/, "#ff5a47"], [/yellow/, "#ffd23f"], [/blue/, "#6ea0ff"]];
 export const thingInk = (name) => (TRUE_INK.find(([r]) => r.test(String(name))) || [0, "var(--ink)"])[1];
-// How much of something, 0 to 1, as one hue from the ground up to the glass of the viewport.
-export const deep = (v) => `color-mix(in oklab, #8fc1e3 ${Math.round(8 + 82 * Math.max(0, Math.min(1, v)))}%, #10161d)`;
+// How much of something, 0 to 1, as one hue: the sea, from deep to lit.
+export const deep = (v) => `color-mix(in oklab, #5a8dff ${Math.round(6 + 90 * Math.max(0, Math.min(1, v)))}%, #0a0f1c)`;
