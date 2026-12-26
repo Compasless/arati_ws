@@ -93,21 +93,23 @@ def make(folder, out, pack=None, unchecked: bool = False) -> dict:
         classes = own
     if out.exists() and any(out.iterdir()):
         raise ValueError(f'{out} is not empty')
-    for part in ('train', 'val'):
-        (out / 'images' / part).mkdir(parents=True)
-        (out / 'labels' / part).mkdir(parents=True)
 
     pictures_here = [p for p in pictures(folder / 'images') if label_of(p).exists()]
     unlabelled = len(pictures(folder / 'images')) - len(pictures_here)
     checked = [p for p in pictures_here if p.name not in waiting]
     proposed = [p for p in pictures_here if p.name in waiting]
     used = checked + (proposed if unchecked else [])
+    if not used:
+        raise ValueError(f'none of the {len(proposed)} pictures is checked yet: check some in the bench first (Save marks a picture checked)')
     used.sort(key=lambda p: (frame_of(p) is None, frame_of(p) or 0, p.name))
     items = [(p, frame_of(p) if frame_of(p) is not None else k) for k, p in enumerate(used)]
     train, val, held = time_split(items)
     if not val:
         raise ValueError('no pictures to hold out for validation: the set is too small to judge a training on')
 
+    for part in ('train', 'val'):
+        (out / 'images' / part).mkdir(parents=True)
+        (out / 'labels' / part).mkdir(parents=True)
     remap = {k: classes.index(name) for k, name in enumerate(own)} if pack else None
     stats = dict(set=str(folder), checked=len(checked), waiting=len(proposed), unchecked_used=len(proposed) if unchecked else 0,
                  left_out_unchecked=0 if unchecked else len(proposed), unlabelled=unlabelled, train=len(train), val=len(val),
