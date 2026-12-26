@@ -306,7 +306,7 @@ class Handler(BaseHTTPRequestHandler):
         for k, v in (('Content-Type', kind), ('Content-Length', str(len(body))), ('Cache-Control', f'max-age={keep}' if keep else 'no-store'),
                      ('X-Content-Type-Options', 'nosniff'), ('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"),
                      *more):
-            self.send_header(k, v)
+            self.send_header(k, str(v).replace('\r', '').replace('\n', ''))
         self.end_headers()
         with contextlib.suppress(BrokenPipeError, ConnectionResetError):
             self.wfile.write(body)

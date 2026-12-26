@@ -22,11 +22,12 @@ function link(words, to, at) {
 }
 const cells = (l) => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
 export function text(md, at = "") {
-  const L = md.replace(/<!--[\s\S]*?-->/g, "").split("\n"), out = []; let i = 0;
+  const L = md.split("\n"), out = []; let i = 0;
   const starts = (l) => /^(#{1,5} |```|\s*[-*] |\s*\d+\. |> |\||---+$)/.test(l);
   while (i < L.length) {
     const l = L[i];
     if (!l.trim() || /^---+$/.test(l)) { i++; continue; }
+    if (l.startsWith("<!--")) { while (i < L.length && !L[i].includes("-->")) i++; i++; continue; }
     if (l.startsWith("```")) { const b = []; i++; while (i < L.length && !L[i].startsWith("```")) b.push(L[i++]); i++; out.push($("pre", { tabindex: 0 }, $("code", {}, b.join("\n")))); continue; }
     const h = /^(#{1,5}) (.*)/.exec(l); if (h) { out.push($(h[1].length < 3 ? "h2" : "h3", {}, inline(h[2], at))); i++; continue; }
     if (l.trim().startsWith("|")) { const rows = []; while (i < L.length && L[i].trim().startsWith("|")) rows.push(cells(L[i++]));

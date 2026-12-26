@@ -1,5 +1,6 @@
 // What was measured: the chip, the live chain, and the parts that hold on when the detector lets go. Every number with its section.
 import { $, S, ask, num, pct, fin, INK, src, tiles, legend, bars, hinted } from "./kit.js";
+import { glyph } from "./glyph.js";
 import { head, theChain } from "./app.js";
 
 const card = (title, sub, ...kids) => $("div", { class: "card" }, $("div", { class: "lab" }, title), sub ? $("p", { class: "note", style: "margin:4px 0 10px" }, sub) : "", kids);
@@ -21,19 +22,25 @@ export async function chain(box, { alive }) {
   function fit() { const m = c.models[n.m], share = (n.v * n.f) / m.fps; asked.replaceChildren($("div", { style: "margin-top:14px" }, bars([{ name: "asked of the chip", v: share, ink: share > 1 ? "var(--c2)" : "var(--c1)" }], { w: 520, left: 130, max: Math.max(1.3, share), mark: { at: 1, name: "all of it" } }), $("p", { class: share > 1 ? "err" : "soft", style: "margin:6px 0 0" }, share > 1 ? `${n.v * n.f} a second are wanted and ${num(m.fps, 0)} can be had: ${num(m.fps / n.v, 0)} a camera.` : `It fits, with ${pct(1 - share)} of the chip left.`))); }
   fit();
 }
+// Of all the times it was lost: how many were over by then. Each rung stands where it lets go, on a scale where a tenth of a second and eight seconds both have room.
+function bridge(g) {
+  const W = 1120, H = 330, L = 60, B = 46, lo = Math.log(0.09), hi = Math.log(9), X = (s) => L + ((Math.log(s) - lo) / (hi - lo)) * (W - L - 24), Y = (v) => 16 + (1 - v) * (H - 16 - B);
+  const pts = [[g.p50 / 1000, 0.5], ...g.rungs.map((r) => [r.ms / 1000, 1 - r.outrun]), [g.p90 / 1000, 0.9], [g.p99 / 1000, 0.99], [g.most / 1000, 1]].sort((a, b) => a[0] - b[0]), INKS = ["var(--sea)", "var(--amber)", "var(--teal)", "var(--c4)", "var(--red)"];
+  return S("svg", { class: "ch", viewBox: `0 0 ${W} ${H}`, style: "min-width:760px", role: "img", "aria-label": g.rungs.map((r) => `${r.name} bridges ${pct(1 - r.outrun)}`).join("; ") },
+    [0, 0.5, 1].map((v) => [S("line", { class: "g", x1: L, x2: W - 24, y1: Y(v), y2: Y(v) }), S("text", { x: L - 10, y: Y(v) + 4, "text-anchor": "end" }, pct(v))]), [0.1, 0.2, 0.5, 1, 2, 5].map((s) => S("text", { x: X(s), y: H - 22, "text-anchor": "middle" }, s < 1 ? `${s} s` : `${s} s`)),
+    S("path", { d: `M${X(pts[0][0])},${Y(0)}` + pts.map(([s, v]) => `L${X(s).toFixed(1)},${Y(v).toFixed(1)}`).join("") + `L${X(pts.at(-1)[0])},${Y(0)}Z`, fill: "var(--sea)", opacity: 0.16 }), S("path", { d: pts.map(([s, v], i) => `${i ? "L" : "M"}${X(s).toFixed(1)},${Y(v).toFixed(1)}`).join(""), fill: "none", stroke: "var(--sea)", "stroke-width": 3, "stroke-linejoin": "round" }),
+    g.rungs.map((r, i) => { const x = X(r.ms / 1000), y = Y(1 - r.outrun), deep = [0.42, 0.62, 0.42, 0.22, 0.5][i]; return S("g", hinted(() => [$("b", {}, r.name), $("div", {}, `holds ${r.ms / 1000} s and bridges ${pct(1 - r.outrun)} of the times`)]), S("line", { x1: x, x2: x, y1: y, y2: Y(0), stroke: INKS[i], "stroke-width": 2 }), S("circle", { cx: x, cy: y, r: 6, fill: INKS[i], stroke: "#000", "stroke-width": 2 }), S("text", { class: "i", x: x - 9, y: Y(0) - deep * (H - 60), "text-anchor": "end" }, r.name), S("text", { x: x - 9, y: Y(0) - deep * (H - 60) + 17, "text-anchor": "end" }, `${r.ms / 1000} s, ${pct(1 - r.outrun, r.outrun < 0.01 ? 1 : 0)}`)); }));
+}
 const pick = (name, opts, on, then) => $("label", { class: "f" }, name, $("select", { onchange: (e) => then(e.target.value) }, opts.map(([v, w]) => $("option", { value: v, selected: v === on }, w))));
 
 export async function memory(box, { alive }) {
   const c = await ask("chip"); if (!alive()) return;
   const x = c.xfeat, g = c.gaps, clip = { i: 0 }, murk = $("div");
-  const rung = [["detection", "The network names the thing in this picture.", "--sea"], ["held", "It did not, a moment ago: the box is moved on by the speed it had.", "--amber"], ["follow", "The pixels round it are followed from picture to picture.", "--teal"], ["anchor", "XFeat's points are matched with what it remembers of the thing.", "--c4"], ["lost", "Nothing vouches for it. The board flies on to the place it keeps.", "--red"]];
-  const say = $("p", { class: "soft", style: "min-height:44px;max-width:80ch;margin:12px 0 0" }), steps = rung.map(([n, , ink], i) => $("button", { style: `border-left:3px solid var(${ink})`, onclick: () => show(i), onfocus: () => show(i) }, n));
-  const show = (i) => { say.textContent = rung[i][1]; steps.forEach((s, k) => { s.style.background = k === i ? "var(--d3)" : "transparent"; }); };
-  box.append(...head("What holds on when the detector lets go", "On the exam the model that ships finds nine gates in ten, and about half the drums. The lock ladder, XFeat and the bottom camera's flow are for the pictures in between."),
-    $("h2", {}, "The lock's five rungs"), $("div", { class: "card" }, $("div", { class: "row" }, steps), say),
-    $("h2", {}, "What a rung costs"), $("p", { class: "sub" }, "On the vehicle's own computer."), $("div", { class: "card" }, bars(c.rungs.map((r) => ({ name: r.name, v: r.ms, more: r.says })), { fmt: (v) => num(v, v < 100 ? 1 : 0, " ms"), left: 230, w: 760 }), $("div", {}, [...new Set(c.rungs.map((r) => r.bar))].map((b) => [src(b), " "]))),
-    $("h2", {}, "How long it loses a thing"), $("p", { class: "sub" }, "338 gaps in 253 s of a real session. Half are over in a tenth of a second; the longest took nearly eight. Each rung is there for the gaps the one before cannot bridge."),
-    $("div", { class: "card" }, tiles(["half are under", num(g.p50, 0), "ms"], ["nine in ten under", num(g.p90 / 1000, 1), "s"], ["the longest", num(g.most / 1000, 1), "s"]), bars(g.rungs.map((r) => ({ name: `${r.name}, ${r.ms / 1000} s`, v: r.outrun, more: "of all gaps last longer than it can hold" })), { left: 230, w: 760 }), $("p", { class: "note" }, "The share of gaps each rung is too short for. ", src(g.bar))),
+  const cost = Object.fromEntries(c.rungs.map((r) => [r.name, r])), ms = (n) => (cost[n] ? `${num(cost[n].ms, cost[n].ms < 10 ? 1 : 0)} ms` : "");
+  const rung = [["eye", "Detection", "The network names it in this picture.", ms("detection"), "--sea"], ["clock", "Held", "Lost a moment ago: the box moves on at the speed it had.", "", "--amber"], ["hand", "Follow", "The pixels round it are followed into the next picture.", ms("follow"), "--teal"], ["lock", "Anchor", "XFeat remembers how it looks and finds it again.", ms("anchor, one search"), "--c4"], ["ghost", "Lost", "Nothing vouches for it. The board flies on to the place it keeps.", "", "--red"]];
+  box.append(...head("Holding on", "What keeps a thing when the detector loses it."),
+    $("div", { class: "rungs" }, rung.map(([g_, name, does, t, ink], i) => $("div", { class: "rung", style: `--k:var(${ink});--n:${i}` }, glyph(g_, { size: 38, ink: `var(${ink})` }), $("b", {}, name), $("p", {}, does), $("span", { class: "num" }, t)))),
+    $("h2", {}, glyph("clock", { size: 24, ink: "var(--ink3)" }), "How long the detector loses a thing, and what bridges it"), $("div", { class: "card scroll" }, bridge(g)), $("p", { class: "note" }, "338 times in 253 s of a real session. ", src(g.bar)),
     $("h2", {}, "XFeat: how a thing looks"), $("p", { class: "sub" }, x.why),
     $("div", { class: "grid", style: "--min:430px" }, card("right matches between two pictures", "Pictures bent in a way we chose, so the right answer is known.", bars(x.matches.map((m) => ({ name: m.what, v: m.right, more: `${pct(m.precise)} of its matches are right` })), { fmt: (v) => num(v, 0), left: 250, w: 620 }), src(92)),
       card("one picture through the network", x.port, bars(x.where.map((m) => ({ name: m.what, v: m.ms })), { fmt: (v) => num(v, 1, " ms"), left: 190, w: 560 }), src(28)),
@@ -45,5 +52,5 @@ export async function memory(box, { alive }) {
   function mud() { const m = x.murky[clip.i], w = 560, h = 210, L = 40, hi = Math.max(...m.cpu, ...m.chip, 20), X = (i) => L + 34 + i * ((w - L - 40) / 4), Y = (v) => 10 + (1 - v / hi) * (h - 40);
     murk.replaceChildren(legend([["on the Pi", INK[0]], ["on the chip, 8 bits", INK[1]]], true), S("svg", { class: "ch", viewBox: `0 0 ${w} ${h}` }, S("line", { class: "g", x1: L, x2: w - 8, y1: Y(0), y2: Y(0) }), x.murky_seconds.map((s, i) => [["cpu", 0], ["chip", 1]].map(([k, j]) => S("g", hinted(() => [$("b", {}, `${m[k][i]} points`), $("div", { class: "note" }, `${s} s later, ${j ? "chip" : "Pi"}`)]), S("rect", { class: "hit", x: X(i) + j * 26, y: 10, width: 24, height: h - 40 }), S("path", { d: `M${X(i) + j * 26},${Y(0)}V${Y(m[k][i]) + 4}q0,-4 4,-4h16q4,0 4,4V${Y(0)}z`, fill: INK[j] })))), x.murky_seconds.map((s, i) => S("text", { x: X(i) + 25, y: h - 10, "text-anchor": "middle" }, `${s} s`)),
       S("line", { x1: L, x2: w - 8, y1: Y(x.murky_bar), y2: Y(x.murky_bar), stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }), S("text", { x: w - 8, y: Y(x.murky_bar) - 6, "text-anchor": "end" }, `lets go under ${x.murky_bar}`))); }
-  mud(); show(0);
+  mud();
 }
