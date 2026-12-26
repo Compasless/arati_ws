@@ -344,6 +344,12 @@ def run_fold(fold: str, labels: str, seed: int, results: dict, recipe: str = 'ba
         sam_net = Sam()
         found = detect(net, [p for p, _ in morning])
         lab, seconds = own_labels(morning, found, sam_net)
+        if labels == 'draw':                       # the person also draws every prop that has no box after the check (8 s each)
+            for p, t in morning:
+                for tk, tb in t:
+                    if not any(k == tk and iou(b, tb) >= 0.5 for k, b in lab[p]):
+                        lab[p].append((tk, tb))
+                        seconds += COST['draw']
     picks_main, picks_empty = replay([p for p, _ in morning], seed, cfg['empty'])
     data = build_set(morning, lab, picks_main + picks_empty, folder)
     last, averaged, train_s = train(data, folder, seed, cfg['epochs'], cfg['lr'])
