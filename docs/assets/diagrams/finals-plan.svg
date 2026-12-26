@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 470" width="830" height="470" role="img" aria-label="The finals run as a plan, in order"><style>text{font-family:Zed Mono,ui-monospace,monospace}.l{font-size:9.5px;fill:#788294;letter-spacing:.14em}.v{font-size:11px;fill:#e4e8ef}.r{font-size:10px;fill:#ff2a14;letter-spacing:.06em}.b{font-size:10px;fill:#5a8dff;letter-spacing:.06em}.h{font-size:17px;fill:#fff;font-weight:700;letter-spacing:-.02em}.big{font-size:30px;fill:#fff;font-weight:700;letter-spacing:-.04em}</style>
+<rect width="830" height="470" fill="#000"/>
+<text x="24.0" y="36.0" class="h" text-anchor="start">The finals run, in order</text>
+<text x="24.0" y="58.0" class="l" text-anchor="start">Schematic, not to scale. Positions and the flares' order are set on the day; the order is told after the gate.</text>
+<rect x="100" y="80" width="276" height="336" fill="none" stroke="#1a2030" stroke-width="1.2"/>
+<rect x="120" y="380" width="236" height="40" rx="3" fill="#07090d" stroke="#788294" stroke-width="1.2"/><text x="130.0" y="397.0" class="v" text-anchor="start">0  start zone</text><text x="130.0" y="412.0" class="l" text-anchor="start">arm after the 10 s countdown</text>
+<line x1="238" y1="380" x2="238" y2="332" stroke="#e4e8ef" stroke-width="1.2" marker-end="url(#fa)"/>
+<rect x="120" y="290" width="236" height="40" rx="3" fill="#07090d" stroke="#ff2a14" stroke-width="1.2"/><text x="130.0" y="307.0" class="v" text-anchor="start">1  gate  15 points</text><text x="130.0" y="322.0" class="l" text-anchor="start">through it, by sight or on the map</text>
+<line x1="238" y1="290" x2="238" y2="262" stroke="#e4e8ef" stroke-width="1.2" marker-end="url(#fa)"/>
+<rect x="120" y="220" width="236" height="40" rx="3" fill="#07090d" stroke="#f0a030" stroke-width="1.2"/><text x="130.0" y="237.0" class="v" text-anchor="start">2  flares  20 each</text><text x="130.0" y="252.0" class="l" text-anchor="start">pays only when the ball drops</text>
+<rect x="120" y="150" width="236" height="40" rx="3" fill="#07090d" stroke="#788294" stroke-width="1.2" stroke-dasharray="4 4"/><text x="130.0" y="167.0" class="v" text-anchor="start">3  blue drum  30</text><text x="130.0" y="182.0" class="l" text-anchor="start">needs a dropper: not wired today</text>
+<line x1="238" y1="220" x2="238" y2="192" stroke="#e4e8ef" stroke-width="1.2" stroke-dasharray="4 4"/>
+<line x1="238" y1="150" x2="238" y2="126" stroke="#e4e8ef" stroke-width="1.2" stroke-dasharray="4 4"/>
+<rect x="120" y="88" width="236" height="40" rx="3" fill="#07090d" stroke="#34c6b0" stroke-width="1.2"/><text x="130.0" y="105.0" class="v" text-anchor="start">4  surfacing square  20</text><text x="130.0" y="120.0" class="l" text-anchor="start">whole hull inside, no side touched</text>
+<rect x="430" y="200" width="22" height="58" rx="3" fill="#ff2a14" opacity=".85"/>
+<text x="441.0" y="278.0" class="l" text-anchor="middle">red</text>
+<rect x="526" y="200" width="22" height="58" rx="3" fill="#f0a030" opacity=".85"/>
+<text x="537.0" y="278.0" class="l" text-anchor="middle">yellow</text>
+<rect x="622" y="200" width="22" height="58" rx="3" fill="#5a8dff" opacity=".85"/>
+<text x="633.0" y="278.0" class="l" text-anchor="middle">blue</text>
+<text x="430.0" y="180.0" class="l" text-anchor="start">the flares, in the order told</text>
+<text x="430.0" y="310.0" class="l" text-anchor="start">order told only after the gate</text>
+<text x="430.0" y="330.0" class="l" text-anchor="start">the order may change between attempts</text>
+<text x="430.0" y="370.0" class="r" text-anchor="start">Today: no dropper, so flares, drum and the</text>
+<text x="430.0" y="388.0" class="r" text-anchor="start">ordered 60 score 0. The reachable plan:</text>
+<text x="430.0" y="406.0" class="r" text-anchor="start">gate 15, surfacing 5 and 20, time bonus.</text>
+<defs><marker id="fa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e4e8ef"/></marker></defs>
+<text x="24.0" y="452.0" class="l" text-anchor="start">Source: the SAUVC 2027 rulebook (sauvc.org/rulebook), arati_ws competition_config.py and sauvc_full.py.</text>
+</svg>

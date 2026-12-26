@@ -14,6 +14,7 @@ OUT = pathlib.Path('docs/assets/diagrams')
 RED, RED_L = '#ff0000', '#ff2a14'   # RED_L == site.css --red-lit, the one lit red
 SEA, SEA_L = '#004eff', '#5a8dff'
 INK, DIM, RULE = '#e4e8ef', '#788294', '#1a2030'
+AMBER, TEAL = '#f0a030', '#34c6b0'
 MONO = 'Zed Mono,ui-monospace,monospace'
 
 
@@ -434,4 +435,128 @@ for name, fn in (('loop-rate', loop_rate), ('field-of-view', fov), ('frame-budge
     p.write_text(fn())
     import xml.etree.ElementTree as ET
     ET.parse(p)                      # a diagram that will not parse renders as nothing
+    print(f'{name:18} {p.stat().st_size // 1024:>3} KB  parses clean')
+
+
+# ── 6. the finals run as a plan: what each step is, and what pays ─────────
+def finals_plan():
+    W, H = 830, 470
+    o = [head(W, H, 'The finals run as a plan, in order'), f'<rect width="{W}" height="{H}" fill="#000"/>']
+    o.append(txt(24, 36, 'The finals run, in order', 'h'))
+    o.append(txt(24, 58, 'Schematic, not to scale. Positions and the flares\' order are set on the day; the order is told after the gate.', 'l'))
+    # the pool: start at the bottom, the square at the top
+    o.append(f'<rect x="100" y="80" width="276" height="336" fill="none" stroke="{RULE}" stroke-width="1.2"/>')
+    def node(x, y, label, sub, col, dash=False):
+        d = ' stroke-dasharray="4 4"' if dash else ''
+        return (f'<rect x="{x}" y="{y}" width="236" height="40" rx="3" fill="#07090d" stroke="{col}" stroke-width="1.2"{d}/>'
+                + txt(x + 10, y + 17, label, 'v') + txt(x + 10, y + 32, sub, 'l'))
+    o.append(node(120, 380, '0  start zone', 'arm after the 10 s countdown', DIM))
+    o.append(f'<line x1="238" y1="380" x2="238" y2="332" stroke="{INK}" stroke-width="1.2" marker-end="url(#fa)"/>')
+    o.append(node(120, 290, '1  gate  15 points', 'through it, by sight or on the map', RED_L))
+    o.append(f'<line x1="238" y1="290" x2="238" y2="262" stroke="{INK}" stroke-width="1.2" marker-end="url(#fa)"/>')
+    o.append(node(120, 220, '2  flares  20 each', 'pays only when the ball drops', AMBER))
+    o.append(node(120, 150, '3  blue drum  30', 'needs a dropper: not wired today', DIM, dash=True))
+    o.append(f'<line x1="238" y1="220" x2="238" y2="192" stroke="{INK}" stroke-width="1.2" stroke-dasharray="4 4"/>')
+    o.append(f'<line x1="238" y1="150" x2="238" y2="126" stroke="{INK}" stroke-width="1.2" stroke-dasharray="4 4"/>')
+    o.append(node(120, 88, '4  surfacing square  20', 'whole hull inside, no side touched', TEAL))
+    # the flares the ball would hit: three marks, colours as the rulebook names them
+    for i, (c, n) in enumerate(((RED_L, 'red'), (AMBER, 'yellow'), (SEA_L, 'blue'))):
+        x = 430 + i * 96
+        o.append(f'<rect x="{x}" y="200" width="22" height="58" rx="3" fill="{c}" opacity=".85"/>')
+        o.append(txt(x + 11, 278, n, 'l', 'middle'))
+    o.append(txt(430, 180, 'the flares, in the order told', 'l'))
+    o.append(txt(430, 310, 'order told only after the gate', 'l'))
+    o.append(txt(430, 330, 'the order may change between attempts', 'l'))
+    o.append(txt(430, 370, 'Today: no dropper, so flares, drum and the', 'r'))
+    o.append(txt(430, 388, 'ordered 60 score 0. The reachable plan:', 'r'))
+    o.append(txt(430, 406, 'gate 15, surfacing 5 and 20, time bonus.', 'r'))
+    o.append('<defs><marker id="fa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">'
+             f'<path d="M0,0 L8,4 L0,8 z" fill="{INK}"/></marker></defs>')
+    o.append(txt(24, 452, 'Source: the SAUVC 2027 rulebook (sauvc.org/rulebook), arati_ws competition_config.py and sauvc_full.py.', 'l'))
+    o.append('</svg>')
+    return '\n'.join(o)
+
+
+# ── 7. a drawn line, with the line check's own points ──────────────────────
+def line_check_loop():
+    pts = [(0, 0), (2, 0), (3, 1), (2, 2), (0, 2), (-1, 1), (0, 0)]   # from missions/line_check.py: the start, then its loop
+    ext = [(pts[0][0] - 1, pts[0][1])] + pts + [(pts[-1][0] + 1, pts[-1][1])]
+    curve = []
+    def cr(p0, p1, p2, p3, n=20):
+        def tj(ti, a, b): return ti + max(1e-9, ((b[0]-a[0])**2 + (b[1]-a[1])**2) ** 0.25)
+        t0 = 0.0; t1 = tj(t0, p0, p1); t2 = tj(t1, p1, p2); t3 = tj(t2, p2, p3)
+        out = []
+        for i in range(n + 1):
+            ti = t1 + (t2 - t1) * i / n
+            def lerp(a, b, ta, tb):
+                k = (ti - ta) / (tb - ta)
+                return (a[0] + (b[0]-a[0]) * k, a[1] + (b[1]-a[1]) * k)
+            a1 = lerp(p0, p1, t0, t1); a2 = lerp(p1, p2, t1, t2); a3 = lerp(p2, p3, t2, t3)
+            b1 = lerp(a1, a2, t0, t2); b2 = lerp(a2, a3, t1, t3)
+            out.append(lerp(b1, b2, t1, t2))
+        return out
+    for i in range(1, len(ext) - 2):
+        seg = cr(ext[i-1], ext[i], ext[i+1], ext[i+2])
+        curve += seg if not curve else seg[1:]
+    W, H = 830, 470
+    ox, oy, s = 300, 330, 46
+    px = lambda p: (ox + p[1] * s, oy - p[0] * s)
+    o = [head(W, H, 'The line check: a loop that must end where it began'), f'<rect width="{W}" height="{H}" fill="#000"/>']
+    o.append(txt(24, 36, 'The line check: a loop that must end where it began', 'h'))
+    o.append(txt(24, 58, 'The points are from missions/line_check.py. The curve is drawn by the same method the board uses.', 'l'))
+    poly = ' '.join(f'{px(c)[0]:.1f},{px(c)[1]:.1f}' for c in curve)
+    o.append(f'<polyline points="{poly}" fill="none" stroke="{SEA_L}" stroke-width="2.4"/>')
+    for i, p in enumerate(pts[1:-1], 1):
+        x, y = px(p)
+        o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" fill="#000" stroke="{RED_L}" stroke-width="1.6"/>')
+    x0, y0 = px((0, 0))
+    o.append(f'<circle cx="{x0:.1f}" cy="{y0:.1f}" r="7" fill="none" stroke="{TEAL}" stroke-width="2"/>')
+    o.append(txt(24, 300, 'teal: the start and the end.', 'l'))
+    o.append(txt(24, 316, 'a tape on the edge and a weight', 'l'))
+    o.append(txt(24, 332, 'on the floor show how far off.', 'l'))
+    o.append(txt(24, 120, 'Ahead, metres', 'l'))
+    o.append(txt(24, 400, 'a loop of about 9.7 m', 'v'))
+    o.append(txt(24, 420, 'bar: 5 cm off for each 8 m', 'r'))
+    o.append(txt(24, 440, 'the camera\'s metre does not enter this check', 'l'))
+    o.append(txt(24, 458, 'Built, never flown in water.', 'l'))
+    o.append('</svg>')
+    return '\n'.join(o)
+
+
+# ── 8. the command set: who asks what, and which layer answers ─────────────
+def command_set():
+    W, H = 830, 470
+    o = [head(W, H, 'The command set: a mission asks, the board answers'), f'<rect width="{W}" height="{H}" fill="#000"/>']
+    o.append(txt(24, 36, 'The command set: a mission asks, the board answers', 'h'))
+    o.append(txt(24, 58, 'Four groups of verbs, read from missions/client-and-dsl-api.md. The board only ever sees the first group.', 'l'))
+    o.append(f'<rect x="24" y="78" width="782" height="46" rx="3" fill="#07090d" stroke="{SEA}" stroke-width="1.2"/>')
+    o.append(txt(38, 98, 'the mission  (a Python file: run(arati))', 'b'))
+    o.append(txt(38, 114, 'mission_reset · countdown · arm · use_budget · task · note · log_scoreboard', 'l'))
+    groups = [
+        ('the hull', ['arm / disarm', 'set_depth', 'move_forward', 'turn', 'yaw_left', 'follow', 'pause', 'stop', 'surface'], RED_L, 'the board holds it'),
+        ('what it sees', ['where', 'wait_for', 'detected', 'around', 'remembered', 'told'], AMBER, 'the map of the run'),
+        ('to a seen thing', ['vision.align', 'vision.move', 'vision.through', 'vision.touch', 'vision.over', 'go_to'], TEAL, 'one move, not a series'),
+        ('time and record', ['use_budget', 'task', 'worth_attempting', 'note', 'log_scoreboard'], DIM, 'checked by the mission'),
+    ]
+    x = 24
+    for name, verbs, col, sub in groups:
+        w = 186
+        o.append(f'<rect x="{x}" y="146" width="{w}" height="250" rx="3" fill="#07090d" stroke="{col}" stroke-width="1.2"/>')
+        o.append(txt(x + 10, 166, name, 'v'))
+        o.append(txt(x + 10, 182, sub, 'l'))
+        for i, v in enumerate(verbs):
+            o.append(txt(x + 10, 206 + i * 22, v, 'r' if col == RED_L else 'b' if col == SEA_L else 'v'))
+        x += 200
+    o.append(f'<line x1="24" y1="420" x2="806" y2="420" stroke="{RULE}"/>')
+    o.append(txt(24, 438, 'the board, on the hull: each move is one SROT_MOVE, braked on the board; every move ends with one answer.', 'l'))
+    o.append(txt(24, 456, 'Source: src/arati_planner/arati_planner/ (the DSL), src/arati_control/arati_control/commands.py (the verbs).', 'l'))
+    o.append('</svg>')
+    return '\n'.join(o)
+
+
+for name, fn in (('finals-plan', finals_plan), ('line-check', line_check_loop), ('command-set', command_set)):
+    p = OUT / f'{name}.svg'
+    p.write_text(fn())
+    import xml.etree.ElementTree as ET
+    ET.parse(p)
     print(f'{name:18} {p.stat().st_size // 1024:>3} KB  parses clean')

@@ -1,5 +1,7 @@
 # Mission DSL and client API
 
+![The command set: a mission asks, the board answers](../../../docs/assets/diagrams/command-set.svg)
+
 What a mission file may call, in plain words. Each command says what it answers and what happens when it fails. The code is
 `src/arati_planner/arati_planner/` (`arati_dsl.py` and its `dsl_*.py` mixins, `vision_dsl.py`, `go_to_thing.py`). This page
 names only what those files define. No command was added or renamed for this page. The generated list of board verbs is

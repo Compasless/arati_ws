@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 470" width="830" height="470" role="img" aria-label="The line check: a loop that must end where it began"><style>text{font-family:Zed Mono,ui-monospace,monospace}.l{font-size:9.5px;fill:#788294;letter-spacing:.14em}.v{font-size:11px;fill:#e4e8ef}.r{font-size:10px;fill:#ff2a14;letter-spacing:.06em}.b{font-size:10px;fill:#5a8dff;letter-spacing:.06em}.h{font-size:17px;fill:#fff;font-weight:700;letter-spacing:-.02em}.big{font-size:30px;fill:#fff;font-weight:700;letter-spacing:-.04em}</style>
+<rect width="830" height="470" fill="#000"/>
+<text x="24.0" y="36.0" class="h" text-anchor="start">The line check: a loop that must end where it began</text>
+<text x="24.0" y="58.0" class="l" text-anchor="start">The points are from missions/line_check.py. The curve is drawn by the same method the board uses.</text>
+<polyline points="300.0,330.0 299.9,326.1 299.7,321.9 299.4,317.5 299.0,313.0 298.6,308.3 298.1,303.4 297.6,298.5 297.1,293.5 296.7,288.5 296.3,283.4 296.0,278.4 295.7,273.4 295.6,268.5 295.6,263.6 295.8,258.9 296.2,254.3 296.8,249.9 297.6,245.7 298.7,241.7 300.0,238.0 301.4,234.9 302.9,231.8 304.6,228.7 306.5,225.5 308.5,222.3 310.7,219.2 313.0,216.1 315.4,213.1 317.8,210.2 320.4,207.5 323.0,204.8 325.6,202.4 328.2,200.2 330.9,198.1 333.5,196.4 336.1,194.9 338.7,193.6 341.2,192.7 343.7,192.2 346.0,192.0 348.3,192.2 350.8,192.7 353.3,193.6 355.9,194.9 358.5,196.4 361.1,198.1 363.8,200.2 366.4,202.4 369.0,204.8 371.6,207.5 374.2,210.2 376.6,213.1 379.0,216.1 381.3,219.2 383.5,222.3 385.5,225.5 387.4,228.7 389.1,231.8 390.6,234.9 392.0,238.0 393.4,241.7 394.7,245.7 395.8,250.0 396.8,254.5 397.6,259.1 398.2,263.9 398.8,268.8 399.1,273.8 399.4,278.9 399.4,284.0 399.4,289.1 399.1,294.2 398.8,299.2 398.2,304.1 397.6,308.9 396.8,313.5 395.8,318.0 394.7,322.3 393.4,326.3 392.0,330.0 390.6,333.1 389.1,336.2 387.4,339.3 385.5,342.5 383.5,345.7 381.3,348.8 379.0,351.9 376.6,354.9 374.2,357.8 371.6,360.5 369.0,363.2 366.4,365.6 363.8,367.8 361.1,369.9 358.5,371.6 355.9,373.1 353.3,374.4 350.8,375.3 348.3,375.8 346.0,376.0 343.6,375.8 341.2,375.2 338.6,374.2 336.0,372.8 333.3,371.2 330.6,369.3 327.9,367.1 325.2,364.7 322.5,362.1 319.9,359.3 317.3,356.5 314.8,353.5 312.4,350.5 310.1,347.4 308.0,344.3 306.0,341.3 304.2,338.3 302.6,335.4 301.2,332.6 300.0,330.0" fill="none" stroke="#5a8dff" stroke-width="2.4"/>
+<circle cx="300.0" cy="238.0" r="4.5" fill="#000" stroke="#ff2a14" stroke-width="1.6"/>
+<circle cx="346.0" cy="192.0" r="4.5" fill="#000" stroke="#ff2a14" stroke-width="1.6"/>
+<circle cx="392.0" cy="238.0" r="4.5" fill="#000" stroke="#ff2a14" stroke-width="1.6"/>
+<circle cx="392.0" cy="330.0" r="4.5" fill="#000" stroke="#ff2a14" stroke-width="1.6"/>
+<circle cx="346.0" cy="376.0" r="4.5" fill="#000" stroke="#ff2a14" stroke-width="1.6"/>
+<circle cx="300.0" cy="330.0" r="7" fill="none" stroke="#34c6b0" stroke-width="2"/>
+<text x="24.0" y="300.0" class="l" text-anchor="start">teal: the start and the end.</text>
+<text x="24.0" y="316.0" class="l" text-anchor="start">a tape on the edge and a weight</text>
+<text x="24.0" y="332.0" class="l" text-anchor="start">on the floor show how far off.</text>
+<text x="24.0" y="120.0" class="l" text-anchor="start">Ahead, metres</text>
+<text x="24.0" y="400.0" class="v" text-anchor="start">a loop of about 9.7 m</text>
+<text x="24.0" y="420.0" class="r" text-anchor="start">bar: 5 cm off for each 8 m</text>
+<text x="24.0" y="440.0" class="l" text-anchor="start">the camera's metre does not enter this check</text>
+<text x="24.0" y="458.0" class="l" text-anchor="start">Built, never flown in water.</text>
+</svg>

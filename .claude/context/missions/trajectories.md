@@ -1,5 +1,9 @@
 # Swimming a line: `arati.follow`
 
+![The line check: a loop that must end where it began](../../../docs/assets/diagrams/line-check.svg)
+
+The picture is the line check (`mission line_check`), the simplest line the mission swims. The rest of this page is what every line needs.
+
 A line is a list of points in the pool. The board draws one smooth curve through them and swims it. This page says what to
 write, what the board does with it, what a mission gets back, and what has only been simulated. It is written against
 `src/arati_planner/arati_planner/dsl_position.py` (`follow`), `src/arati_control/arati_control/line.py` (the points) and the
