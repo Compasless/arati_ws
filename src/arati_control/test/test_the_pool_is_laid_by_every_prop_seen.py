@@ -47,4 +47,4 @@ def test_two_props_side_by_side_do_not_turn_the_pool():
     for _ in range(200):
         pairs = [(14.0, y, 14.0 + random.gauss(0, .2), y + random.gauss(0, .2), 0.2) for y in (-1.0, 1.0)]
         got = fit(pairs, 0.0)
-        assert abs(math.degrees(math.atan2(got.b, got.a))) < 4.0 and abs(math.hypot(got.a, got.b) - 1) < 0.06
+        assert abs(math.degrees(math.atan2(got.sin_m, got.cos_m))) < 4.0 and abs(math.hypot(got.cos_m, got.sin_m) - 1) < 0.06

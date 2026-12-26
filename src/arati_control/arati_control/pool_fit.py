@@ -21,15 +21,15 @@ STRAY = 3.0                     # sigma: a prop further off than this from what 
 
 
 class Lies(NamedTuple):
-    """x' = a x - b y + dx,  y' = b x + a y + dy."""
-    a: float
-    b: float
+    """x' = cos_m x - sin_m y + dx,  y' = sin_m x + cos_m y + dy: the turn's cosine and sine, times the metre."""
+    cos_m: float
+    sin_m: float
     dx: float
     dy: float
     props: int                  # how many it stands on
 
     def __call__(self, x: float, y: float) -> tuple:
-        return self.a * x - self.b * y + self.dx, self.b * x + self.a * y + self.dy
+        return self.cos_m * x - self.sin_m * y + self.dx, self.sin_m * x + self.cos_m * y + self.dy
 
 
 def fit(pairs, north: float) -> Lies:
