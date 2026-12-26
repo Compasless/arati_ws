@@ -5,7 +5,7 @@ where: sim
 day: 2026-12-27
 says: "Finals with nothing given: from -27 to 116 points. Each low one was a mistake of ours, and most are mended"
 moved:
-- {title: 'Finals with nothing given, in the order they were flown', unit: points, better: higher, points: [['arena 101', 77.6], ['102', 98.5], ['103', 5], ['105', 0], ['105, repaired', 115.7], ['106, never flown before', 94.7], ['107, never flown before', -27]]}
+- {title: 'Finals with nothing given, in the order they were flown', unit: points, better: higher, points: [['arena 101', 77.6], ['102', 98.5], ['103', 5], ['105', 0], ['105, repaired', 115.7], ['106, never flown before', 94.7], ['107, never flown before', -27], ['107, repaired', 91.9]]}
 ---
 No radio, no dropper, the map as somebody sees it from the deck, the hull put down by hand. The most such a final can pay is about 118: the gate 15, three flares 60, up inside the square 25, and the time.
 
