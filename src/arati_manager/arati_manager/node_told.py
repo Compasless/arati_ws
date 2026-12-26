@@ -88,8 +88,9 @@ class ToldMixin:
     def _pool_lies(self, run, yaw, seen=()):
         """How the pool lies on the path's axes (`arati_control/pool_fit.py`), or None while the hull's start is not known.
 
-        `seen`: the map's things. Every MEASURED prop that was found within `DRIFT_M` of where it was told has its say, the one the hull swam least since
-        the loudest. Until 2026-12-26 the pool was only shifted onto the prop seen last, and a place 22 m further on was up to a metre out."""
+        `seen`: the map's things. Every prop that was found near where it was told has its say, as much as its tape or somebody's eye is worth, the one the
+        hull swam least since the loudest. Until 2026-12-27 only taped props had one: a hull put down 5.8 degrees crooked came up 2.8 m beside a square
+        28 m away, with a gate and three flares behind it that all said so (tools/studies/the_square_by_a_map_from_the_deck.py)."""
         begun = self.__dict__.get('_told_run')
         if begun is None or begun[0] != run:
             if yaw is None:
@@ -97,13 +98,13 @@ class ToldMixin:
             begun = self._told_run = (run, yaw)
         north = self._told_bearing if self._told_bearing is not None else begun[1]
         c, s = math.cos(north), math.sin(north)
-        named = [n for n, _, _, sd in self._course_props if sd <= MEASURED_SD_M]
-        taped = {n: (x, y, sd) for n, x, y, sd in self._course_props if named.count(n) == 1}      # of three red drums nobody knows which was seen
+        named = [n for n, _, _, _ in self._course_props]
+        told = {n: (x, y, sd) for n, x, y, sd in self._course_props if named.count(n) == 1}      # of three red drums nobody knows which was seen
         path, pairs = getattr(self, '_flow_path', None), []
         way, blind = getattr(path, 'length_m', 0.0), getattr(path, 'blind_s', 0.0)
         for k in seen:
-            if k.sure and k.name in taped:
-                x, y, sd = taped[k.name]
-                if math.hypot(k.x - (c * x - s * y), k.y - (s * x + c * y)) <= DRIFT_M:
+            if k.sure and k.name in told:
+                x, y, sd = told[k.name]
+                if math.hypot(k.x - (c * x - s * y), k.y - (s * x + c * y)) <= max(DRIFT_M, 2.0 * sd):
                     pairs.append((x, y, k.x, k.y, math.hypot(sd, k.sd_now(way, blind))))
         return pool_fit.fit(pairs, north)

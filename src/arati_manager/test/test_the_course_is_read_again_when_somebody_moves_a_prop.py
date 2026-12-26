@@ -84,3 +84,18 @@ def test_the_pool_is_laid_where_the_measured_props_were_found(deck):
     turned = [saw(name, c * x - s * y, s * x + c * y, 39.0) for name, x, y in (('final_gate', 10.0, 0.0), ('drum_blue', 20.0, -4.0))]
     assert math.dist(at(*turned), (c * 5 + s * 20, s * 5 - c * 20)) < 0.45
     assert at(saw('drum_blue', 20.0, 3.0, 39.0)) == (5.0, -20.0)          # seven metres off is another drum
+
+
+def test_a_map_made_by_eye_is_turned_by_what_was_seen_as_well(deck):
+    """Put down 5.8 degrees crooked, the hull came up 2.8 m beside a square 28 m away: the gate and three flares had all said so (simulated, 2026-12-27)."""
+    props = {'final_gate': (10.6, 7.8), 'flare_red': (13.8, -4.0), 'flare_yellow': (13.0, 14.0), 'flare_blue': (15.2, 4.6)}
+    for name, (x, y) in {**props, 'surfacing_square': (5.5, -20.6)}.items():
+        course_survey.survey('sauvc_olympic', name, {'x': x, 'y': y}, detect_class=name, measured=False)
+    n = _Node('sauvc_olympic')
+    n._flow_path = SimpleNamespace(run=1, length_m=40.0, blind_s=0.0)
+    c, s = math.cos(math.radians(5.8)), math.sin(math.radians(5.8))
+    on_path = lambda x, y: (c * x - s * y, s * x + c * y)  # noqa: E731
+    seen = [SimpleNamespace(name=k, x=on_path(*v)[0], y=on_path(*v)[1], sure=True, sd_now=lambda *_: 0.2) for k, v in props.items()]
+    at = lambda *seen: next(t[1:3] for t in n._told_things(1, 0.0, seen) if t[0] == 'surfacing_square')  # noqa: E731
+    before, now = (math.dist(p, on_path(5.5, -20.6)) for p in (at(), at(*seen)))
+    assert before > 2.0 and now < 0.85 * before          # an eye's 1.5 m turns the pool only part of the way: a tape, or a bearing, does the rest
