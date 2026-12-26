@@ -23,6 +23,15 @@
 > OPEN rows past that week, every BUGS entry whose GitHub issue disagrees with it, and every cited
 > upstream issue or pull request that has merged or closed, in the one `drift-report` issue.
 
+**Status on 2026-12-26, in the three states.** Nothing newer than 2026-12-18 has been in water. Everything below is
+simulated or on the bench until a pool day says otherwise.
+
+| state | what |
+|---|---|
+| **RUNS TODAY** (in water) | arm, dive, legs, turns and held depth from the missions of 2026-12-15, and the third water day of 2026-12-18 (`srot-integration.md`) |
+| **BUILT, NEVER FLOWN** | the drawn lines (`arati.follow`, firmware 32, [trajectories.md](missions/trajectories.md)); measured legs and curves; `go_to` by name and `go_to_seen` (firmware 27 to 30); the finals run `sauvc_full` (simulated, one run per arena, [finals.md](missions/finals.md)); the board's gap filter (firmware 33, merged 2026-12-26) |
+| **BLOCKED** | the drop (no payload channel assigned, `DROPPER_1_CHANNEL` is 0); the radio order of the flares (`flare_order`); the return through the gate; the bottom-tracking run (its distance is not yet measured in water) |
+
 ---
 
 ## 1. Where we are headed
@@ -186,7 +195,7 @@ re-ask.
 | # | Item | State | Note |
 |---|---|---|---|
 | M1 | Missions on the board's verbs | **DONE (host) 2026-11-06** | every mission sends only the 25 verbs (`test_every_mission_runs_against_the_real_dsl.py`); the capability queries were deleted with the backend selector. **Open for water, not host:** in STABILIZE nothing but the board holds depth during an align — measure first (armed, STABILIZE, zero heave, log depth ~20 s). Every board move (incl. the creep fallback and blind transit) enters AUTO and is refused without a healthy barometer (`test_sauvc_srot_port.py`). Missions NOT FLOWN |
-| M2 | SAUVC Task 4: listen station → `arati.flare_order(timeout=)` → bump in order, else bump all | **HOST DONE 2026-09-17** | `sauvc_full._flares` (colour->class map, ordered or bump-all, on by default, `SAUVC_FLARES_ENABLED`). Rehearsed whole on 2026-12-24, three of three bumped (measured-bars 159). In water needs H1, #24 and a real flare |
+| M2 | SAUVC Task 4: listen station → `arati.flare_order(timeout=)` → touch in order, else touch all | **HOST DONE 2026-09-17** | `sauvc_full.flares` (the order from the radio, else red, yellow, blue; `SAUVC_FLARE_ORDER`). The radio order is not yet heard on the water. Rehearsed whole on 2026-12-24, three of three bumped (measured-bars 159). In water needs H1, #24 and a real flare |
 | M3 | Use `run_budget` in a real mission | **DONE (host) 2026-09-17** | `sauvc_full` is the first caller of `use_budget`, `worth_attempting` and `task()`: each chunk has a deadline and is abandoned cleanly, Task 3 is skipped by name (no gripper), a blind gate transit is recorded `unconfirmed` via new `arati.note()`, chunks are called via `navigate()`/`acquire()` (their `run()` re-zeroes the baro). Task 4 (listen for the LoRa order, else bump all) is behind `SAUVC_FLARES_ENABLED=False` until P6 measures flare detection range. `test_sauvc_full.py` (3 injections bite); the pinger sweep now over-approximates variable class arguments |
 | M4 | SAUVC qualification run + the rulebook re-read | **HOST DONE 2026-11-05** | `sauvc_qualification`: dive to the 0.95 m hanging opening, pass `qual_gate` with `fwd=None`, swim a standoff so the 1.5 m gate fits the frame again, `yaw_right(180)` (clockwise -- the same turn the pre-competition video must show), pass back, and only then surface. Each pass has a blind leg that is flown but never counted. Venue constants re-derived from the current figure: `SAUVC_MAX_DEPTH_M` -1.0 -> -1.35 (main-arena shallow edge 1.66 m less 5 %), `SAUVC_GATE_PASS_DEPTH_M` -0.85 -> -1.0 (gate now 1.5 m tall on a 2 m floor), blind transit 45 -> 40 s (gate ~12 m, not 16), `target_mat` width 2.20 (sim) -> 2.00 (now quoted). `test_sauvc_qualification.py` (4 injections bite), `test_course_sauvc_olympic.py`. NOT FLOWN: on srot every non-vision step, the U-turn included, waits on G1. Open: the Surfacing Square (+20) has no class in any model -- reachable only from a surveyed position |
 | M4 | Score-aware abandonment mid-task | **DONE 2026-09-17 (opt-in)** | `with arati.task(name, deadline_s=)` cancels the goal in flight at the deadline and raises `TaskAbandoned` for the fallback; defaults to what the budget has left; safety verbs never blocked |
