@@ -13,6 +13,7 @@ from arati_planner.missions.competition_config import (
     SAUVC_FLARE_ORDER,
     SAUVC_FLARES_S,
     SAUVC_GATE_PASS_DEPTH_M,
+    SAUVC_KEEP_CLEAR,
     SAUVC_MAX_DEPTH_M,
     SAUVC_RESERVE_S,
     SAUVC_RUN_BUDGET_S,
@@ -48,18 +49,22 @@ def run(arati, log=None):
 
 
 def to_the_square(arati) -> None:
-    """20 more for coming up inside the floating frame. No model knows it, so it is gone to by the pool's map, taped or only seen from
-    the deck: the way costs about two points of time, and coming up beside it no more."""
+    """20 more for coming up inside the floating frame. It is gone to by the pool's map, taped or only seen from the deck, and put right on the
+    way once the forward camera sees it, from 8 to 4 m: the way costs about two points of time, and coming up beside it no more."""
     at = arati.where(SQUARE)
-    if at.told:
-        res = arati.vision.over(SQUARE, duration=120)
-        if not res:
-            # The board gives a place up when its doubt has grown, for a camera ought to see it by then. None knows the square: it was
-            # given up 3.8 m short of it after 20 (simulated, 2026-12-26), where coming up is worth nothing.
-            at = arati.where(SQUARE)
-            turn_by(arati, at.bearing_deg)
-            go_on(arati, at.range_m)
-        arati.note(SQUARE, 'under it, by the map' if res else f'{res.reason}: the rest of the way measured, by the map')
+    if not (at.told or at.known):
+        return
+    arati.set_classes([SQUARE, *SAUVC_KEEP_CLEAR])
+    res = arati.vision.over(SQUARE, duration=120)
+    if not res and not arati.where(SQUARE).known and arati.search(SQUARE, how='look', seconds=20):
+        res = arati.vision.over(SQUARE, duration=60)
+    at = arati.where(SQUARE)
+    if not res:
+        # The board gives a place up when its doubt has grown, for a camera ought to see it by then: 3.8 m short of it after 20
+        # (simulated, 2026-12-26), where coming up is worth nothing.
+        turn_by(arati, at.bearing_deg)
+        go_on(arati, at.range_m)
+    arati.note(SQUARE, ('under it' if res else f'{res.reason}: the rest of the way measured') + (', as it was seen' if at.known else ', by the map'))
 
 
 def flares(arati, course) -> int:
