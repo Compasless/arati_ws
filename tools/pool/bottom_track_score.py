@@ -11,7 +11,7 @@ JSON truth file, in the body frame at each leg's start, signed:
 A leg is one Move goal (/arati/move/_action/status, recorded with the hidden
 topics): it begins one report period before the first translational phase the
 board reports for it on /arati/move_report (forward, back, strafe_left,
-strafe_right, arc, distance), never before the goal was accepted, and ends when the
+strafe_right, arc, distance, line), never before the goal was accepted, and ends when the
 action result comes back. Only a SUCCEEDED result ends a leg; a timer, the last phase
 seen or an aborted goal does not, and that leg fails as incomplete. A cancelled goal is
 not a leg: leave a search that a sighting cut short out of the truth file. Every series is read at an instant only from samples on both sides of
@@ -73,7 +73,7 @@ from pathlib import Path
 
 # The board's MV_TYPE names (srot_protocol.MV_TYPE_NAMES) for a move that
 # translates. 'distance' is move_distance, every leg of bottom_track.
-TRANSLATIONS = ('forward', 'back', 'strafe_left', 'strafe_right', 'arc', 'distance')
+TRANSLATIONS = ('forward', 'back', 'strafe_left', 'strafe_right', 'arc', 'distance', 'line')
 # The verbs that fly them, as /arati/doing names each goal.
 LEG_VERBS = ('move_forward', 'move_back', 'move_left', 'move_right', 'move_arc', 'move_distance')
 LEG_FRACTION = 0.05
