@@ -966,29 +966,20 @@ An unwired PM1 pin **floats**: the change log caught it oscillating **1.20 ↔ 5
 bare-board bench. That is a floating ADC, not a pack, and it is exactly the kind of thing a
 periodic snapshot shows as a plausible-looking single number.
 
-### PlatformIO — we build the firmware now
+### PlatformIO: the builds the vehicle flies
 
-`pio` 6.1.19 is installed in an isolated venv (`~/.platformio-venv`) so it cannot disturb the
-ROS/`pymavlink` site-packages this workspace depends on:
+The vehicle runs two images from the `srot-control-board` main branch, both built with PlatformIO (`pio`), from a checkout of that repository:
 
 ```bash
-~/.platformio-venv/bin/pio run -e esp32doit-devkit-v1   # the flight controller
-~/.platformio-venv/bin/pio run -e pico                  # RP2350 thruster co-processor
-~/.platformio-venv/bin/pio run -e second-board          # thruster-pack voltage TX
+pio run -e esp32-icm-arati              # the ESP32, the flight controller of the vehicle
+pio run -e pico                         # the Pico 2, the thruster co-processor
+pio run -e esp32-icm-arati -t upload    # flash it (export the parameters first: see the README, step 0)
+pio run -e pico -t upload
 ```
 
-| env | built 2026-08-03 |
-|---|---|
-| `esp32doit-devkit-v1` | RAM 24.3%, Flash 29.6% |
-| `pico` | (14m42s — RP2350 toolchain fetch) |
-| `second-board` | (12s) |
-| `groundstation-esp32`, `esp32_4way`, `esp32_4way_diag` | *"Nothing to build"* — **stale env definitions**, their `build_src_filter` points at `src/groundstation/` and `src/esp32_4way/`, which have never existed in that repo. Those sources live in `srot-ground-station/` and `srot-esc-flasher/src/esp32_4way/` |
+The envs `esp32doit-devkit-v1` (the default: a bare board without the ICM) and `second-board` (an older power board) are the other builds the firmware keeps. Flash the ESP32 and the Pico from the same checkout. The older lines of this page, from August 2026, named envs that have since changed, and are no longer true.
 
-**Warning: Build only. Do not flash without an explicit decision.** `app0` must stay at `0x10000`
-(PlatformIO hardcodes the app offset and does *not* read it from the CSV — moving it makes
-every upload land where the bootloader will not look), and the 20 KB → 128 KB NVS change means
-`pio run -t erase` first, which **wipes the `CAL_*` block** — accel, mag and level calibration
-plus detected motor directions, recoverable only from a Bondor parameter export.
+**Warning:** the partition table keeps `app0` at `0x10000`; PlatformIO hardcodes the app offset and does not read it from the CSV, so moving it makes every upload land where the bootloader will not look. A `pio run -t erase` wipes the `CAL_*` block (accel, mag and level calibration and the detected motor directions). Export the parameters before an erase, and import them after it.
 
 ### Host-side workarounds for firmware defects (see `srot-control-board/JETSON_FEEDBACK.md`)
 
