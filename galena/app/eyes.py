@@ -197,7 +197,8 @@ def harvest(job) -> None:
         with open(out / 'proposed.txt', 'a') as f:
             f.write(f'{name}.jpg\n')
         taken += 1
-    (out / 'data.yaml').write_text(yaml.safe_dump(dict(path=str(out), train='images', val='images', names=dict(enumerate(names)), film=ask['at'], by=ask['model']), sort_keys=False))
+    # No validation here: it would be these very pictures. galena/prepare.py makes the training folder, holds validation out by time and leaves out the proposals.
+    (out / 'data.yaml').write_text(yaml.safe_dump(dict(path=str(out), train='images', names=dict(enumerate(names)), film=ask['at'], by=ask['model']), sort_keys=False))
     (job / 'harvested.json').write_text(json.dumps(dict(pictures=taken, out=str(out))))
 
 
