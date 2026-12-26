@@ -3,10 +3,17 @@ import { label } from "./label.js";
 import { films } from "./films.js";
 import { chain, memory } from "./chain.js";
 import { shelf } from "./shelf.js";
+import { record, guide } from "./record.js";
+import { glyph } from "./glyph.js";
+import { sight, verdict, madeUp, sureness } from "./sight.js";
+import { still } from "./films.js";
 
 const PAGES = [
-  ["", "Now", now], ["training", "Training", training], ["models", "Models", shelf], ["scores", "Scores", models], ["exam", "The exam", exam], ["pictures", "Pictures, labels", label],
-  ["films", "Any film", films], ["chain", "Chip, live chain", chain], ["memory", "XFeat, flow, lock", memory],
+  ["", "Now", now, "eye", "See"], ["films", "Any film", films, "film", "See"],
+  ["pictures", "Pictures", label, "frame", "Make"], ["training", "Training", training, "learn", "Make"],
+  ["models", "Models", shelf, "stack", "Judge"], ["exam", "The exam", exam, "target", "Judge"],
+  ["chain", "The chip", chain, "chip", "Run"], ["memory", "Holding on", memory, "lock", "Run"],
+  ["guide", "YOLO to Hailo", guide, "route", "Know"], ["record", "The record", record, "book", "Know"],
 ];
 const page = document.getElementById("page"), rail = document.getElementById("rail");
 let turn = 0, live = false;
@@ -20,8 +27,8 @@ function drawRail(at) {
   rail.replaceChildren(
     $("a", { class: "mark", href: "/", onclick: link("") }, S("svg", { viewBox: "0 0 32 32", "aria-hidden": "true" }, S("path", { d: "M16 5 27 11v10l-11 6-11-6V11zM5 11l11 6 11-6M16 17v10", fill: "none", stroke: "var(--ink2)", "stroke-width": 1.5 }), S("circle", { cx: 16, cy: 17, r: 2.6, fill: "var(--red)" })),
       $("span", {}, "Galena", $("small", {}, "\u0997\u09cd\u09af\u09be\u09b2\u09c7\u09a8\u09be"))),
-    ...PAGES.map(([path, name], i) => $("a", { class: `go${path === at ? " on" : ""}`, href: `/${path}`, onclick: link(path), "aria-current": path === at ? "page" : null }, $("b", {}, String(i).padStart(2, "0")), name,
-      path === "training" && live ? $("i", { class: "live", title: "a training is running" }) : "")),
+    ...PAGES.flatMap(([path, name, , g, group], i) => [i && PAGES[i - 1][4] === group ? "" : $("div", { class: "group" }, group), $("a", { class: `go${path === at ? " on" : ""}`, href: `/${path}`, onclick: link(path), "aria-current": path === at ? "page" : null }, glyph(g, { size: 20 }), name,
+      path === "training" && live ? $("i", { class: "live", title: "a training is running" }) : "")]),
     $("div", { class: "foot" }, "Bose's galena crystal, patented 1901 as an artificial retina, was the first semiconductor to see. This is where Arati's eyes are made."));
 }
 const link = (path) => (ev) => { if (ev.metaKey || ev.ctrlKey) return; ev.preventDefault(); go(path); };
@@ -42,18 +49,17 @@ addEventListener("popstate", open);
 
 // ---------------------------------------------------------------------------------------------------------------- now
 async function now(box, { alive }) {
-  const [t, m, c] = await Promise.all([ask("training"), ask("models"), ask("chip")]);
-  if (!alive()) return;
+  const [t, d, c] = await Promise.all([ask("training"), ask("cards"), ask("chip")]); if (!alive()) return;
   live = t.runs.some((r) => r.state === "training"); drawRail("");
-  const best = m.models.filter((x) => x.now)[0], ship = c.vehicle.find((v) => /exam/i.test(v.says || "") ) || c.vehicle[0], run = t.runs.find((r) => r.state === "training");
-  const card = t.machines.find((x) => x.card);
-  box.append(...head("What Arati sees with", "From a film of the pool to boxes on the chip: what is learning now, which model is best and by how much, and what the vehicle carries."),
-    tiles(["best on the exam", num(best && best.ap, 3), "AP"], ["its range", best && best.range ? `${num(best.range[0], 2)} to ${num(best.range[1], 2)}` : "--"], ["photon to detection", num(c.photon_to_detection_ms.value, 0), "ms"],
-      ["pictures learnt from", count(Math.max(...t.packs.map((p) => p.pictures)))], card ? ["this card", num(card.busy, 0), `% busy, ${num(card.hot, 0)} \u00b0C`] : null),
-    run ? $("div", { class: "card hot", style: "margin-bottom:14px" }, runLine(run)) : $("p", { class: "note" }, "Nothing is training now."),
-    $("h2", {}, "The way of a picture"), $("p", { class: "sub" }, "Press a stage. Times are from the vehicle's own computer. Two stages have none in the record, and say so."), theChain(c),
-    $("h2", {}, "The five best models"), $("p", { class: "sub" }, `On exam ${m.exam}: real pools no model has learnt from. The thin line is the range of a score when the scenes are drawn again; two that overlap much are not told apart.`),
-    $("div", { class: "card" }, bars(m.models.filter((x) => x.now).slice(0, 5).map((x) => ({ name: `${x.name}, ${x.size}`, v: x.ap, range: x.range })), { fmt: (v) => num(v, 3), max: 1, more: (r) => go("scores") })));
+  const me = d.cards.find((x) => x.asked) || d.cards[0], run = t.runs.find((r) => r.state === "training"), s = me && me.score && me.score.answers ? await ask("sight", { answers: me.score.answers }) : null; if (!alive()) return;
+  let bar = me && me.score ? me.score.bar : .4; const view = $("div"), said = $("div"), film = $("div", { class: "film" });
+  const fact = (g, v, unit, words) => $("div", { class: "fact" }, glyph(g, { size: 30, ink: "var(--ink3)" }), $("div", {}, $("b", { class: "num" }, v, $("small", {}, unit)), $("span", {}, words)));
+  const draw = () => { said.replaceChildren(...verdict(s, bar).map((l) => $("p", { class: "verdict" }, l)), sureness(bar, (v) => { bar = v; draw(); })); view.replaceChildren($("div", { class: "scroll" }, sight(s, bar))); };
+  box.append($("h1", {}, "What Arati sees"), $("div", { class: "hero" }, s ? said : $("p", { class: "note" }, "The model the missions ask for has not sat the exam."), film), view,
+    $("div", { class: "facts" }, fact("camera", num(c.photon_to_detection_ms.value, 0), " ms", "from light to box"), fact("chip", num(c.models[1].fps, 0), " a second", "on the chip, YOLOv8 nano"), s ? fact("ghost", num(100 * madeUp(s, bar), 0), "", "false boxes in 100 pictures") : "", fact("frame", me ? count(me.pictures) : "--", "", "pictures it learnt from"), run ? fact("learn", `${Math.round(100 * run.done)}`, " %", `${run.name} is learning, ${took(run.left_s)} left`) : fact("learn", "idle", "", "no training runs")),
+    $("h2", {}, glyph("route", { size: 24, ink: "var(--ink3)" }), "From light to thrust"), theChain(c));
+  if (s) draw();
+  const clip = (await ask("seen")).find((x) => x.state === "done" && x.pictures > 100); if (clip && alive()) still(film, await ask("film", { id: clip.id }), alive); else film.remove();
 }
 const runLine = (r) => $("div", {}, $("div", { class: "row" }, $("span", { class: "state live" }, r.state), $("b", {}, r.name), $("span", { class: "soft" }, r.why), $("span", { class: "num", style: "margin-left:auto" }, `pass ${r.epoch ?? "--"} of ${r.epochs ?? "--"}, ${took(r.left_s)} left`)), $("progress", { max: 1, value: r.done, style: "margin-top:12px" }));
 
@@ -76,9 +82,9 @@ async function training(box, { alive, query, keep }) {
   let d = await ask("training"); if (!alive()) return;
   const picked = new Set((query().runs || "").split(",").filter(Boolean)), side = $("div"), list = $("div"), form = $("div", { class: "card", hidden: true }), mach = $("div");
   const what = { v: query().what || "mAP50" };
-  box.append(...head("Training", "Every run on this machine and on Homie. Pick runs to lay their curves over each other. A curve is measured on pictures like the ones a run learnt from and flatters it: only the exam compares."),
-    $("div", { class: "row bar" }, $("button", { class: "main", onclick: () => { form.hidden = !form.hidden; } }, "Train a model"), mach), form, side, $("h2", {}, "Runs"), list);
-  drawForm(form, d, refresh);
+  box.append(...head("Training", "Pick up to four runs to lay their curves over each other. A curve flatters its run; the exam decides."),
+    $("div", { class: "row bar" }, $("button", { class: "main", onclick: () => { form.hidden = !form.hidden; } }, "Train a model"), mach), form, side, $("h2", {}, glyph("stack", { size: 24, ink: "var(--ink3)" }), "Every run"), list, $("h2", {}, glyph("target", { size: 24, ink: "var(--ink3)" }), "Questions we asked"), $("div", { class: "grid" }, d.trials.map((t) => $("div", { class: "card" }, $("b", {}, t.question || t.name), $("p", { class: "soft", style: "margin:8px 0 0" }, t.answer || "no answer yet"), $("div", { class: "note", style: "margin-top:8px" }, t.arms.join(" against "))))));
+  drawForm(form, d, refresh, query().pack);
   async function refresh() { d = await ask("training"); if (alive()) draw(); }
   const all = {};
   async function draw() {
@@ -115,53 +121,16 @@ function oneRun(r, refresh) {
     (r.sheets || []).length ? $("div", { class: "card", style: "grid-column:1/-1" }, $("div", { class: "lab", style: "margin-bottom:10px" }, "what it was shown, and what it said"), $("div", { class: "pics", style: "--w:200px;--ar:1" }, r.sheets.map((s) => $("a", { class: "pic", href: pic(s), target: "_blank", rel: "noopener" }, $("img", { loading: "lazy", alt: "", src: pic(s, 420) }), $("div", { class: "cap" }, s.split("/").pop().replace(/\.\w+$/, "").replace(/_/g, " ")))))) : "");
 }
 
-function drawForm(form, d, refresh) {
+function drawForm(form, d, refresh, want) {
+  if (want) form.hidden = false;
   const names = Object.keys(d.recipes), set = {}, say = $("p", { class: "note" }), changed = $("div", { class: "row" });
   const recipe = $("select", { onchange: () => { why.textContent = d.recipes[recipe.value].why || ""; fields(); } }, names.map((n) => $("option", {}, n))), why = $("span", { class: "soft" }, d.recipes[names[0]].why || "");
-  const pack = $("select", {}, d.packs.filter((p) => p.pictures).reverse().map((p) => $("option", { value: p.name }, `${p.name}, ${count(p.pictures)} pictures`))), name = $("input", { placeholder: "a name of its own", spellcheck: false }), grid = $("div", { class: "grid", style: "--min:150px;margin:14px 0" });
+  const pack = $("select", {}, d.packs.filter((p) => p.pictures).reverse().map((p) => $("option", { value: p.name, selected: p.name === want }, `${p.name}, ${count(p.pictures)} pictures${p.kind === "pack" ? "" : ", labelled here"}`))), name = $("input", { placeholder: "a name of its own", spellcheck: false }), grid = $("div", { class: "grid", style: "--min:150px;margin:14px 0" });
   const fields = () => { for (const k in set) delete set[k]; const now = { ...d.base, ...d.recipes[recipe.value] }; delete now.why;
     grid.replaceChildren(...Object.entries(now).map(([k, v]) => $("label", { class: "f" }, k, (k === "weights" ? (attrs) => $("select", attrs, [...new Set([String(v), ...d.beginnings])].map((w) => $("option", { value: w, selected: w === String(v) }, w))) : (attrs) => $("input", attrs))({ value: String(v), style: "width:100%", onchange: (e) => { if (e.target.value === String(v)) delete set[k]; else set[k] = e.target.value; const n = Object.keys(set); changed.replaceChildren(n.length ? $("span", { class: n.length > 1 ? "err" : "soft" }, `changed: ${n.map((x) => `${x} = ${set[x]}`).join(", ")}${n.length > 1 ? ". Two changes at once answer no question" : ""}`) : ""); } })))); };
   fields();
   form.append($("div", { class: "row" }, $("label", { class: "f" }, "recipe", recipe), $("label", { class: "f" }, "pictures", pack), $("label", { class: "f" }, "name", name), why), grid, changed, $("div", { class: "row", style: "margin-top:12px" },
     $("button", { class: "main", onclick: async () => { say.className = "note"; say.textContent = "starting"; try { const s = await tell("train", { recipe: recipe.value, pack: pack.value, name: name.value.trim(), set }); say.textContent = `started: ${s.command}`; setTimeout(refresh, 1500); } catch (e) { say.className = "err"; say.textContent = e.message; } } }, "Start on this machine"), say));
-}
-
-// ------------------------------------------------------------------------------------------------------------- models
-async function models(box, { alive, query, keep }) {
-  const d = await ask("models"); if (!alive()) return;
-  let exam_ = query().exam || d.exam, a = query().a, b = query().b; const out = $("div"), pickers = $("div", { class: "row bar" });
-  box.append(...head("Scores", "Every model that sat the exam: five sets of real pools, none of which any of them learnt from. Pick two to see where one is better."), pickers, out);
-  const draw = () => {
-    const rows = d.models.filter((m) => m.exam === exam_), id = (m) => `${m.name}@${m.size}`;
-    const A = rows.find((m) => id(m) === a) || rows[0], B = rows.find((m) => id(m) === b);
-    pickers.replaceChildren($("label", { class: "f" }, "exam", $("select", { onchange: (e) => { exam_ = e.target.value; a = b = ""; keep({ exam: exam_, a, b }); draw(); } }, d.exams.map((e) => $("option", { value: e.id, selected: e.id === exam_ }, `${e.id}${e.id === d.exam ? ", the one that counts" : ""}, ${e.pictures} pictures`)))),
-      $("span", { class: "note" }, "Scores of different exams are never set side by side."));
-    if (!A) { out.replaceChildren($("p", { class: "note" }, "No model has sat this one.")); return; }
-    const two = [A, B].filter(Boolean), kinds = d.kinds, sizes = ["far", "middle", "near"];
-    const groups = (title, sub, keys, value, names = {}) => $("div", { class: "card" }, $("div", { class: "lab" }, title), $("p", { class: "note", style: "margin:4px 0 8px" }, sub), keys.map((k) => bars(two.map((m, i) => ({ name: two.length > 1 ? `${names[k] || k}, ${i ? "B" : "A"}` : names[k] || k, v: value(m, k), ink: INK[i], more: m.name })), { max: 1, w: 460, left: 150 })));
-    out.replaceChildren(
-      $("div", { class: "card scroll" }, $("table", {}, $("thead", {}, $("tr", {}, ["", "model", "size", "AP", "range", "far", "gate", "flare", "drum", "false boxes", "colour right", "judged"].map((h, i) => $("th", { class: i > 1 && i < 11 ? "num" : "" }, h)))), $("tbody", {}, rows.map((m) => $("tr", { class: `pick${m === A || m === B ? " on" : ""}`, onclick: () => { if (m === A && B) { a = id(B); b = ""; } else if (m === B) b = ""; else if (m !== A) b = id(m); keep({ a, b }); draw(); } },
-        $("td", { class: "num" }, m === A ? "A" : m === B ? "B" : ""), $("td", {}, $("b", {}, m.name)), $("td", { class: "num" }, m.size), $("td", { class: "num" }, num(m.ap, 3)), $("td", { class: "num dim" }, m.range ? `${num(m.range[0], 2)}\u2013${num(m.range[1], 2)}` : "--"), $("td", { class: "num" }, pct((m.by_size.far || {}).found)), kinds.map((k) => $("td", { class: "num" }, pct(m.found[k]))), $("td", { class: "num" }, num(m.quiet, 2)), $("td", { class: "num" }, pct(m.colour)), $("td", { class: "dim" }, m.at ? ago(m.at) : "--")))))),
-      two.length > 1 ? verdict(A, B) : $("p", { class: "note", style: "margin-top:10px" }, "Press a second row to lay it beside this one."),
-      two.length > 1 ? $("div", { style: "margin:14px 0 0" }, legend([[`A  ${A.name}`, INK[0]], [`B  ${B.name}`, INK[1]]], true)) : "",
-      $("div", { class: "grid", style: "margin-top:12px;--min:400px" }, groups("found, by how large the prop is", "Of all props in the pictures, at the bar where a model gives one false box in ten pictures. Far: under 15 % of the picture's height.", sizes, (m, k) => (m.by_size[k] || {}).found), groups("found, by kind", "The drum is flat and red under water: it is lost first.", kinds, (m, k) => m.found[k]),
-        groups("by pool", "AP over the props of each set.", Object.keys(A.sets).filter((s) => s !== "empty_water"), (m, s) => { const v = Object.values((m.sets[s] || {}).kinds || {}).filter((x) => x.truths); return v.length ? v.reduce((q, x) => q + x.ap, 0) / v.length : null; }, { nhq_gate_flare: "our pool, 2025", practice_2026: "practice 2026", arena: "SAUVC's own pool", another_team: "another team's pool", mirpur_gate: "Mirpur, murky" }),
-        $("div", { class: "card" }, $("div", { class: "lab" }, "how far its word can be taken"), $("p", { class: "note", style: "margin:4px 0 8px" }, "Of the boxes it gives so much, how many are right. On the dashed line it says what it knows; under it it boasts."), trust(two))),
-      $("div", { class: "row bar" }, A.answers ? $("button", { onclick: () => go("exam", { exam: exam_, answers: A.answers, bar: A.bar, name: A.name }) }, `See the pictures ${A.name} got wrong`) : ""),
-      $("h2", {}, "Questions that were tried"), $("p", { class: "sub" }, "One difference an arm, the same start, two seeds, the arms taking turns. A better answer is a new trial, not a feeling."),
-      $("div", { class: "grid" }, d.trials.map((t) => $("div", { class: "card" }, $("b", {}, t.question || t.name), $("p", { class: "note" }, `${t.name}: ${t.arms.join(" against ")}`), $("p", { class: "soft", style: "margin:0" }, t.answer || "")))));
-  };
-  draw();
-}
-function verdict(A, B) {
-  const [hi, lo] = A.ap >= B.ap ? [A, B] : [B, A], apart = hi.range && lo.range && hi.range[0] > lo.range[1];
-  return $("p", { class: "card", style: "margin:12px 0 0" }, apart ? $("span", {}, $("b", {}, hi.name), ` is better by ${num(hi.ap - lo.ap, 3)} AP, and their ranges do not meet.`) : $("span", {}, `${hi.name} scored ${num(hi.ap - lo.ap, 3)} more, and the ranges overlap: this does not tell them apart. A trial on the same scenes can.`));
-}
-function trust(two) {
-  const w = 460, h = 250, L = 44, B = 30, X = (v) => L + v * (w - L - 12), Y = (v) => 8 + (1 - v) * (h - 8 - B);
-  return S("svg", { class: "ch", viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": "how often a box of each score is right" }, [0, .25, .5, .75, 1].map((v) => [S("line", { class: "g", x1: L, x2: w - 12, y1: Y(v), y2: Y(v) }), S("text", { x: L - 6, y: Y(v) + 3.5, "text-anchor": "end" }, pct(v)), S("text", { x: X(v), y: h - 12, "text-anchor": "middle" }, v)]),
-    S("line", { x1: X(0), y1: Y(0), x2: X(1), y2: Y(1), stroke: "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }),
-    two.map((m, i) => [S("path", { d: m.sure.map(([s, , r], k) => `${k ? "L" : "M"}${X(s)},${Y(r)}`).join(""), fill: "none", stroke: INK[i], "stroke-width": 2 }), m.sure.map(([s, n, r]) => S("circle", { cx: X(s), cy: Y(r), r: 4.5, fill: INK[i], stroke: "var(--d1)", "stroke-width": 2, ...hinted(() => [$("b", {}, m.name), $("div", {}, `of ${n} boxes about ${num(s, 2)} sure, ${pct(r)} are right`)]) }))]));
 }
 
 // --------------------------------------------------------------------------------------------------------------- exam
@@ -170,7 +139,7 @@ async function exam(box, { alive, query, keep }) {
   const can = m.models.filter((x) => x.answers).sort((a, b) => b.now - a.now), q = { what: "missed", kind: "", far: "", set: "", offset: 0, ...query() };
   if (!q.answers) Object.assign(q, { exam: can[0].exam, answers: can[0].answers, bar: can[0].bar, name: can[0].name });
   const top = $("div"), grid = $("div", { class: "pics", style: "--w:290px" }), more = $("div", { class: "row bar" }); let n = 0;
-  box.append(...head("The exam, picture by picture", "Every prop a model missed, in red, and every box it made up. Press a picture to see what any model says of it now."), top, grid, more);
+  box.append(...head("The exam", "Real pools no model has learnt from. Red: a prop it missed. Press a picture to ask any model."), top, grid, more);
   const sel = (name, k, opts) => $("label", { class: "f" }, name, $("select", { onchange: (e) => { q[k] = e.target.value; start(); } }, opts.map(([v, w]) => $("option", { value: v, selected: String(q[k]) === String(v) }, w))));
   async function start() { q.offset = 0; grid.replaceChildren(); keep({ exam: q.exam, answers: q.answers, bar: q.bar, name: q.name, what: q.what, kind: q.kind, far: q.far, set: q.set }); await load(); }
   async function load() {
@@ -181,7 +150,7 @@ async function exam(box, { alive, query, keep }) {
       seg([["missed", "Missed"], ["false", "Made up"], ["found", "Found"], ["all", "All"]], q.what, (v) => { q.what = v; start(); }), sel("prop", "kind", [["", "all"], ["gate", "gate"], ["flare", "flare"], ["drum", "drum"]]), sel("size", "far", [["", "any"], ["far", "far"], ["middle", "middle"], ["near", "near"]]), sel("pool", "set", [["", "all"], ...sets.map((s) => [s, s.replace(/_/g, " ")])]),
       $("label", { class: "f" }, `kept above ${num(+q.bar, 2)}`, $("input", { type: "range", min: .05, max: .9, step: .01, value: q.bar, onchange: (e) => { q.bar = e.target.value; start(); } }))),
       tiles(["props found", pct(props ? d.counts.found / props : NaN)], ["missed", count(d.counts.missed)], ["made up", count(d.counts.false)], ["pictures that show it", count(d.total), `of ${count(d.counts.pictures)}`]));
-    grid.append(...d.pictures.map((p) => picture(p.at, p.truth.map(([name, x0, y0, x1, y1, lost]) => ({ x0, y0, x1, y1, ink: lost ? "#ff2a14" : "#e4e8ef88", bold: lost })), { cap: [p.missed.length ? `missed ${p.missed.map(([k, t]) => `${k} ${Math.round(100 * t)} %`).join(", ")}` : "", p.false.length ? `made up ${p.false.map(([k, , s]) => `${k} ${num(s, 2)}`).join(", ")}` : ""].filter(Boolean).join("; ") || p.set, onclick: () => lookAt(p, (can.find((x) => x.answers === q.answers && x.exam === q.exam) || {}).path) })));
+    grid.append(...d.pictures.map((p) => picture(p.at, p.truth.map(([name, x0, y0, x1, y1, lost]) => ({ x0, y0, x1, y1, ink: lost ? "#ff2a14" : propInk(name), bold: lost, dash: lost })), { cap: [p.missed.length ? `missed ${p.missed.map(([k, t]) => `${k} ${Math.round(100 * t)} %`).join(", ")}` : "", p.false.length ? `made up ${p.false.map(([k, , s]) => `${k} ${num(s, 2)}`).join(", ")}` : ""].filter(Boolean).join("; ") || p.set, onclick: () => lookAt(p, (can.find((x) => x.answers === q.answers && x.exam === q.exam) || {}).path) })));
     more.replaceChildren(d.total > q.offset + 48 ? $("button", { onclick: () => { q.offset += 48; load(); } }, `${count(d.total - q.offset - 48)} more`) : d.total ? "" : $("p", { class: "note" }, "None. Lower the bar, or look at another prop."));
   }
   await load();

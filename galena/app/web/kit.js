@@ -50,7 +50,8 @@ export function hint(ev, ...what) {
 }
 export const unhint = () => tip.classList.remove("on");
 export const hinted = (what) => ({ onpointermove: (ev) => hint(ev, ...[what()].flat()), onpointerleave: unhint });
-export const src = (n) => $("span", { class: "src", title: typeof n === "number" ? `measured-bars.md, section ${n}` : n }, typeof n === "number" ? `bars ${n}` : n);
+// Where a number comes from: press it to read the method.
+export const src = (n) => { const page = String(n).replace(/, \d+$/, ""); return $("a", { class: "src", href: typeof n === "number" ? `/record?n=${n}` : `/record?doc=${encodeURIComponent(page)}`, title: "read how it was measured" }, typeof n === "number" ? `bars ${n}` : page.split("/").pop()); };
 export const seg = (options, on, pick) => $("span", { class: "seg", role: "group" }, options.map(([v, words]) =>
   $("button", { class: v === on ? "on" : "", "aria-pressed": String(v === on), onclick: () => pick(v) }, words)));
 export const tiles = (...t) => $("div", { class: "tiles" }, t.filter(Boolean).map(([name, value, unit]) => $("div", { class: "tile" }, $("span", { class: "lab" }, name), $("span", { class: "v" }, value, unit ? $("small", {}, " " + unit) : ""))));
@@ -116,7 +117,8 @@ export const spark = (y, w = 120, h = 30) => {
 
 // Boxes over a picture that is shown whole: [{x0,y0,x1,y1,name,ink,dash}] in shares of it.
 export const boxes = (list, aspect) => S("svg", { viewBox: `0 0 ${1000 * aspect} 1000`, preserveAspectRatio: "xMidYMid meet" }, list.map((b) => [
-  S("rect", { x: 1000 * aspect * b.x0, y: 1000 * b.y0, width: 1000 * aspect * (b.x1 - b.x0), height: 1000 * (b.y1 - b.y0), fill: "none", stroke: b.ink, "stroke-width": b.bold ? 11 : 6, "stroke-dasharray": b.dash ? "22 14" : null })]));
+  S("rect", { x: 1000 * aspect * b.x0, y: 1000 * b.y0, width: 1000 * aspect * (b.x1 - b.x0), height: 1000 * (b.y1 - b.y0), fill: "none", stroke: "#000", "stroke-width": b.bold ? 22 : 15, opacity: .75 }),
+  S("rect", { x: 1000 * aspect * b.x0, y: 1000 * b.y0, width: 1000 * aspect * (b.x1 - b.x0), height: 1000 * (b.y1 - b.y0), fill: "none", stroke: b.ink, "stroke-width": b.bold ? 12 : 8, "stroke-dasharray": b.dash ? "22 14" : null })]));
 export function picture(at, list, { w = 420, cap = "", onclick = null } = {}) {
   const holder = $("div", { class: "pic", onclick, tabindex: onclick ? 0 : null, onkeydown: (e) => { if (e.key === "Enter" && onclick) onclick(); } });
   const img = $("img", { loading: "lazy", alt: "", src: pic(at, w), onload: () => { holder.querySelector("svg")?.remove(); holder.insertBefore(boxes(list, img.naturalWidth / img.naturalHeight), holder.children[1] || null); },
@@ -124,5 +126,7 @@ export function picture(at, list, { w = 420, cap = "", onclick = null } = {}) {
   holder.append(img, cap ? $("div", { class: "cap" }, cap) : "");
   return holder;
 }
-const HUES = [[/red/, "#ff5a4a"], [/yellow/, "#ffd23f"], [/blue/, "#5a8dff"], [/orange/, "#ff8a1f"], [/gate|sleeve/, "#22d3c5"], [/square/, "#9a7bff"]];
-export const propInk = (name) => (HUES.find(([r]) => r.test(String(name))) || [0, "#c4e2f3"])[1];
+// The colours of boxes were chosen by measure: how far each stands from the water of 48 sources (OKLab). These keep 18 or more in the worst of them;
+// the teal and pale blue they replace had 3 and 11. A black edge does the rest (boxes, and the film's canvas).
+const HUES = [[/orange/, "#ff8a00"], [/red/, "#ff4d3d"], [/yellow/, "#ffe600"], [/blue/, "#4d8dff"], [/gate|post|sleeve/, "#ff3df0"], [/flare/, "#ffe600"], [/drum|bucket/, "#b6ff1a"], [/square/, "#c08bff"]];
+export const propInk = (name) => (HUES.find(([r]) => r.test(String(name))) || [0, "#ffffff"])[1];

@@ -7,17 +7,21 @@ semiconductor to sense what no eye can, which he called an artificial retina.
 galena/app/serve.py --tailnet          # http://localhost:8792, and this machine's Tailscale address from anywhere
 ```
 
-| page | what it is for |
+| page | what it answers |
 |---|---|
-| Now | what is learning, which model is best and by how much, the way of a picture from light to thrust |
-| Training | every run here and on Homie: curves over each other, what differs between them, what they cost; start one, stop one |
-| Models | all of them since 2023, named by what they find; open one for its pictures, props, places, water and who made its boxes |
-| Scores | everyone's score on the same exam, by distance, prop and pool; two side by side; how far a score can be believed |
-| The exam | every prop a model missed, in red, and every box it made up; any model asked again on the spot |
-| Pictures, labels | all sets in one place; boxes put right with a mouse and one key a class. What was there is kept in `labelling/before_galena`; the exam's are locked |
-| Any film | any of the library's films through any model, and the bar moved while it plays |
-| Chip, live chain | the Hailo-8: rates, contexts, what 8 bits cost, does it fit; from `app/measured.yaml`, every number with its section of measured-bars |
-| XFeat, flow, lock | what holds on when the detector lets go |
+| Now | what the vehicle's model sees, from how far, how often it makes something up; a pool film with its boxes |
+| Any film | any of the library's films through any model; one button makes a labelled set of its different moments |
+| Pictures | every set. The bench: touch a prop and SAM 2.1 draws its box, ask our own model, carry the boxes to the next picture, or draw |
+| Training | start, stop and compare runs; train on a set that was labelled here |
+| Models | every model since 2023. One model's page: how far it sees each prop, in which water, what it makes up, what it missed, what it learnt from, beside any other |
+| The exam | real pools no model has learnt from, picture by picture; any model asked on the spot |
+| The chip | the Hailo-8: rates, contexts, what 8 bits cost, does it fit |
+| Holding on | the lock, XFeat, trackers and flow: what each rung holds and costs |
+| YOLO to Hailo | every step with its command, its gain and its trap |
+| The record | all of measured-bars.md, searchable, with what was taken back |
+
+How a box is best made was measured on 60 props of each kind of the exam (2026-12-26): a touch in the middle gives a good box (IoU over 0.7) for 73 % of the drums, 70 % of the
+flares, 55 % of the orange flares and 33 % of the gates, in 30 ms. A gate's middle is water: there our own model proposes, and a hand draws what it missed.
 
 It runs on the machine that has the data and shows it to the owner's own devices only. Nothing is sent anywhere. A public page is another thing, and each item on
 it is approved first. The app reads what the tools below leave; it has no memory of its own. No library, no build: `app/web` is what the browser gets.

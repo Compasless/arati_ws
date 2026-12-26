@@ -1,0 +1,59 @@
+# The way of a network from its training to the Hailo-8, for Galena's guide. Every number has the section of measured-bars.md (`bar`) or the page
+# (`doc`) where its method stands. `trap` is a thing that cost us time and said nothing.
+steps:
+  - name: Choose a network that fits the chip whole
+    does: "A network that does not fit is cut into contexts, and the chip swaps them in and out for every picture. YOLOv8n fits in one; YOLO11n needs three, finds the same and runs 3.3 times slower."
+    gain: "98 to 319 pictures a second"
+    bar: 98
+    trap: "hailortcli benchmark says what the chip can do with many pictures under way, not how long one takes. Read both."
+  - name: Train it
+    run: "galena/train.py v8s --pack ~/arati_data/training/packs/v4"
+    does: "Real pools first, drawn ones at most a tenth. The curve of a training flatters it: only the exam compares."
+    doc: "perception/model-pipeline.md"
+  - name: Give it its exam before the chip
+    run: "galena/judge.py runs/NAME/weights/best.pt --size 640"
+    does: "If the full network misses a prop, the chip will too. Nothing below mends that."
+    doc: "perception/model-pipeline.md"
+  - name: Export it without its last step
+    run: "yolo export model=NAME.pt format=onnx opset=11 nms=False"
+    does: "Hailo adds its own sorting of boxes, on the chip. The graph is cut after the six last convolutions, two for each of the three sizes of grid."
+    doc: "perception/hailo-vision.md"
+    trap: "With our own number of classes the compiler's automatic sorting fails with an empty layer name. The harness writes that file itself, from the layers of the parsed network."
+  - name: Compile it
+    run: "tools/bench/hailo_compile.sh NAME --nms-score-th 0.05"
+    does: "Parse, count in 8 bits, place on the chip. The harness names the graphics card, cleans the path of Python, keeps the versions that fit HailoRT 4.24, and writes down what it did."
+    gain: "53 min 50 s for one network, 24.5 of them on the graphics card"
+    bar: 110
+    trap: "With the graphics card more than 5 % in use the compiler takes the processor instead and does not stop: minutes become most of an hour."
+  - name: Calibrate on real water, in the right colours
+    does: "8 bits are set by what the network sees while it is calibrated: 1024 pictures of real pools, drawn from many films and kept for the next time."
+    gain: "178 s the first time, 3.5 s from then on"
+    bar: 110
+    trap: "The network was trained on red, green, blue. Pictures handed over as blue, green, red set the wrong ranges, and nothing reports it."
+  - name: Do not let the fine-tune spoil it
+    run: "tools/bench/hailo_compile.sh NAME --finetune off"
+    does: "The compiler can train the 8-bit network a little further. Once it ran away and nobody was told: the gate's confidence fell by 0.34, and the lock held a fifth of the time. The harness now compares both on pictures neither saw and refuses a loss above 0.10."
+    gain: "0.34 lost with it, 0.01 gained without"
+    bar: 66
+  - name: Give the 8 bits the same exam
+    run: "galena/chip.py ~/hailo_work/NAME_optimized.har"
+    does: "Hailo's emulator counts as the chip does, on this machine. The model that ships scores 0.872 there and 0.870 in full precision: the chip costs it nothing the exam can see."
+    bar: 180
+    trap: "Hailo does not promise every bit. The run on the vehicle has the last word."
+  - name: Write its sidecar
+    does: "NAME.yaml beside the network says what its classes are called and above which score a box counts."
+    doc: "perception/hailo-vision.md"
+    trap: "Without it nothing is allowed through: an empty answer for every picture, and a pipeline that looks healthy."
+  - name: Put it on the vehicle
+    run: "kutum/deploy.sh fh1m@kutum.local"
+    does: "NAME.hef and NAME.yaml travel with the workspace. The doctor checks the chip, its driver and the library's version before the switch."
+    doc: "kutum/README.md"
+running:                        # what we do while it runs, each with what it was worth
+  - {name: "Ask without waiting", gain: "28 to 18 ms from light to box", does: "The simple call stops every other thread of the program while the chip works, the camera's too. The asynchronous one does not.", doc: "perception/hailo-vision.md"}
+  - {name: "Two pictures under way", gain: "153 to 225 a second, 1.4 ms older", does: "Eight give 343 a second and boxes twice as old. A hull steers on age, not on rate.", doc: "perception/hailo-vision.md"}
+  - {name: "One process opens the chip", gain: "55 % more pictures", does: "Two programs can share it through Hailo's service, at 6 ms a picture.", bar: 86}
+  - {name: "Configure once, activate often", gain: "or the chip stops for good", does: "Configuring takes memory on the chip and does not give it back. After a few dozen switches every answer fails, with the processor at 98 %.", doc: "perception/hailo-vision.md"}
+  - {name: "Set the lowest score at the start", gain: "no new compile", does: "The score written into the network is only a default. The detector sets 0.05, and a mission can change it: the detector is without an answer for 90 ms.", bar: 79}
+  - {name: "Let the scheduler be", gain: "nothing to win", does: "Two detectors and XFeat share the chip. Giving one of them priority changed no rate and no age.", bar: 95}
+  - {name: "XFeat on the chip as well", gain: "33 to 1.4 ms", does: "One step of it was written as 71 turns of the picture, which the chip has no word for. As one step it answers the same to the last bit.", bar: 28}
+documents: [perception/hailo-vision.md, perception/model-pipeline.md, perception/vision-pipeline.md, perception/vision-architecture.md, perception/hailo-frontier.md, perception/underwater-vision.md, perception/camera-and-calibration.md, kutum/pi-and-env-traps.md]

@@ -36,6 +36,7 @@ import store  # noqa: E402
 WEB, THEME = HERE / 'web', store.GALENA.parent / 'src/arati_batighor/theme'
 KEY = secrets.token_urlsafe(18)
 JOBS = store.DATA / 'galena/films_seen'
+LABELLED = store.DATA / 'datasets/labelled'
 TRAININGS = store.DATA / 'galena/trainings'
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,60}')
 VALUE = re.compile(r'[A-Za-z0-9.+-]{1,24}')          # of a setting: a number, true, or a word
@@ -105,6 +106,10 @@ def get(path: str, q: dict):
         return store.cards()
     if path == 'card':
         return store.cards(one('id'))
+    if path == 'sight':
+        return store.sight(one('answers'))
+    if path == 'worst':
+        return store.worst(one('answers'), float(one('bar', '.25')))
     if path == 'exam':
         return store.exam_pictures(one('exam'), one('answers'), float(one('bar', '.25')), one('kind'), one('what', 'missed'), one('set'), one('far'),
                                    int(one('offset', '0')), min(96, int(one('limit', '48'))))
@@ -116,10 +121,20 @@ def get(path: str, q: dict):
         return store.look(one('at'), one('kind'), int(one('offset', '0')), min(120, int(one('limit', '60'))), one('order'))
     if path == 'films':
         return dict(films=store.films(), models=store.usable(), seen=seen())
+    if path == 'beginnings':                # the models to ask, the vehicle's own first
+        return [m['path'] for m in store.usable()]
+    if path == 'seen':
+        return seen()
     if path == 'film':
         return state(one('id'))
     if path == 'chip':
         return dict(store.chip(), vehicle=store.on_the_vehicle(), machines=store.machines())
+    if path == 'record':
+        return store.record(one('find'), one('n') or None)
+    if path == 'document':
+        return store.document(one('path'))
+    if path == 'hailo':
+        return store.hailo()
     if path == 'machines':
         return store.machines()
     raise KeyError(path)
@@ -142,6 +157,11 @@ def post(path: str, d: dict):
         return store.save_labels(str(d['at']), d['boxes'])
     if path == 'film':
         return watch(d)
+    if path == 'touch':
+        ask = {k: [float(v) for v in d[k]] for k in ('touch', 'round') if k in d}
+        return EYES.ask(picture=str(store.find(str(d['at']))), **ask)
+    if path == 'harvest':
+        return harvest(d)
     raise KeyError(path)
 
 
@@ -164,6 +184,21 @@ def watch(d: dict) -> dict:
     log = open(folder / 'log.txt', 'ab')                                    # noqa: SIM115 -- the process owns it
     subprocess.Popen(['nice', python(), str(HERE / 'eyes.py'), '--film', str(folder)], stdout=log, stderr=log, start_new_session=True)
     return dict(id=folder.name)
+
+
+def harvest(d: dict) -> dict:
+    """A film that was looked at becomes a set of pictures with the model's boxes as proposals, ready for the bench."""
+    job, name = store.one_of(JOBS, str(d['id'])), str(d.get('name') or '').strip()
+    if not NAME.fullmatch(name):
+        raise ValueError('a name of letters, digits, - and _')
+    if any(p.name == name for p in LABELLED.glob('*')):
+        raise ValueError(f'{name} is there already')
+    asked = json.loads((job / 'asked.json').read_text())
+    (job / 'harvest.json').write_text(json.dumps(dict(path=str(store.find(asked['at'])), every=int(asked.get('every') or 1), name=name, out=str(LABELLED / name), bar=max(.05, min(.95, float(d.get('bar') or .35))), most=max(1, min(2000, int(d.get('most') or 300))), apart=28)))
+    done = subprocess.run([python(), str(HERE / 'eyes.py'), '--harvest', str(job)], capture_output=True, text=True, timeout=900)
+    if done.returncode:
+        raise ValueError(done.stderr.strip().splitlines()[-1] if done.stderr.strip() else 'it failed')
+    return dict(json.loads((job / 'harvested.json').read_text()), at=store.address(LABELLED / name))
 
 
 def state(id_: str) -> dict:
@@ -208,7 +243,7 @@ def start(d: dict) -> dict:
     recipe = next((r for r in known['recipes'] if r == d.get('recipe')), None)
     if recipe is None:
         raise ValueError(f"no recipe {d.get('recipe')}")
-    pack = next((p['name'] for p in known['packs'] if p['name'] == d.get('pack')), None)
+    pack = next((p for p in known['packs'] if p['name'] == d.get('pack')), None)
     if pack is None:
         raise ValueError(f"no pack {d.get('pack')}")
     if not NAME.fullmatch(name):
@@ -230,11 +265,11 @@ def start(d: dict) -> dict:
         sets[k] = v
     TRAININGS.mkdir(parents=True, exist_ok=True)
     job = TRAININGS / f'{secrets.token_hex(6)}.json'
-    job.write_text(json.dumps(dict(recipe=recipe, pack=str(store.RUNS / 'packs' / pack), name=name, set=[f'{k}={v}' for k, v in sets.items()]), indent=1))
+    job.write_text(json.dumps(dict(recipe=recipe, pack=pack['at'], name=name, set=[f'{k}={v}' for k, v in sets.items()]), indent=1))
     log = open(job.with_suffix('.log'), 'ab')                               # noqa: SIM115 -- the process owns it
     p = subprocess.Popen([python(), str(store.GALENA / 'train.py'), '--job', str(job)], cwd=store.GALENA, stdout=log, stderr=log, start_new_session=True)
     job.with_suffix('.pid').write_text(str(p.pid))
-    return dict(started=name, command=f'train.py {recipe} --pack {pack} --name {name}' + (f" --set {' '.join(f'{k}={v}' for k, v in sets.items())}" if sets else ''))
+    return dict(started=name, command=f"train.py {recipe} --pack {pack['name']} --name {name}" + (f" --set {' '.join(f'{k}={v}' for k, v in sets.items())}" if sets else ''))
 
 
 def stop(name: str) -> dict:
@@ -313,7 +348,7 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith('/api/'):
                 return self._json(get(path[5:], q))
             if path == '/pic':
-                return self._picture(store.find(q['at'][0]), int(q.get('w', ['0'])[0]))
+                return self._picture(store.find(q['at'][0]), int(q.get('w', ['0'])[0]), [float(v) for v in q.get('cut', [''])[0].split(',') if v])
             if path.startswith('/view/'):
                 return self._file(store.one_of(JOBS, path[6:]) / 'view.mp4')
             fonts = store.GALENA.parent / 'docs/assets/fonts'
@@ -330,7 +365,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:                            # noqa: BLE001 -- the page says what broke, instead of a closed door
             return self._broke(exc)
 
-    def _picture(self, file, width):
+    def _picture(self, file, width, cut=()):
         if file.suffix.lower() not in store.IMG_EXT:
             raise PermissionError('not a picture')
         if not width:
@@ -339,6 +374,12 @@ class Handler(BaseHTTPRequestHandler):
         im = cv2.imread(str(file))
         if im is None:
             raise FileNotFoundError(str(file))
+        if len(cut) == 4:                   # a piece of it, in shares of the picture
+            h, w = im.shape[:2]
+            x0, y0, x1, y1 = (max(0.0, min(1.0, v)) for v in cut)
+            im = im[int(y0 * h):max(int(y0 * h) + 8, int(y1 * h)), int(x0 * w):max(int(x0 * w) + 8, int(x1 * w))]
+            width = max(64, min(1920, width))
+            im = cv2.resize(im, (width, max(1, round(im.shape[0] * width / im.shape[1]))), interpolation=cv2.INTER_CUBIC)
         width = max(64, min(1920, width))
         if im.shape[1] > width:
             im = cv2.resize(im, (width, round(im.shape[0] * width / im.shape[1])), interpolation=cv2.INTER_AREA)
@@ -441,6 +482,13 @@ def self_test() -> int:
         fake.kill()
     code, chip = ask('/api/chip')
     assert code == 200 and json.loads(chip)['chain'], 'the measured numbers are read'
+    code, said = ask('/api/record')
+    assert code == 200 and len(json.loads(said)['entries']) > 150, 'the whole record is read'
+    assert 'taken back' in {e['state'] for e in json.loads(said)['entries']}, 'and says what was taken back'
+    for step in (h := store.hailo())['steps'] + h['running']:
+        assert 'bar' not in step or store.record(id_=str(step['bar'])), step['name']
+        assert 'doc' not in step or store.document(step['doc']), step['name']
+    assert ask('/api/document?path=../../../../etc/passwd')[0] == 404
     s.shutdown()
     print('galena app: self-test ok')
     return 0

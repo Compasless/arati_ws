@@ -143,7 +143,8 @@ def training() -> dict:
             continue
     runs.sort(key=lambda r: (r['state'] not in ('training', 'starting'), -r['at']))
     book = yaml.safe_load((GALENA / 'recipes.yaml').read_text())
-    packs = [dict(name=p.name, pictures=_count(p)) for p in sorted((RUNS / 'packs').glob('*/')) if list(p.glob('*.yaml'))]
+    packs = [dict(name=p.name, at=str(p), pictures=_count(p), kind=kind) for kind, root in (('pack', RUNS / 'packs'), ('labelled here', DATA / 'datasets/labelled')) for p in sorted(root.glob('*/'))
+             if (p / 'data.yaml').exists() and 'train' in (yaml.safe_load((p / 'data.yaml').read_text()) or {})]
     return dict(runs=runs, base=book.pop('base'), recipes=book, packs=packs, beginnings=list(beginnings()), machines=machines(), trials=trials())
 
 
@@ -162,7 +163,7 @@ def machines() -> list:
         for line in got.stdout.splitlines():
             name, busy, used, whole, hot, watts = (x.strip() for x in line.split(','))
             out.append(dict(host=os.uname().nodename, card=name, busy=number(busy), used_mb=number(used), whole_mb=number(whole), hot=number(hot), watts=number(watts)))
-    free = shutil.disk_usage(DATA)
+    free = shutil.disk_usage(next(p for p in (DATA, *DATA.parents) if p.exists()))         # a new machine has no data yet
     out.append(dict(host=os.uname().nodename, disk_free_gb=round(free.free / 1e9), load=os.getloadavg()[0], cores=os.cpu_count()))
     return out
 
@@ -231,14 +232,15 @@ def cards(id_=None):
         return dict(cards=[])
     known, asked, sat = json.loads(file.read_text()), mission_model(), {}
     for s in scores():
-        if s.get('exam') == newest_exam() and '#' not in s['model']:
-            sat.setdefault(s['model'], s)
+        if s.get('exam') == newest_exam() and '#' not in s['model'] and s.get('size') == 640:
+            for name in (s['model'], s['model'].replace('/last.pt', '/best.pt')):        # a trial is judged by its last pass, which is the same run
+                sat.setdefault(name, s)
     out = []
     for c in known['cards']:
         places = [c['path'], *c.get('also', [])]
         mine, learnt = hashlib.sha1(c['path'].encode()).hexdigest()[:10], c['learnt'] or {}
         s = next((sat[p] for p in places if p in sat), None)
-        score = dict(ap=number(s.get('ap')), range=s.get('ap_95')) if s else None
+        score = dict(ap=number(s.get('ap')), range=s.get('ap_95'), bar=number(s.get('bar')), answers=_answers_name(s), sure=s.get('sure') or []) if s else None
         if id_ == mine:
             return dict({k: v for k, v in c.items() if k != 'path'}, id=mine, score=score, at=_try(c['path']) or pathlib.Path(c['path']).name)
         if id_ is None:
@@ -316,6 +318,44 @@ def exam_pictures(exam: str, answers: str, bar: float, kind='', what='missed', w
             if offset < total <= offset + limit and root is not None:
                 out.append(dict(at=_try(root / row['at']), set=name, scene=scene, truth=_with_fate(row['truth'], missed), missed=missed, false=false, found=found))
     return dict(total=total, counts=counts, pictures=out)
+
+
+def sight(answers: str) -> dict:
+    """What one model said of every prop of the exam: [its height as a share of the picture, the best score that found it, the set], and every box it made up."""
+    file = one_of(RUNS / 'answers' / newest_exam(), answers)
+    kinds, sets, pictures = {k: dict(props=[], made=[]) for k in KINDS}, [], 0
+    for i, (name, said) in enumerate(_answers(file).items()):
+        rows, root = _exam(newest_exam())[name]['rows'], set_root(name)
+        show = next((r['at'] for (_, a), r in zip(said, rows) if sum(len(k['props']) for k in a['kinds'].values()) > 1), rows[0]['at'])
+        sets.append(dict(name=name, pictures=len(rows), at=_try(root / show) if root else None))
+        for _, r in said:
+            pictures += 1
+            for k in KINDS:
+                left = [[t, 0.0, i] for t in r['kinds'][k]['props']]
+                out = kinds[k]
+                out['props'] += left
+                for score, ok, tall in r['kinds'][k]['marks']:
+                    if not ok:
+                        out['made'].append([round(score, 3), round(tall, 4), i])
+                        continue
+                    near = min((p for p in left if not p[1]), key=lambda p: abs(p[0] - tall), default=None)
+                    if near:
+                        near[1] = round(score, 3)
+    return dict(pictures=pictures, kinds=kinds, sets=sets)
+
+
+def worst(answers: str, bar: float, most=12) -> list:
+    """The largest props it missed: what a person sees at once and the model does not. One a scene, so that they are different failures."""
+    out, seen = [], set()
+    got = exam_pictures(newest_exam(), answers, bar, what='missed', limit=5000)['pictures']
+    lost = [(y1 - y0, p, [name, x0, y0, x1, y1]) for p in got for name, x0, y0, x1, y1, gone in p['truth'] if gone]
+    for tall, p, box in sorted(lost, key=lambda t: -t[0]):
+        if (p['set'], p['scene'], box[0]) not in seen and p['at']:
+            seen.add((p['set'], p['scene'], box[0]))
+            out.append(dict(at=p['at'], set=p['set'], box=box, tall=tall))
+        if len(out) == most:
+            break
+    return out
 
 
 def _with_fate(truth, missed) -> list:
@@ -400,6 +440,9 @@ def look(at: str, kind='', offset=0, limit=60, order='') -> dict:
     """A collection's pictures with their boxes. `kind`: a class number, 'empty' or 'unlabelled'."""
     folder = find(at)
     files, names, out, total = listing(folder), names_of(folder), [], 0
+    waiting = set((folder / 'proposed.txt').read_text().split()) if (folder / 'proposed.txt').exists() else set()
+    if kind == 'proposed':
+        files, kind = [f for f in files if pathlib.Path(f).name in waiting], ''
     if order == 'mixed':                    # another corner of the set each time the page is opened, the same all along it
         files = sorted(files, key=lambda f: hash(f) % 1000003)
     for f in files:
@@ -414,10 +457,10 @@ def look(at: str, kind='', offset=0, limit=60, order='') -> dict:
                     continue
         total += 1
         if offset < total <= offset + limit:
-            out.append(dict(at=address(f), boxes=boxes(label_of(f)), labelled=label_of(f).exists()))
+            out.append(dict(at=address(f), boxes=boxes(label_of(f)), labelled=label_of(f).exists(), proposed=pathlib.Path(f).name in waiting))
         if total > offset + 20 * limit:     # enough to turn pages by; a whole pack is 70 000 files
             break
-    return dict(names=names, total=total, more=total > offset + limit, pictures=out)
+    return dict(names=names, total=total, more=total > offset + limit, pictures=out, waiting=len(waiting))
 
 
 def save_labels(at: str, new: list) -> dict:
@@ -442,6 +485,10 @@ def save_labels(at: str, new: list) -> dict:
     fresh = label.with_suffix('.new')
     fresh.write_text('\n'.join(rows) + ('\n' if rows else ''))
     os.replace(fresh, label)
+    waiting = picture.parents[1] / 'proposed.txt'               # a person has looked at it now
+    if waiting.exists():
+        left = [n for n in waiting.read_text().split() if n != picture.name]
+        waiting.write_text(''.join(f'{n}\n' for n in left))
     return dict(saved=len(rows))
 
 
@@ -475,6 +522,59 @@ def mission_model() -> str:
     file = GALENA.parent / 'src/arati_planner/arati_planner/missions/competition_config.py'
     got = re.search(r"^SAUVC_MODEL\s*=\s*'([\w-]+)'", file.read_text(), re.M) if file.exists() else None
     return got[1] if got else ''
+
+
+# --- the record ---------------------------------------------------------------------------------------------------------------
+BOOK = GALENA.parent / '.claude/context'
+ABOUT = [('the chip', r'hailo|int8|hef\b|nms|yolo|compile'), ('detector', r'detect|model|recall|train|exam|label|clahe|drum|gate|flare'), ('lock', r'lock|ladder|anchor|xfeat|track|follow|gap|rung|feature|match|re-?id'),
+         ('own motion', r'flow|velocity|distance|localiz|ekf|heading|odom|place|loop|drift|line|leg|blind|camera'), ('control', r'depth|thrust|control|gain|yaw|hold|mixer|pid|esc|rpm|servo|tune|frame'),
+         ('link and clock', r'link|clock|serial|latency|uplink|mavlink|board|firmware|kutum|kernel|jpeg|numpy'), ('water', r'water|pool|murk|turbid|underwater|colou?r')]
+
+
+@functools.lru_cache(maxsize=2)
+def _record(stamp) -> tuple:
+    text = (BOOK / 'measured-bars.md').read_text()
+    # The contents say of some that they were taken back, or measured and not adopted: that word is the record's own.
+    said = {m[1].strip(): m[2] for m in re.finditer(r'^- \[(.+?)\]\(#.*?\) \u2014 \*(.+?)\*$', text, re.M)}
+    out = []
+    for part in re.split(r'^(?=## )', text, flags=re.M)[1:]:
+        title, _, body = part[3:].partition('\n')
+        title = title.strip()
+        n = re.match(r'\u00a7?(\d+)\.\s*', title)
+        day = re.search(r'20\d\d-\d\d-\d\d', title) or re.search(r'20\d\d-\d\d-\d\d', body[:900])
+        low, state_ = title.lower(), said.get(title, '')
+        if not state_:
+            state_ = 'taken back' if 'retracted' in low else 'taken back in part' if re.search(r'\*\*retracted|^retracted', body, re.I | re.M) else ''
+        out.append(dict(id=len(out), n=int(n[1]) if n else None, title=re.sub(r'\s*\(20\d\d-\d\d-\d\d[^)]*\)$', '', title[n.end():] if n else title), day=day[0] if day else None, state=state_,
+                        about=next((name for name, words in ABOUT if re.search(words, low)), 'method'), simulated=bool(re.search(r'simulated|arati_sim', (title + body[:1500]).lower())), body=body.strip()))
+    return tuple(out)
+
+
+def record(find='', id_=None):
+    """measured-bars.md: every number that ships, with what measured it. One entry whole, or all of them without their text."""
+    all_ = _record(os.path.getmtime(BOOK / 'measured-bars.md'))
+    if id_ is not None:
+        return next(e for e in all_ if str(e['n'] if e['n'] is not None else f"x{e['id']}") == id_)
+    words, out = find.lower().split(), []
+    for e in all_:
+        text = f"{e['title']} {e['body']}".lower()
+        if all(w in text for w in words):
+            at = text.find(words[0], len(e['title'])) if words else -1
+            near = ' '.join(e['body'][max(0, at - len(e['title']) - 70):at - len(e['title']) + 130].split()) if at > 0 else ''
+            out.append({**{k: v for k, v in e.items() if k != 'body'}, 'near': near})
+    return dict(entries=out, all=len(all_))
+
+
+def document(path: str) -> dict:
+    """A page of the book, by its name in the list of those that are there."""
+    for f in BOOK.rglob('*.md'):
+        if str(f.relative_to(BOOK)) == path:
+            return dict(path=path, text=f.read_text())
+    raise KeyError(path)
+
+
+def hailo() -> dict:
+    return yaml.safe_load((GALENA / 'app/hailo.yaml').read_text())
 
 
 def chip() -> dict:
