@@ -1300,6 +1300,12 @@ arati.vision.touch('flare_red')                   # or a thing: it knows where t
 
 The board makes one smooth curve of the points and swims it, 500 decisions a second. [Everything about lines](.claude/context/missions/trajectories.md) · [every command](.claude/context/missions/client-and-dsl-api.md) · [the finals, step by step](.claude/context/missions/finals.md)
 
+When the floor vanishes under it, it does not stop. It goes on by what it feels, and by what it has learnt of its own thrust and drag. Twelve runs of one way, ten blind seconds in amber:
+
+<img src="docs/assets/diagrams/blind-way.webp" alt="Twelve tracks of the same way; they fan out a little while the bottom camera is off and end within a hand or two of each other" width="100%">
+
+[How it knows where it is](.claude/context/platform/physics-and-filters.md)
+
 ## A pool on a table
 
 [**arati_sim**](https://github.com/Compasless/arati_sim) is where missions fail first. The board's own firmware, compiled for a PC, in water fitted to clips of real pools. It is a private repository; its readme has the films.
