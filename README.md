@@ -42,6 +42,9 @@ controls. A mission file on the Pi sends the commands and our own board flies th
 dive, a straight leg, a 180 degree clockwise turn, the leg back, a second turn, a held depth.
 Then a diver turns the kill switch underwater.
 
+<details>
+<summary><b>The night behind it, and what the pool taught us that the bench could not</b></summary>
+
 | the rulebook asks | the video shows |
 |---|---|
 | 40 to 45 s | 44.07 s, one run, two views (poolside and a swimmer underwater) |
@@ -84,6 +87,8 @@ This is the first time the whole chain, from the board's firmware up, is our own
 [The night in order](.claude/context/platform/srot-integration.md) (*Third water*) ·
 [the measurements](.claude/context/measured-bars.md) (sections 124 and 129)
 
+</details>
+
 ### Why Arati · আরতি
 
 In Satyajit Ray's [*Mahanagar*](https://satyajitray.org/mahanagar-the-big-city-2/), Arati carries a
@@ -107,6 +112,18 @@ the film's story is from the [Criterion essay](https://www.criterion.com/current
 
 ---
 
+## What it does
+
+<img src="docs/imgs/readme/sim-flare.webp" alt="Arati's bow pushes a red flare over; the golf ball on its tip falls and sinks to the floor" width="100%">
+
+It finds a flare, swims into it, and the golf ball falls: 20 points in Singapore. Our firmware swims here, in our own simulated pool.
+
+<img src="docs/imgs/readme/sim-final.webp" alt="A whole simulated final from above: from the start round the orange flare, through the gate, into the red, yellow and blue flares, and up three metres beside the surfacing square" width="100%">
+
+A whole final, on an arena nobody had flown before: no radio, no dropper, and a map only as good as somebody's eye from the deck. It came up beside the square: 95 points, not 115. **Simulated.** Finding a gate with its cameras has not been tried in water yet.
+
+---
+
 ## What is true today
 
 Read this before anything else on the page. This project sorts every claim into one of the states
@@ -121,6 +138,9 @@ success while doing nothing.
 | **BLOCKED** | waiting on water, a firmware merge, or hardware | seven things, [listed](#what-stands-in-the-way) |
 | **WATER** | verified with the current platform in water | **five rows**: holding level and heading, the seven-thruster mixing and the motor speed readings from driving it by hand on 2026-12-14, and the board's moves and its depth hold from Arati's own untethered missions on 2026-12-15. The earlier vehicles' runs are in the [water lineage](docs/evidence/lineage.md) |
 
+<details>
+<summary><b>What it has done in water, to the day</b></summary>
+
 > **The current platform has been in water three times: by hand on ropes on 2026-12-14, running its
 > own missions, untethered, on 2026-12-15, and flying its SAUVC video and every board move,
 > untethered, on 2026-12-18.** The board held depth and heading; Kutum ran the mission
@@ -131,6 +151,8 @@ success while doing nothing.
 > held 0.2 m in the automatic mode every move uses, under every mission step. If you are here to
 > judge whether it drives itself underwater: it does, on depth, heading and a clock. Whether it
 > finds a gate with its cameras nobody knows yet, and this page will not pretend otherwise.
+
+</details>
 
 That is also why there is a [ledger of retractions](#the-ledger): 224 measurement entries, of
 which 21 say in their own title that they took an earlier result back, and 10 more measured an idea
@@ -199,6 +221,9 @@ python3 -m pytest -q                   # all six; a full run rewrites docs/stats
 ---
 
 ## Pool day: first command to last
+
+<details>
+<summary><b>Open the runbook: every step, in order, with what must be seen before the next</b></summary>
 
 The whole day in order, with the board and the thrusters only: no camera is needed for any of
 it. Each step starts when the one before it passed. Steps 1 to 3 are done from the pilot PC in
@@ -642,6 +667,8 @@ Motor directions, depth gains and everything else on the board are set in Bondor
 | `no /dev/srot` | the board is off or its USB cable is out | plug it in; the link starts by itself |
 | commands hang and find nothing | they started while the cable was out | `arati-restart` |
 
+</details>
+
 ---
 
 ## Configure it: one file
@@ -902,6 +929,9 @@ Run discretely at rate f, the controller only sees the world every 1/f seconds a
 output in between — which is why the rate changes behaviour even when the gains do not.
 </details>
 
+<details>
+<summary><b>What the pool taught the depth loop</b></summary>
+
 **What the pool taught the depth loop.** Theory says I beats a steady current. The pool showed
 what else it does. A hull that floats needs a hard push to break the surface, and the integral
 remembers that push. On 2026-12-15 every dive to 0.2 m carried it under and kept pushing:
@@ -909,10 +939,8 @@ remembers that push. On 2026-12-15 every dive to 0.2 m carried it under and kept
 The cure is to stop asking the loop for depth and ask it for *speed*:
 
 $$
-v_{	ext{want}} = \operatorname{clamp}\left(-k_p\,(z - z_{	ext{target}}) + \dot z_{	ext{ramp}},\ \pm v_{\max}
-ight),
-\qquad u = 	ext{PI}\left(v_{	ext{want}} - \dot z
-ight)
+v_{\text{want}} = \operatorname{clamp}\left(-k_p\,(z - z_{\text{target}}) + \dot z_{\text{ramp}},\ \pm v_{\max}\right),
+\qquad u = \text{PI}\left(v_{\text{want}} - \dot z\right)
 $$
 
 A plunge now exceeds $v_{\max}$ (0.10 m/s) and is braked the tick it starts. When the hull is
@@ -932,6 +960,8 @@ its model of that hull. Drawn by [`tools/site/fig_dive.py`](tools/site/fig_dive.
 
 **See it yourself:** [turn the knobs in the browser](https://compasless.github.io/arati_ws/machine.html#pid) ·
 `ros2 run arati_manager connect --watch` streams the board's own attitude at 50 Hz.
+
+</details>
 
 ### 2. Where am I, with no GPS?
 
@@ -957,6 +987,9 @@ So a filter predicts on the IMU and corrects with whatever arrived. It is **righ
 (its error behaves the same whichever way the hull points, no Euler singularity), and with
 `retrodict:=true` a late measurement is **replayed at the instant it describes** (off by default
 until water measures what it buys).
+
+<details>
+<summary><b>The maths, what was measured, and what only water decides</b></summary>
 
 <details>
 <summary><b>The maths, if you want it</b></summary>
@@ -1034,6 +1067,8 @@ for a sloping pool.
 `ros2 run arati_planner arati locate` · [the chapter on the site](https://compasless.github.io/arati_ws/mind.html#where) ·
 `python3 tools/studies/localization_candidates.py` (truth, before water) · the package page,
 [`arati_localization`](.claude/context/packages/arati_localization/README.md).
+
+</details>
 
 ### 3. The DVL we do not have
 
@@ -1253,65 +1288,37 @@ host-side is how a mission comes to believe it moved a metre it never moved.
 
 ---
 
-## A drawn line, swum by the board
+## Tell it where to swim
 
-A line is a list of points in the pool, and the board draws one smooth curve through them. The mission writes the points in metres from
-where the hull is when the line starts, and the board holds the hull on the curve:
+<picture><img src="docs/assets/diagrams/line-way.webp" alt="Seven numbered points in a pool, the smooth curve the board draws through them, and the hull on its way along it" width="100%"></picture>
 
 ```python
-arati.follow('warmup')                            # a way drawn on the pool map, kept under that name
-arati.follow([(3, 0), (5, 2), (8, 2, -1.5)])      # ahead, right, and a depth for the last point
+arati.follow('warmup')                            # a way drawn with a finger on the pool's map
+arati.follow([(3, 0), (5, 2), (8, 2, -1.5)])      # or its points: metres ahead, metres right, depth
+arati.vision.touch('flare_red')                   # or a thing: it knows where the red flare stands
 ```
 
-A point is `ahead, right`, with a depth, a heading and a speed when wanted. The board takes up to 32 points, a line of up to 100 m, and
-the bow held, along the line, or as each point says. It is firmware revision 32 and has been flown only in the simulator. The simulator's
-median error on the line is 2 cm, and 95 of 100 runs are within 6 cm with the camera's metre right. Without a camera for 10 seconds the
-revision 32 board misses the bar of 10 cm; revision 33, on the firmware's main branch, brings it to 13 cm.
+The board makes one smooth curve of the points and swims it, 500 decisions a second. [Everything about lines](.claude/context/missions/trajectories.md) · [every command](.claude/context/missions/client-and-dsl-api.md) · [the finals, step by step](.claude/context/missions/finals.md)
 
-Every point, limit and refusal is in [trajectories.md](.claude/context/missions/trajectories.md). A line is drawn in Batighor's **Map** view
-(**Draw the way**, then **Keep it as** with a name). Its check is `mission line_check`: a loop of about 9.7 m that must end where it began.
+When the floor vanishes under it, it does not stop. It goes on by what it feels, and by what it has learnt of its own thrust and drag. Twelve runs of one way, ten blind seconds in amber:
 
-## The command set, as it is today
+<img src="docs/assets/diagrams/blind-way.webp" alt="Twelve tracks of the same way; they fan out a little while the bottom camera is off and end within a hand or two of each other" width="100%">
 
-A mission is a Python file with one `run(arati)` function. It calls the same verbs the operator types, and a few more that only a mission
-needs. The whole set, what each one answers and what it does when it fails, is in
-[client-and-dsl-api.md](.claude/context/missions/client-and-dsl-api.md). The short version:
+[How it knows where it is](.claude/context/platform/physics-and-filters.md)
 
-| what a mission asks | the verbs |
-|---|---|
-| the hull's own moves | `arm`, `disarm`, `set_depth`, `move_forward`, `turn`, `yaw_right`, `follow`, `pause`, `stop`, `surface` |
-| what it sees | `where`, `wait_for`, `detected`, `around`, `remembered`, `told` |
-| moves to a seen thing | `vision.align`, `vision.move`, `vision.through`, `vision.touch`, `vision.over`, `go_to` |
-| time and the record | `use_budget`, `task`, `worth_attempting`, `note`, `log_scoreboard` |
+## A pool on a table
 
-The shipped missions surface and disarm in a `finally`, so a failed step still brings the hull up. The finals run is
-[finals.md](.claude/context/missions/finals.md): gate, three flares in order, then the surfacing square. The drop and the return through the
-gate are not in it yet, and the reasons are on that page.
+[**arati_sim**](https://github.com/Compasless/arati_sim) is where missions fail first. The board's own firmware, compiled for a PC, in water fitted to clips of real pools. It is a private repository; its readme has the films.
 
-## The simulator
+It once let the hull swim through its flares and paid for a touch. We saw it in a film and [took every score back](https://compasless.github.io/arati_ws/galena/?p=ledger&n=197). So it can tell us that something does not work. That something works, only water says.
 
-`arati_sim` is the simulator Arati flies its missions in before a pool day. It is a private repository, `https://github.com/Compasless/arati_sim`:
-the firmware in its own build, a simulated hull, and the pictures of a simulated pool. Its results are the ones marked `sim` in the ledger.
-It is not a pool: every number from it is labelled as simulated, and the water is the only thing that settles a question.
+## Galena: what we know, and what we took back
 
-The simulator flies the real board firmware, compiled for a PC, against a model of the hull and the pool, and draws the cameras' pictures
-for the detectors to read. Its own README is in that repository. Use it to rehearse a mission and to find the faults that a
-mission can have before the water does.
+<a href="https://compasless.github.io/arati_ws/galena/"><img src="docs/imgs/readme/galena-field.webp" alt="Every measurement as a point, a row for each of fourteen fronts from the light in a camera to the water behind a thruster; red ones were taken back" width="100%"></a>
 
-## Galena: the ledger, and the eyes' workshop
+Every number Arati leans on is a point here, from the light in a camera to the water behind a thruster. The red ones were wrong, and stay. **[Follow the light down](https://compasless.github.io/arati_ws/galena/)**
 
-Galena is the record of what Arati is known to do. It holds 234 entries, each a measurement from the light in a camera to the water behind a
-thruster, with what became of it: kept, not taken, taken back, replaced or open. The fourteen fronts are the questions in the order a run
-asks them, from the light to the thrust. It also holds the workshop in which the detectors are made: from a film of the pool, through the
-labels and the training, to a model on the chip.
-
-Its own page is [galena/README.md](galena/README.md), and the public copy is at
-`https://compasless.github.io/arati_ws/galena/`. The chapter in the book is [galena.md](.claude/context/galena.md).
-
-```bash
-galena/app/serve.py            # the ledger in a browser, at http://localhost:8792
-galena/ledger.py               # how many entries, by front and state
-```
+Its workshop, on our own computers, makes the eyes: pictures from a pool's film, labels, training, the chip. [How](galena/README.md)
 
 ## What to read next, by question
 
@@ -1722,6 +1729,9 @@ it, are in [`.claude/context/upstream/`](.claude/context/upstream/README.md).
 
 ## Every document in this repository
 
+<details>
+<summary><b>Open the list</b></summary>
+
 This README is a map, not the territory. The documents below are the territory, and they are
 kept beside the code they describe rather than pasted in here.
 
@@ -1797,6 +1807,8 @@ from why the vehicle exists to every number it has measured. Or dip in:
 **Per package** — [`.claude/context/packages/`](.claude/context/packages/README.md) · one page each ·
 **Upstream asks** — [`.claude/context/upstream/`](.claude/context/upstream/README.md) ·
 **The earlier stack** (Pixhawk, Jetson, the simulator) — the tag `last-with-pixhawk-and-sim`
+
+</details>
 
 ---
 
@@ -1941,6 +1953,9 @@ Full authorship: [AUTHORS.md](AUTHORS.md).
 
 ## Further reading
 
+<details>
+<summary><b>Open the list</b></summary>
+
 The resources below are the ones we would hand someone who wanted to understand this vehicle
 from first principles. Every link was fetched and checked; where a host blocks automated
 fetching, that is noted rather than hidden.
@@ -2044,6 +2059,8 @@ fetching, that is noted rather than hidden.
 <sub>Checked 2026-09-21. Two Teledyne/Nortek pages and the YouTube links are served behind bot
 protection that blocks automated fetching; those were confirmed by status code and independent
 search rather than by reading the page.</sub>
+
+</details>
 
 ---
 
