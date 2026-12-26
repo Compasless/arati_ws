@@ -44,6 +44,11 @@ def save(name: str, rows: dict, seconds: float, n: int) -> None:
     CACHE.write_text(json.dumps(data))
 
 
+def truth_kinds(truth) -> list:
+    """(kind, box) for the props the study scores: the same mapping as study_labelling.truth_of."""
+    return [(key_of(n), tuple(b)) for n, b in truth if key_of(n)]
+
+
 def pool_pictures() -> tuple:
     """The measured subset (path, truth), the pool of each picture, and one exemplar per pool: a picture of that pool outside the
     subset, with its trusted boxes as (kind, box) pairs."""
@@ -67,20 +72,23 @@ def gdino() -> None:
     picked, _, _ = pool_pictures()
     path = WEIGHTS / 'gdino'
     proc = AutoProcessor.from_pretrained(path)
-    model = AutoModelForZeroShotObjectDetection.from_pretrained(path).eval()
+    model = AutoModelForZeroShotObjectDetection.from_pretrained(path, use_safetensors=True).eval().to('cuda')
     rows, t = {}, 0.0
-    for pic, truth in picked:
+    for pic, raw in picked:
+        truth = truth_kinds(raw)
         frame = cv2.imread(pic)
         h, w = frame.shape[:2]
         t0 = time.perf_counter()
-        inputs = proc(images=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB), text=GDINO_TEXT, return_tensors='pt')
+        inputs = proc(images=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB), text=GDINO_TEXT, return_tensors='pt').to('cuda')
         with torch.inference_mode():
             out = model(**inputs)
         res = proc.post_process_grounded_object_detection(out, inputs.input_ids, threshold=0.05, text_threshold=0.05, target_sizes=[(h, w)])[0]
         t += time.perf_counter() - t0
         preds = []
         for box, s, lab in zip(res['boxes'].tolist(), res['scores'].tolist(), res['labels']):
-            kind = TEXT_KIND.get(str(lab).strip().lower())
+            words = str(lab).strip().lower()
+            words = words[2:] if words.startswith('a ') else words[3:] if words.startswith('an ') else words
+            kind = TEXT_KIND.get(words)
             if kind:
                 preds.append((kind, float(s), [v / d for v, d in zip(box, [w, h, w, h])]))
         rows[pic] = dict(preds=[(k, s, [round(v, 5) for v in b]) for k, s, b in preds],
@@ -96,25 +104,27 @@ def yoloe(visual: bool) -> None:
     model = YOLOE(str(WEIGHTS / 'yoloe-11s-seg.pt'))
     if not visual:
         raise SystemExit('yoloe_text: run it in the training environment after the text encoder is in place')
-    from ultralytics.models.yolo.yoloe import YOLOEVPDetectPredictor
+    from ultralytics.models.yolo.yoloe import YOLOEVPSegPredictor as YOLOEVPDetectPredictor
     prompts = {}
     for pool, (ref, boxes_truth) in exemplars.items():
         rh, rw = cv2.imread(ref).shape[:2]
-        prompts[pool] = dict(bboxes=np.array([[b[0] * rw, b[1] * rh, b[2] * rw, b[3] * rh] for _, b in boxes_truth], float),
-                             cls=np.array([KINDS.index(k) for k, _ in boxes_truth]))
+        prompts[pool] = (ref, dict(bboxes=np.array([[b[0] * rw, b[1] * rh, b[2] * rw, b[3] * rh] for _, b in boxes_truth], float),
+                                   cls=np.array([KINDS.index(k) for k, _ in boxes_truth])))
     rows, t = {}, 0.0
-    for pic, truth in picked:
+    for pic, raw in picked:
+        truth = truth_kinds(raw)
         frame = cv2.imread(pic)
         h, w = frame.shape[:2]
-        vp = prompts.get(pool_of[pic])
-        if vp is None:
-            continue
-        t0 = time.perf_counter()
-        r = model.predict(frame, visual_prompts=vp, predictor=YOLOEVPDetectPredictor, conf=0.05, verbose=False)[0]
-        t += time.perf_counter() - t0
-        preds = [(KINDS[int(c)], float(s), [float(v) / d for v, d in zip(b, [w, h, w, h])]) for c, s, b in zip(r.boxes.cls.tolist(), r.boxes.conf.tolist(), r.boxes.xyxy.cpu().numpy())]
+        got = prompts.get(pool_of[pic])
+        preds = []
+        if got is not None:                      # a pool with no exemplar gives no boxes: it still counts, as a miss
+            ref, vp = got                        # the boxes belong to the exemplar picture: it is the reference image
+            t0 = time.perf_counter()
+            r = model.predict(frame, visual_prompts=vp, refer_image=ref, predictor=YOLOEVPDetectPredictor, conf=0.05, verbose=False)[0]
+            t += time.perf_counter() - t0
+            preds = [(KINDS[int(c)], float(s), [float(v) / d for v, d in zip(b, [w, h, w, h])]) for c, s, b in zip(r.boxes.cls.tolist(), r.boxes.conf.tolist(), r.boxes.xyxy.cpu().numpy())]
         rows[pic] = dict(preds=[(k, s, [round(v, 5) for v in b]) for k, s, b in preds],
-                         truth=[(k, [round(float(v), 5) for v in b]) for k, b in truth])
+                         truth=[(k, [round(float(v), 5) for v in b]) for k, b in truth if k in KINDS])
     save('yoloe11s_visual', rows, t, len(rows))
     print('yoloe11s_visual', len(rows), 'pictures', flush=True)
 
