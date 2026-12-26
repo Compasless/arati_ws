@@ -281,6 +281,33 @@ No dive mission starts until `shield_max_depth_m` is set. Keep it well above the
 than any depth your mission asks for, by 0.12 m or more: a dive overshoots by that much. The SAUVC
 gate is passed at 1.0 m, so its missions need 1.12 m here and do not start with less.
 
+#### Flash both chips, from the same build
+
+Both chips take the build of the `srot-control-board` repository's **main** branch. From a checkout of that repository, on the dev PC:
+
+```bash
+pio run -e esp32-icm-arati -t upload      # the ESP32, the vehicle's flight controller
+pio run -e pico -t upload                 # the Pico 2, the thruster co-processor
+```
+
+The first Pico flash: hold **BOOTSEL** while plugging its USB in (the UF2 bootloader). Flash the ESP32 and the Pico together, from one checkout: revision 31 has a cause that sits in the Pico, so one chip alone is not the build.
+
+**Warning:** export the parameters first (Bondor, **Parameters**, **Export**). The file carries the `CAL_*` sensor calibration. A build that
+changes `PARAM_DEFAULTS_VER` writes every parameter back to its default. A board last flashed before the August 2026 partition change needs one
+erase, `pio run -t erase`, then the upload, then the parameters imported again. Full procedure: the firmware's `PARAMETERS.md`.
+
+#### Tape the props, then place them on the map
+
+Tape each prop's place from a wall of the pool to 5 cm, on both axes. The bar the props set is 5 cm (`trajectories.md`). In Batighor's
+**Map** view use **Move props**: drag the prop to where it stands. A placed prop is `measured: false` ("placed by hand") until it has been surveyed. A
+measured gate is swum to by the map when it is out of sight, and a prop placed by hand is searched for (`course-file.md`), so the difference matters on the day.
+
+#### The course, by hand
+
+The course is one file on Kutum, `~/arati/deck/courses/pool.yaml`. For today's pool it holds the floor depth and the shield limit (step 0),
+the props, and any drawn ways under `ways:`. Draw a way in the Map view (**Draw the way**, then **Keep it as**, with a name) and check
+it on the map before a run: `arati.follow('name')` swims it, and a way that is not on the map is refused by name.
+
 ### 1. Power up and connect
 
 1. Kill switch **OFF**. Connect the batteries. Plug the Ethernet tether into the pilot PC.
@@ -314,6 +341,11 @@ Open Bondor, **Connect**, transport **TCP**. Wait for **Link OK** and **DISARMED
 - **Setup > Sensors > Zero depth** with the vehicle at the surface. **Depth** then reads about zero.
 
 A missing value shows `--`. Treat that as a fault to fix, never as zero.
+
+**Read the revision before anything arms.** On Kutum, `arati-check` grades the board's behaviour revision and says when it is too old. For
+the drawn lines (`follow`) it must be **32 or later**. `vision.over` needs 30, `go_to` by name needs 27 (its move is `go_to_seen`), and a curved
+measured leg needs 26. Below those, the host refuses the move. `vision.through` and `vision.touch` below 29 steer on the picture, not on the board. The revisions and what each one lets a mission do:
+[firmware-revisions.md](.claude/context/platform/firmware-revisions.md).
 
 ### 3. Check it wet, in Bondor, tether on
 
@@ -387,6 +419,40 @@ python3 tools/pool/batighor_desktop.py kutum.local --god        # god mode: came
 
 God mode needs the Zenbook Duo's two screens and no Lichtblick already open; it refuses rather
 than half do it. Nothing in the app is needed to fly: `arati-up` and the commands below are.
+
+### Cameras, height and the floor: before any leg
+
+Do this on Kutum, with the vehicle on the surface, before step 5:
+
+```bash
+ros2 run arati_vision vision_check                        # every camera and detector: exits 1 on a FAIL
+ros2 run arati_vision vision_check --camera forward --require-class gate
+arati-up vision:=true localization:=true pool_depth_m:=1.60   # the bottom-tracking switches, with the floor's height taped
+```
+
+1. **The height.** `pool_depth_m` is metres from the downward lens to the floor, with the hull at the surface. An error in it is the same error in
+   every distance: 2 % of height is 2 cm in a metre.
+2. **Is the board taking the flow?** Hold the hull over the floor by hand, disarmed, and read
+   `ros2 topic echo --once /arati/velocity_uplink/status`. It must end `the board is accepting`. Anything else stops the day here.
+3. **Is it the right way round?** Mark, slide the hull 30 cm forward by hand along a tape, then `arati travel --phase mark` and `arati travel`.
+   Forward and right are positive. A wrong sign means no measured leg and no vision verb until it is fixed.
+4. **Let one dive measure the floor**: `arati set_depth --target -0.7`, over flat floor. Then `ros2 topic echo --once /arati/flow/height_source`.
+
+Each of these is written down before the next one starts. The bottom-tracking details, with the tape, are in
+[pool-day.md](.claude/context/platform/pool-day.md#the-bottom-tracking-run).
+
+### 4b. Film a flare and a drum at taped distances
+
+Before the first run that must find them, record how a box's size reads distance in this pool. Tape 2, 4, 6 and 8 m from the forward camera
+(the one that sees a flare ahead) to the face of a flare and of a drum, one distance at a time, the hull at the surface and still. Film each distance for 20 seconds.
+
+```bash
+tools/pool/pool_record.sh record --full films-2-8m      # --full keeps the raw camera images: it is big
+```
+
+Write down, for each distance: the tape reading, the light (sun or shade on the water), the depth, and the file name. The films are the input to
+Galena's labelling, and this is the open question the ledger gives for knowing a prop: how a box's size reads distance in real water
+(`galena/README.md`, `arati-137o`). Nothing is known about it until those films are read.
 
 ### 5. One command at a time, tether on
 
@@ -531,6 +597,22 @@ sudo poweroff                               # then wait 10 s before pulling the 
 Before `arati-down`, read what happened: `arati-bb show latest` prints the last blackbox's
 verdict and timeline, and `arati-runs` lists every run folder with its size. Back on the dev
 PC, `kutum/backup.sh fh1m@kutum.local --runs` copies the recordings.
+
+### The order to trust things
+
+Trust each one only after the one before it has been seen working, in this order, with what must be seen before going on:
+
+| step | trust it when you have seen | the number to read |
+|---|---|---|
+| 1. the hold: depth and the hull still | the depth readout matches the depth asked for, and holds there while you watch it | the depth readout against the depth asked for |
+| 2. a timed or measured leg | `travel` says the leg's metres, forward and right, the right way | the metres against the tape |
+| 3. a turn, then a curved measured leg | the heading the hull reads is the one asked for | the heading readout |
+| 4. a drawn line, `follow` | `mission line_check` ends where it began | 5 cm for every 8 m (the bar) |
+| 5. a gate, `go_to` or `vision.through` | the hull is in front of it, seen in the picture | the `Went` line and the `where` line |
+| 6. a flare, `vision.touch` | the board felt it (`touched`), and the flare is where the map says | the `VisionResult` line |
+
+Stop at the first step that does not do what it says, and go back one step. The reason is in the cases above: each later step
+trusts the one before it.
 
 ### The files you may edit
 
