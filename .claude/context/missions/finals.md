@@ -8,6 +8,12 @@ order, what it does when a step fails, what has only been simulated, and what th
 **State: BUILT, NEVER FLOWN.** The first finals flown in the simulator with nothing given (no radio, no dropper, a map as seen from
 the deck) scored 77.6, 98.5 and 5 points on 27 December 2026 (ledger 197). It has not been flown in water. Nothing newer than 2026-12-18 has flown in water.
 
+**The picture is one simulated run.** The final below is the deck's own map of one run of `sauvc_full` on an arena nobody had flown: where the hull really was, and when each golf ball fell. The closest the hull came to the orange flare's middle was 0.97 m, outside its 0.65 m keep-off. No score is shown.
+
+![One simulated final, from above: the way of the hull, the balls that fell, the orange flare and the surfacing square](../../../docs/assets/diagrams/finals-run.webp)
+
+*simulated; no radio, no dropper, the map as seen from the deck; it came up 3 m beside the square*
+
 ## The plan it follows
 
 The owner's plan for the finals, in order: **go through the gate, find all three flares, hit them in the order given, put a

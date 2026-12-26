@@ -1,5 +1,9 @@
 # Swimming a line: `arati.follow`
 
+![The line check on the pool's start, to scale: a loop of 9.6 m that must end where it began](../../../docs/assets/diagrams/pool-line-check.webp)
+
+The picture is the line check (`mission line_check`), drawn to scale on the start. Its loop is the mission's own, and it has not been swum in water.
+
 A line is a list of points in the pool. The board draws one smooth curve through them and swims it. This page says what to
 write, what the board does with it, what a mission gets back, and what has only been simulated. It is written against
 `src/arati_planner/arati_planner/dsl_position.py` (`follow`), `src/arati_control/arati_control/line.py` (the points) and the
@@ -123,6 +127,14 @@ of 100 in the simulator. The bar is 10 cm. On firmware 32 a line that loses the 
 firmware's main branch; these figures are simulated, not water. Keep the camera on the whole line.
 
 The bar the props set is 5 cm off the line in 95 of 100 runs with the camera. Nothing above has been measured in water.
+
+![Ten seconds without the bottom camera: twelve runs of one way, and where each ends](../../../docs/assets/diagrams/blind-way.webp)
+
+Simulated, not water, firmware revision 33: the same seven-point way twelve times, the bottom camera off from 8 s to 18 s (amber). As swum,
+the ends lie 16 cm from the drawn end at the median and 42 cm at worst, and up to 72 cm apart. The simulator draws the camera's metre up to
+a few per cent out, as before a pool is taped. With each track's metre taken out, the ends lie 7.3 cm from the drawn end at the median and
+19 cm at worst, and 32 cm apart. The ledger's entry 183 gives 6.3 cm (median) and 13.0 cm (95 %) for ten seconds with the metre right, over 96
+lines of 3 to 6 points, so these twelve are not the same sample. The 10 cm bar is to scale in the zoom.
 
 ## Heading along a line
 
