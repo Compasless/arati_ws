@@ -17,7 +17,7 @@ from arati_planner.missions.competition_config import (
     SAUVC_MODEL,
     SAUVC_TETHER_PAUSE_S,
 )
-from arati_planner.swim import go_on, hold_place, swim, turn_by
+from arati_planner.swim import go_on, hold_place, turn_by
 
 MAX_DEPTH_M = -SAUVC_MAX_DEPTH_M
 DIVES_TO_M = -SAUVC_GATE_PASS_DEPTH_M
@@ -61,11 +61,14 @@ def in_front(arati, course) -> None:
         if not (at.known or at.told):
             return
         ahead, right = (at.range_m * f(math.radians(at.bearing_deg)) for f in (math.cos, math.sin))
-        if not abs(right) > ahead or arati.clear and arati.clear.beside(right):         # and nothing when nobody measured how far it is
+        if not abs(right) > ahead:                      # and nothing when nobody measured how far it is
             return
         arati.note('gate', f'{ahead:.1f} m ahead and {right:+.1f} m to the right: getting in front of it first')
-        swim(arati, ahead - FRONT_M)
-        swim(arati, right, axis='sway')
+        # Bow first and round what must not be touched, never sideways: on 9.7 m to port, where nobody looked, it swam into the orange flare that it
+        # had on its map, and the final was over (simulated, 2026-12-27).
+        turn_by(arati, math.degrees(math.atan2(right, ahead - FRONT_M)))
+        go_on(arati, math.hypot(right, ahead - FRONT_M))
+        turn_by(arati, course - arati.held_heading())
         arati.search(GATE, how='look', seconds=20)
         turn_by(arati, course - arati.held_heading())
 

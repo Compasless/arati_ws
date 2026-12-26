@@ -169,14 +169,15 @@ def _found_at(monkeypatch, places):
             at.range_m, at.bearing_deg = places[0] if len(places) == 1 else places.pop(0)
         return at
     pool.where = stands
-    monkeypatch.setattr(sauvc_navigation, 'swim', lambda _a, m, speed=0.4, axis='surge': (legs.append((axis, round(m, 1))), (0.0, False))[1])
+    monkeypatch.setattr(sauvc_navigation, 'go_on', lambda _a, m: legs.append(round(m, 1)))
     return pool, legs
 
 
 def test_a_gate_found_from_the_side_is_got_in_front_of_first(monkeypatch):
     pool, legs = _found_at(monkeypatch, [(5.0, -70.0), (5.0, -70.0), (3.6, 10.0)])         # asked for the map's place first
     sauvc_navigation.run(pool)
-    assert legs == [('surge', -1.3), ('sway', -4.7)] and pool.sent.count('through') == 1
+    # Bow first, 1.3 m back and 4.7 m to port of where it is; sideways it swam into the orange flare it had on its map (simulated, 2026-12-27).
+    assert legs == [4.9] and round(pool.did('yaw_left')[0][1][0]) == 105 and not pool.did('move_distance') and pool.sent.count('through') == 1
     assert pool.sent.index('through') > len(pool.sent) - 6 and ('gate', 'passed', True) in pool.notes
 
 
@@ -199,7 +200,7 @@ def test_a_gate_glimpsed_and_lost_was_not_passed(monkeypatch):
                 at.known = False
         return at
     pool.where = stands
-    monkeypatch.setattr(sauvc_navigation, 'swim', lambda *_a, **_k: (0.0, False))
+    monkeypatch.setattr(sauvc_navigation, 'go_on', lambda *_a: None)
     sauvc_navigation.run(pool)
     assert pool.sent.count('through') == 2, 'the first crossing saw nothing, so it goes again'
     assert [ok for n, _, ok in pool.notes if n == 'gate'][-1] and [ok for n, _, ok in pool.notes if n == 'gate'].count(False) == 1
