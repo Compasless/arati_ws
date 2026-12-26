@@ -554,7 +554,53 @@ def command_set():
     return '\n'.join(o)
 
 
-for name, fn in (('finals-plan', finals_plan), ('line-check', line_check_loop), ('command-set', command_set)):
+
+# ── 9. the filter over time: prediction every step, corrections when they come
+def filter_time():
+    import math
+    W, H = 830, 430
+    x0, x1 = 170, 806
+    o = [head(W, H, 'The filter over time: prediction every step, corrections when they arrive')]
+    o.append(f'<rect width="{W}" height="{H}" fill="#000"/>')
+    o.append(txt(24, 36, 'The filter over time: uncertainty grows, and each correction shrinks it', 'h'))
+    o.append(txt(24, 58, 'An illustration of the rule: the times are not a recording. Prediction runs on every IMU step.', 'l'))
+    def tx(s): return x0 + (x1 - x0) * s
+    lanes = [('IMU, predict', 110, SEA_L), ('camera flow', 160, TEAL), ('depth (Bar30)', 210, SEA_L),
+             ('pool fix', 260, AMBER), ('uncertainty', 330, RED_L)]
+    for name, y, col in lanes:
+        o.append(txt(24, y + 4, name, 'l'))
+        o.append(f'<line x1="{x0}" y1="{y}" x2="{x1}" y2="{y}" stroke="{RULE}" stroke-width="1"/>')
+    # the IMU: a fine comb, every step
+    for i in range(0, 220):
+        s = i / 220
+        o.append(f'<line x1="{tx(s):.1f}" y1="{lanes[0][1]-6}" x2="{tx(s):.1f}" y2="{lanes[0][1]+6}" stroke="{SEA_L}" stroke-width="0.8"/>')
+    corrections = {1: [0.12, 0.31, 0.47, 0.66, 0.85], 2: [0.22, 0.52, 0.78], 3: [0.40]}
+    for lane, times in corrections.items():
+        y = lanes[lane][1]
+        for s in times:
+            o.append(f'<line x1="{tx(s):.1f}" y1="{y-12}" x2="{tx(s):.1f}" y2="{y+12}" stroke="{lanes[lane][2]}" stroke-width="2.4"/>')
+    # the uncertainty: grows between corrections, drops at each one
+    events = sorted([s for times in corrections.values() for s in times])
+    pts = []
+    sigma = 0.2
+    prev = 0.0
+    for i in range(0, 221):
+        s = i / 220
+        for e in events:
+            if prev < e <= s:
+                sigma = max(0.06, sigma * 0.45)
+        sigma = sigma + 0.9 * (s - prev) if s > prev else sigma
+        prev = s
+        y = lanes[4][1] - min(sigma, 0.9) * 60
+        pts.append(f'{tx(s):.1f},{y:.1f}')
+    o.append(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{RED_L}" stroke-width="1.8"/>')
+    o.append(txt(24, 360, 'a correction ties the estimate to a measurement and shrinks it', 'v'))
+    o.append(txt(24, 378, 'with its own noise: a flow sample is not a depth sample.', 'v'))
+    o.append(txt(24, 400, 'Source: src/arati_localization/arati_localization/inekf.py (predict, and the update_* corrections).', 'l'))
+    o.append('</svg>')
+    return '\n'.join(o)
+
+for name, fn in (('finals-plan', finals_plan), ('line-check', line_check_loop), ('command-set', command_set), ('filter-time', filter_time)):
     p = OUT / f'{name}.svg'
     p.write_text(fn())
     import xml.etree.ElementTree as ET

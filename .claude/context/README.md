@@ -39,6 +39,7 @@ engineers who began again.
 10. [Cross-repo contract — arati_ws ↔ SROT ↔ Bondor](platform/cross-repo-contract.md)
 11. [The Pi↔SROT vision/control split](platform/vision-control-split.md)
 12. [System harmony — the four rules, the timing budget, and the settled negatives](platform/system-harmony.md)
+12a. [Physics and filters: how the vehicle's motion is estimated](platform/physics-and-filters.md)
 13. [Kutum — the compute module](kutum/README.md)
 14. [The Pi + AI HAT+ vision box — the measurement that chose the companion](kutum/pi-hailo-vision-box.md)
 
