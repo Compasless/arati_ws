@@ -1,318 +1,225 @@
 # Mission DSL and client API
 
-Three layers, one action:
-
-1. **`AratiMission`** — the mission language. What you call inside `def run(arati)`.
-   [`arati_dsl.py`](../../../src/arati_planner/arati_planner/arati_dsl.py)
-2. **`AratiClient`** — the blocking action client underneath it: deadlines, cancellation,
-   typed failures. [`client.py`](../../../src/arati_planner/arati_planner/client.py)
-3. **`Arati`** — the manager-side facade that *implements* the verbs. Mission code never
-   instantiates it. [`arati.py`](../../../src/arati_control/arati_control/arati.py)
-
-Every verb in [`command-reference.md`](command-reference.md) is reachable from all three.
-
----
+What a mission file may call, in plain words. Each command says what it answers and what happens when it fails. The code is
+`src/arati_planner/arati_planner/` (`arati_dsl.py` and its `dsl_*.py` mixins, `vision_dsl.py`, `go_to_thing.py`). This page
+names only what those files define. No command was added or renamed for this page. The generated list of board verbs is
+[commands.md](../reference/commands.md).
 
 ## A mission
 
+A mission is one Python file with a `run(arati, log=None)` function, in `src/arati_planner/arati_planner/missions/`. Copy one to
+the deck to change it (`mission --new my_route --from pool_route`). The rule every mission keeps: arm after the countdown,
+and surface and disarm in a `finally`, so a failed step still brings the hull up.
+
 ```python
-from arati_planner.client import TaskAbandoned
-
 def run(arati, log=None):
-    arati.mission_reset()              # clear old state, re-zero depth at the surface
-    arati.use_budget(900, reserve_s=45)
-
+    arati.mission_reset()                       # the barometer's zero, and an empty map of what is seen
+    arati.countdown(10)                         # the tether window, on this host, before arming
     try:
         arati.arm()
-        arati.set_depth(-0.8)
-
-        with arati.task('gate', deadline_s=120):
-            if arati.vision.align('gate', yaw=0, lat=0, gain=30, duration=60):
-                arati.vision.move('gate', fwd=None)     # drive through
-    except TaskAbandoned:
-        arati.note('gate', 'ran out of time', success=False)
+        arati.set_depth(-0.7, timeout=30)       # depth is negative below the surface
+        arati.move_forward(3.0, gain=40)
     finally:
-        arati.surface()
-        arati.disarm()
+        try:
+            arati.surface()                     # always the last movement
+        finally:
+            arati.disarm()
 ```
 
-Run it with `ros2 run arati_planner mission <name>`. The `finally` block is not optional
-style: a mission that raises must still surface and disarm.
+`mission NAME --dry-run` prints every command the mission would send and sends nothing. It fails on a misspelt command, a
+move before `arm`, a move after `surface`, a positive depth, and a mission that does not surface and disarm.
 
----
+## The board's own moves
 
-## Moving
+These are one `SROT_MOVE` each, braked and held by the board. They hold depth and heading on the board, so they need a healthy
+barometer. An unhealthy one refuses every one of them, and the hull arms and does not move.
 
-```python
-arati.arm(timeout=15.0)
-arati.disarm(timeout=20.0)
-arati.set_mode('STABILIZE')
+| command | what it does | when it fails |
+|---|---|---|
+| `arm(timeout=15, required=True)` | arms the board | raises, unless `required=False` |
+| `disarm(timeout=20)` | disarms | raises |
+| `set_mode(name, timeout=8)` | sets a mode (`DEPTH_HOLD`, `POS_HOLD`, ...) and checks it took | raises |
+| `set_depth(m, timeout=0, settle=0)` | goes to depth `m` and holds it | the refusal is raised as `MoveFailed` or `MoveRejected` |
+| `move_forward(s, gain=80)` · `move_back` · `move_left` · `move_right` | a timed push, `s` seconds at `gain` percent | the board's refusal is raised |
+| `move_arc(s, yaw_rate_deg_s)` | a timed forward arc; positive turns right | raises |
+| `turn(deg)` | turns to an absolute heading `deg` (0 to 360) by the short way | raises when the board does not reach it |
+| `yaw_left(deg)` · `yaw_right(deg)` | turns by `deg` | raises |
+| `style_roll(flips=1)` | rolls `flips` full turns | raises |
+| `pause(s)` | holds still for `s` seconds; `require_xy=True` fails unless flow holds the place | raises |
+| `stop()` | stays at depth and stops moving | never refused |
+| `surface(timeout=60)` | comes up, waiting up to `timeout` seconds for the depth to read about zero. Nothing may follow it except `disarm` | raises when refused |
+| `head()` · `held_heading()` | the heading now, and the heading the board holds | `NaN` when none came back: check it |
+| `fire(channel)` | activates a board payload channel, 1 to 16 | refused for channel 0, which is unassigned, and for a channel the payload is not wired to |
+| `mission_reset()` | clears the map of the run and zeroes the barometer | never |
 
-arati.set_depth(-0.8, timeout=30)          # negative metres = below the surface
-arati.move_forward(3.0, gain=40)           # seconds, and a thrust CAP
-arati.move_left(2.0, gain=35)
-arati.turn(90.0)                           # absolute heading; direction chosen for you
-arati.yaw_right(45.0)                      # relative
-
-arati.stop()                               # the board's MOVE_STOP brake
-arati.pause(2.0)                           # hold station: the board's MOVE_HOLD
-arati.fire(DROPPER_1_CHANNEL)              # a board channel, by name from competition_config
-arati.surface()                            # the LAST motion: every verb above re-enters AUTO
-```
-
-**`gain` is a ceiling, not a target.** **Depth is negative.** Both are worth saying twice.
+**Warning:** `surface()` is the last movement. A cleanup that ends in `surface(); stop()` is wrong, and the host refuses
+anything after `surface`.
 
 ## Seeing
 
-```python
-arati.vision.align('gate', yaw=0, lat=0, gain=30, duration=30, fallback=creep)
-arati.vision.move('gate', fwd=80, mode='area', gain=35)
-arati.vision.through('gate')                 # one move of the board's, through its middle and 1 m on
-arati.vision.touch('flare_red')              # the bow into it, 0.4 m on, and back off
-arati.vision.over('drum_blue')               # find it ahead, end with the downward camera above it
+The forward camera is the default (`use_camera`). Each sighting is a class name from the model's list.
 
-arati.detected('gate')                 # seen within the last second?
-arati.wait_for('gate', timeout=8)      # block until seen
-arati.follow('warmup')                # a line drawn on the pool map, or points: [(3, 0), (5, 2)]
-arati.search('gate', how='forward')    # look for it, 30 s at most; True when seen
-arati.where('gate')                    # 'left' | 'center' | 'right' | 'unknown', and .known, .range_m, .bearing_deg
-arati.can_see('gate')                  # ...and if not, why not
-arati.side_on('fire', 'bin')           # which side of the structure the symbol is on
-arati.outline('gate')                  # the largest contour, when segmentation is on
-```
+| command | what it answers | when it fails |
+|---|---|---|
+| `detected(cls, camera=None, stale_after=1.0)` | `True` when `cls` was seen in the last `stale_after` seconds | `False` |
+| `wait_for(cls, timeout=10)` | blocks until `cls` is seen, or `timeout` passes. `True` when it was seen | `False`; the hull is not moved |
+| `where(cls)` | `'left'`, `'center'`, `'right'` (or `'unknown'`) in the picture now, as a string, and more: `.known` (seen now or on the map), `.told` (on the course's map, never seen), `.range_m`, `.bearing_deg` (right positive), `.sure_m` (how well known), `.ago_s`, `.pictures` | a string that is `'unknown'` and `.known` `False` |
+| `can_see(camera=None, timeout=1)` | whether the camera can see at all: `'ok'`, a reason it cannot, or `None` if it is not known | `None` |
+| `side_on(symbol, structure='gate')` | left, right or centre of a gate's own middle, not the frame's | `'unknown'` when it cannot tell |
+| `where_offset(cls)` | the sideways offset in the picture, from -1 to +1 | the offset of the last sighting, or `None` when there is none |
+| `outline(cls)` | the largest outline in the latest contours, or `None` | `None` |
+| `save_evidence(camera=None, tag='evidence')` | saves the next picture, boxes drawn, into the run folder | nothing is saved when no picture comes in 2 s |
 
-`detected()` asks about a **window**, not a single frame — a class that flickers out of
-individual frames still counts as present for a second. An `if detected()` runs once; a
-moving search needs a loop.
+`where()` is a string, so `if arati.where('gate') == 'left':` works. The other fields come with it.
 
-### Reading a vision result
-
-Both verbs return a result that is truthy only when the target was actually reached, and that
-carries what the camera last saw:
-
-```python
-res = arati.vision.align('hole', lat=0, duration=25)
-res.status        # 'ALIGNED' | 'LOST' | 'TIMEOUT' | 'NO_CAMERA' | 'ABORTED' | 'DRIFTED' | 'FAILED'
-                  # a pass-through move: 'ESTIMATED_CROSSING' | 'COMMIT_UNVERIFIED'
-res.saw_target    # was it ever seen?
-res.x_px, res.y_px  # signed pixels from centre at the last sighting; NaN if never seen
-res.last_err_px   # residual from the goal
-res.fill          # how much of the frame it filled (move)
-res.fired         # the board's answer, when a shot was requested
-res.elapsed_s
-```
-
-Check `saw_target` before reading `x_px` — `NaN < threshold` is silently False, so a
-never-seen target slips straight through a naive guard.
-
-## Measuring
-
-```python
-arati.range_to('gate')            # metres, with a sigma
-arati.bearing_to('gate')          # degrees off the nose
-arati.floor_range()               # to the point under the camera
-arati.floor_height()              # height above the floor
-arati.pose()                      # the filter's current estimate
-arati.travel()                    # metres and speed by the downward camera alone; .since(earlier) is a leg
-arati.motion()                    # is the hull actually moving?
-arati.fix_from_prop('gate')       # a position fix from something we recognise
-arati.place_prop('bucket')        # the inverse: where that prop really is
-arati.standoff_for_prop('board')  # how far back to sit for this prop
-arati.hfov_water_deg()            # this camera's real field of view, in water
-```
-
-Every one of these goes through the measured calibration and the flat-port refraction
-correction. They return `None` rather than a guess when the inputs are not there. Before a
-camera's CameraInfo arrives, range and bearing run the same port model on its measured
-field of view, and a fix built from them carries the extra 1.264 deg of an unknown
-principal point; `floor_range` refuses until the calibration is live.
+**Warning:** a box at the edge of the picture is not a place. `where()` returns `unknown` when the picture cuts a thing off, and
+`turn_until_whole` brings it into view.
 
 ## What stands around the hull
 
-Everything a camera has seen since the arm is on one map, which the manager keeps and publishes on `/arati/around`:
-where each thing stands, how sure that is, and what became of it. A mission reads it, so it can go back to a flare it
-saw on the way to the gate:
+The run's map: everything the cameras have seen since `mission_reset`, placed from the hull's own motion, and what the course
+file says.
 
-```python
-for thing in arati.around('flare_red'):       # nearest first; arati.around() is everything
-    thing.range_m, thing.bearing_deg          # from the middle of the hull, + right of the bow
-    thing.sd_m, thing.hits, thing.ago_s       # how well known, from how many pictures, how long ago
-arati.mark(thing, 'done')                     # 'done', 'tried', 'avoid': left out of around() from now on
-arati.held_heading()                          # the heading the board is holding, not the one it rocks through
-
-```
-
-`arati around` prints the same map. Places are metres on the downward camera's path from the arm, so with no path there
-is no map, and a new arm begins a new one. `arati.search(name, how='last_seen')` turns to it. How far a place is off is in measured-bars 167.
-
-`arati.go_to_seen(name, axes='turn,ahead', target=2.0, speed_mps=0.2, timeout=30)`, 2 m being what it stops short by, hands the flight to the board (firmware revision 27): it
-keeps the place itself and closes on it at 500 Hz, through pictures that miss the thing. A target below zero goes that far past it (revision 29). `align`, `through`, `touch` and
-`over` use it where the board has it, and steer from the Pi where it does not.
-
-## Navigating to something known
-
-```python
-arati.use_course('sauvc26')       # load the venue's priors
-arati.start_at()                  # on the start mark: (0, 0), facing bearing 0
-arati.acquire('gate')             # search until it is in view
-arati.goto_prop('drum')           # approach something at a known place
-arati.anchor_on('gate')           # take an absolute heading from a known bearing
-arati.absolute_heading()          # ...and read it back
-```
-
-Course files live in `arati_localization/courses/`, and your own copy in `~/arati/deck/courses`
-wins over the packaged one — so a survey on competition day needs no rebuild. The full order is
-`$ARATI_COURSE_DIR`, the deck, the legacy `~/.arati/courses`, then the package.
-
-A course also carries the venue's floor, and `use_course` hands it to optical flow while the
-mission runs, so the depth that scales every flow velocity comes from the venue file rather
-than a launch argument:
-
-```yaml
-pool:
-  depth_m: 1.6        # what flow assumes
-  depth_min_m: 1.2    # where a sloping floor really lies; widens flow's sigma
-  depth_max_m: 1.6
-```
-
-A course with no `depth_m` leaves flow on the `pool_depth_m` it was launched with, and the
-log says so. Prop widths live in one other file, `target_geometry.yaml` (deck copy
-`~/arati/deck/target_geometry.yaml`), keyed by class, and follow every target switch.
-
-## Managing the run
-
-```python
-arati.use_budget(900, reserve_s=45)         # the clock starts on a successful arm
-
-v = arati.worth_attempting('torpedo', points=300, worst_case_s=120,
-                            fallback_s=25, fallback_points=100)
-if v.mode == 'full':      ...
-elif v.mode == 'fallback': ...                # e.g. fire blind, keep the points
-                                              # v.mode == 'skip' → do not start
-
-with arati.task('torpedo', deadline_s=90):   # cancels the goal in flight at the deadline
-    ...
-
-arati.note('navigation', 'unconfirmed: blind transit', success=False)
-arati.countdown(10)                          # tether-removal banner
-arati.log_scoreboard()                       # what happened, verb by verb
-```
-
-Without `use_budget()` nothing is rationed — every verdict is "attempt, full". That is the
-opt-out: not calling it.
-
-### A declared plan
-
-For a run of several tasks, declare them and let the DSL fly the list:
-
-```python
-arati.use_budget(900, reserve_s=60)
-arati.run_plan([
-    arati.step('gate',   points=100, worst_case_s=120, run=gate,
-                fallback=blind_transit, fallback_s=25, fallback_points=40),
-    arati.step('bins',   points=200, worst_case_s=180, run=bins),
-    arati.step('flares', points=50,  worst_case_s=90,  run=flares),
-])
-```
-
-`run_plan` asks the budget for a verdict **between** steps, from the live clock — never once, up
-front, because by the second task the clock has moved and the world has changed. Per step it:
-
-| | |
+| command | what it answers |
 |---|---|
-| the verdict | runs the full body, the fallback, or nothing |
-| the deadline | each body runs inside its own `task(...)`, so an overrun is cancelled in flight |
-| `TaskAbandoned` | caught — **a task that cannot be finished must not cost the run** |
+| `around(name='', marked='')` | the things that surely stand there, nearest first. `marked=''` leaves out what is marked done or avoid. `[]` when there are none |
+| `remembered(name)` | where `name` stands by the best there is: the run's map, then the place the board keeps. Nearest first |
+| `told(name)` | where the course file says `name` stands: put there from the deck, not seen |
+| `around_now()` | the map as it last came, without waiting. `{}` when it is old |
+| `mark(thing, what)` | writes what became of a thing: `'done'`, `'tried'`, `'avoid'`, or `''` |
+| `never_touch(names)` | says to the manager, and by it to the board, the things to bow round on any line |
 
-`run` and `fallback` are **callables**, never verb names: a mechanism that accepts a verb name can
-be pointed at `disarm` by a config edit. `order='by_value'` sorts by points per second first — use
-it to decide what to *drop*, not the order to swim, because it does not know where the props are.
+Each item has `name`, `ahead_m`, `right_m`, `range_m`, `bearing_deg`, `sd_m` (how well its place is known, in metres), `ago_s`,
+`hits` (pictures that showed it) and `mark`.
 
-It returns `[(name, outcome)]` with outcome one of `full`, `fallback`, `skipped`, `abandoned`.
+## Moves to a seen thing
 
-`task()` is what turns a deadline into a *clean* abandonment: the in-flight goal is cancelled
-(the vehicle brakes and neutralises as with any cancel) and `TaskAbandoned` is raised so the
-mission takes its fallback. Nested tasks keep the earlier deadline, and the safety verbs are
-never blocked by one.
+### `vision.align`, `vision.move`, `vision.through`, `vision.touch`, `vision.over`
 
-## Configuring vision live
+These are the vision verbs. Each one is one goal to the manager and returns a `VisionResult`. The result is truthy only when the
+goal was reached. Read `res.reason` (for example `ALIGNED`, `LOST`, `TIMEOUT`, `ABORTED`) and `res.committed` before choosing
+the next step.
 
-```python
-arati.use_camera('downward')       # switch the sticky camera and the live detector
-arati.set_model('sauvc_sim')
-arati.set_classes('final_gate')
-arati.set_conf(0.15)
-arati.set_vision_param('lost_grace_s', 1.5)   # a manager tunable, for this mission
-arati.pause_detector('forward')
-arati.resume_detector('downward')
-arati.save_evidence('forward', 'after_align')  # write the annotated frame beside the run
-```
-
-Setting a model or class aborts loudly if the detector node is not on the graph. That is
-deliberate: the alternative is a mission that idles forever against a target nothing is
-looking for.
-
-## The escape hatch
-
-Any name the DSL does not define is forwarded to the raw client, so a new verb works from a
-mission before anyone writes a wrapper:
-
-```python
-arati.send('mission_reset')
-arati.calibrate_depth()           # reaches the action server through the same path
-```
-
----
-
-## Underneath: `AratiClient`
-
-```python
-from arati_planner.client import AratiClient, MoveRejected, MoveFailed, TaskAbandoned
-
-client = AratiClient(node)
-client.wait_for_connection(timeout=15.0)
-result = client.send('move_forward', duration=5.0, gain=60.0)
-client.cancel_active()                 # from another thread, or a deadline
-client.last_goal_id                    # the same 8 hex characters the manager logs
-```
-
-| Exception | When |
-|---|---|
-| `MoveRejected` | the server refused the goal |
-| `MoveFailed` | it ran and reported failure — including a verb the manager does not know |
-| `MoveTimeout` | no result inside the budget |
-| `TaskAbandoned` | a task deadline passed; the goal was cancelled |
-
-`MoveFailed` (and `MoveTimeout`, which is one) carries **how** it ended, as `exc.code` and
-`exc.code_name`, the same values as `Move.Result.code`:
-
-| code | means | what a mission usually does |
+| verb | what it does | gives back |
 |---|---|---|
-| `DENIED` | refused before it started: an unknown verb, a bad field | a bug in the mission; stop |
-| `FAILED` | could not be done: a board failure or cancellation, or an exception | read the reason and `connect --watch`; surface |
-| `TIMEOUT` | a deadline passed with no answer | retry once, or move on |
-| `ABORTED` | cancelled, by the operator or an abort | stop; someone meant it |
-| `PREEMPTED` | a newer goal took over | usually expected |
+| `vision.align(target, lat=…, yaw=…, err=40, duration=20)` | holds the target at a pixel offset on the chosen axes. The depth is not moved | `ok` when centred |
+| `vision.move(target, fwd=…, mode='area')` | drives forward until the box fills the fraction asked for | `ok` when the fill is reached |
+| `vision.through(target, beyond=1.0, search=None)` | one move of the board's: sideways into line with a gate and on through it, `beyond` metres past | `ok` (or `ESTIMATED_CROSSING`), and `committed` |
+| `vision.touch(target, push=0.4, back=0.8, search=None)` | runs the bow into a pole, keeps it on the pole, pushes `push` metres past, then backs off `back` metres | `touched` when the board felt the hull stop at the pole |
+| `vision.over(target, search=None)` | brings the downward camera above something on the floor that the forward one sees | `ok` when the board reached the place |
 
-A cancelled SROT move includes the latest board warning received between its
-request and terminal ACK, when available. Arati reports a newer move as the
-reason only if it sent one before receiving the cancellation.
+The `search` argument: `None` never searches, and vision commands never search unless told. `'look'`, `'forward'`, `'left'`,
+`'right'` and `'last_seen'` search the way those words say.
+
+**Warning:** the vision verbs never command depth. Set depth first.
+
+## Going to a thing, by its name
+
+`go_to(name, stop=1.0, speed=0.4, seconds=60, tries=2, search=None, metres=None, way='straight')` goes to a thing the cameras
+saw on this run, in the picture or not, or else to where the map has it. The board flies there in one move, from the place it
+keeps, so a late or missing picture does not move the hull.
+
+| option | meaning |
+|---|---|
+| `stop` | metres left before it, from the middle of the hull. 0 is at it |
+| `speed` | metres a second |
+| `seconds` | the time allowed; then it gives up |
+| `tries` | how often it sets off again, when it loses it on the way |
+| `search` | `None`: it never searches. Otherwise `'look'`, `'forward'`, `'left'`, `'right'` or `'last_seen'` |
+| `metres` | swim this far at the most, and answer `False` when that was not enough |
+| `way` | `'straight'`: turn to it and swim. `'sideways'`: keep the bow and slide. `'curve'`: set off along the bow and arc round to it |
+
+It returns a `Went`: `True` when the hull stands there. `.why` says what came of it, `.left_m` how far off it still is, and the
+log says the same. A thing it was never told to search for, and never saw, is "never seen, and not on the map": it does not move.
+
+`go_to(x, y)` with numbers is different: it drives to a point of the pool on the localization estimate. It is refused before any
+thrust when localization is not usable, or when the estimate is not within `tolerance` of the point. Plan a fix from a prop about
+every 10 m, because the estimate's error grows with the distance travelled since the last one.
+
+`go_to_prop(prop, standoff=1.0)` drives to `standoff` metres short of a course prop, along the line from here.
+
+## Lines
+
+`follow(way, speed=0.3, seconds=120, depth=None, bow='along', avoid=False)` swims a line of points, or a way kept on the map,
+as one smooth curve. It returns `True` when the line was swum to its end. The points, the limits and what the board does are in
+[trajectories.md](trajectories.md).
+
+## Where the hull is
+
+| command | what it answers |
+|---|---|
+| `travel(timeout=1)` | how far and how fast, by the downward camera: `.forward_m`, `.right_m`, `.distance_m`. `None` when nothing publishes it |
+| `travel().since(start)` | the leg from an earlier `travel()`. `None` if the path restarted |
+| `travel_at(t)` | the travel nearest to time `t`, without waiting |
+| `pose(timeout=2)` | `(x_m, y_m, depth_m, yaw_deg)` where the filter thinks the hull is, or `None` |
+| `localization(timeout=1)` | the localization state, or `None` when it does not publish |
+| `motion(timeout=1)` | whether the hull moves the way it is told to |
+| `floor_height(max_age_s=1)` | the height above the floor from the floor's own tiles, or `None` |
+| `fix_position(props=None)` | a position in the pool from bearings to props in view |
+| `fix_from_prop(prop)` | a position from one surveyed prop: range and bearing together |
+| `place_prop(prop, samples=8, commit=False)` | where a prop actually is, from repeated sightings |
+| `start_at(x, y, target=0, tolerance=0.3)` | says where the hull was put down, before any prop is seen |
+| `anchor_on(prop)` · `anchor_heading(bearing_deg=…)` | sets the heading from a prop whose place is known |
+| `absolute_heading()` · `absolute_to_relative(deg)` | the heading in the pool's terms, and the number to give `turn()` |
+
+## Cameras and models
+
+| command | what it does |
+|---|---|
+| `use_camera(name)` | the camera every vision verb uses from now on |
+| `use_both_cameras()` | both detectors run at once, until the next `use_camera` |
+| `camera_usable(name, task=…)` · `camera_available(name)` | whether a task may run on the camera, and whether its detector is on the graph |
+| `set_model(name, camera=None, confirm_s=0)` | switches the detector model. Its `.yaml` sidecar names the classes it emits |
+| `use(model, classes=None)` | a model and its class filter in one call |
+| `set_classes(classes)` | the class filter, without restarting the node |
+| `set_conf(value)` | the confidence threshold, from the next frame |
+| `model_classes(camera)` | the classes the running model can emit, or `None` |
+| `lock_class(target)` | aims the continuity lock at a class. `True` when it took |
+| `pause_detector(camera)` · `resume_detector(camera)` | pauses or resumes inference |
+| `set_detector(**params)` · `set_node(kind, **params)` · `set_vision_param(name, value)` | the escape hatch: any parameter, live. Not a shortcut |
+
+A model is one file set with one stem: `<stem>.hef` (for the chip), `<stem>.pt`, and `<stem>.yaml` (the sidecar). Without the
+sidecar the allowlist is empty and every frame reads `[]`, with every node looking healthy. Check it with `vision_check`
+before a run.
+
+## Plans, clocks and notes
+
+| command | what it does |
+|---|---|
+| `use_budget(total_s=900, reserve_s=45)` | rations the run by the clock. Nothing is rationed until this is called |
+| `task(name, deadline_s=None)` | a `with` block bounded by time. When the deadline passes, the goal in flight is cancelled and `TaskAbandoned` is raised out of the block, so the mission takes its fallback |
+| `worth_attempting(name, points=…, worst_case_s=…)` | `attempt`, `mode` (`'full'`, `'fallback'` or `'skip'`), and the reason and time left |
+| `step(name, points=…, worst_case_s=…, run=…, fallback=…)` · `run_plan(steps)` | a declared plan: each step decided from the live clock, when it comes |
+| `note(name, msg, success=True)` | puts a fact on the scoreboard that no verb reports, for example "gate passed" |
+| `countdown(seconds=10)` | the tether-removal window, on this host, before `arm()` |
+| `log_scoreboard(json_path=None)` | prints a summary of every verb, its outcome and its time |
+
+A budget with a task: the block's deadline is what the budget has left. A nested task keeps the earlier deadline. `stop`,
+`surface`, `disarm` and `pause` are never blocked by a passed deadline.
 
 ```python
 try:
-    arati.move_forward(4.0, gain=40)
-except MoveFailed as exc:
-    if exc.code == Move.Result.TIMEOUT:
-        arati.move_forward(4.0, gain=40)        # one retry
-    else:
-        raise
+    with arati.task('flares', deadline_s=300):
+        ...
+except TaskAbandoned:
+    arati.note('flares', 'ran out of time: the fallback is next')
 ```
 
-The client blocks on purpose. A mission is a script, and a script that reads top to bottom is
-one a tired person can debug at the poolside at midnight.
+## Keeping clear
 
----
+`keep_clear` is a list of things the hull must not touch, with the width each one needs. The SAUVC missions read it from
+`SAUVC_KEEP_CLEAR` in `competition_config.py` (the orange flare, 0.15 m). `KeepClear` answers `blocked(metres)` and
+`beside(right_m)`, and `swim(metres)` goes round what stands in the way. `never_touch(names)` sends the same list to the board.
 
-Related: [`command-reference.md`](command-reference.md) ·
-[`vision-results.md`](vision-results.md) · [`mission-cookbook.md`](mission-cookbook.md) ·
-[`packages/arati_planner`](../packages/arati_planner/README.md)
+## The client underneath
+
+`AratiMission` talks to the manager through `AratiClient` (`client.py`): one action goal per verb (`/arati/move`), with a
+`MoveFailed` or `MoveRejected` when it is not done. `dry_run.py` replaces the client for `--dry-run`, so a mission's commands
+can be read without a vehicle.
+
+| exception | meaning |
+|---|---|
+| `MoveFailed` | the goal ran and did not reach its end. `.code_name` and `.result` say why |
+| `MoveRejected` | the manager refused the goal before it started |
+| `TaskAbandoned` | a `task` deadline passed |
+| `ABORTED`, `PREEMPTED` | a stop was asked for. Let it propagate, and let the `finally` surface and disarm |

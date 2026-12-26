@@ -291,3 +291,16 @@ Flown in the simulator; not run on a board.
 - **32**: a leg whose bow is thrown more than 20 degrees off stops pushing and waits 2 s for the heading to come back, where it ended at once.
 
 Below 32 `follow` is refused. The floor stays 20. Flown in the simulator; not run on a board.
+
+## Revision 33 (srot-control-board, merged to main 2026-12-26: #280, notes #281)
+
+- **33**: one filter that never stops (`control/inertial_way.h`) carries the speed through a gap in the floor's speed. It holds the speed by the
+  accelerometer on the gyro's own level, the thrust model, and what both learnt from the camera. A line, a measured leg or a flight to a
+  thing takes that speed in a gap, and `VM_V` says so. Without floor speed a line is carried for 15 s at most.
+- **33**: the BNO's level wanders by 0.3 degrees, which pulls the ICM's level with it: 0.03 m/s2 of acceleration that is not there. Navigation
+  takes that pull back out; control flies as before.
+- **33**: SURFACE aims 15 cm past zero (`SURFACE_PAST_M`), so a hull zeroed under water still shows its back.
+
+**Warning:** the host still names revision 32 as its current one (`FW_BEHAVIOUR_REV` in `srot_protocol.py`). The firmware reads 33, and
+`test_our_known_current_rev_matches_the_firmware` fails until the host constant and this page are brought to 33 together. The revision 33 figures
+in [trajectories.md](../missions/trajectories.md) are simulated. Nothing of revision 33 has flown in water.
