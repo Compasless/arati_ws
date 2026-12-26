@@ -189,6 +189,29 @@ if arati.vision.over('drum_blue', search='look'):
 The forward camera finds it, the board stops with the bottom camera above it, half a metre off as a rule (it needs revision 30). `align` with nothing but zeros
 then centres in one move of the board's, on the place that camera gives it: a drum is wider than its picture, so it is placed by the edge in sight.
 
+### To a thing, by its name: `arati.go_to`
+
+```python
+arati.go_to('flare_red')                             # to 1 m before it, the bow on it
+arati.go_to('gate', stop=2.0, way='sideways')        # square in front of the gate, the bow as it points now
+if not arati.go_to('drum_blue', seconds=40, search='look'): ...
+```
+
+It goes to what a camera saw on this run, in the picture or not, or to where the pool's map has it.
+
+| | |
+|---|---|
+| `stop=1.0` | metres left before it, from the middle of the hull |
+| `speed=0.4` | m/s, 0.5 at most |
+| `seconds=60` | then it gives up |
+| `tries=2` | how often it sets off, when it loses the thing on the way |
+| `search=None` | it never searches. `'look'`, `'forward'`, `'left'`, `'right'`, `'last_seen'` say how, as in `arati.search` |
+| `metres=None` | swim so far at the most; False when that was not enough |
+| `way='straight'` | the bow turns to it, then it swims. `'sideways'`: the bow stays, the hull slides. `'curve'`: off along the bow and round to it in an arc |
+
+True when the hull stands there; `.why` and `.left_m` of the answer say what came of it, and so does the log. What `keep_clear` names it goes round. It needs the bottom camera; without it the answer
+is False, and the mission decides. `arati.go_to(x, y)` with numbers is the drive to a point of the pool, as before.
+
 ### Along a line: `arati.follow`
 
 The board swims one smooth curve through the points by itself, closed on the bottom camera: a current does not bend it, and a hull that falls behind is waited for.
