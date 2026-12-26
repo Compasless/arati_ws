@@ -5,21 +5,21 @@ order, what it does when a step fails, what has only been simulated, and what th
 `src/arati_planner/arati_planner/missions/sauvc_full.py`, `sauvc_navigation.py`, `sauvc_qualification.py`, and the constants in
 `competition_config.py`. The rulebook is the one the constants cite, at https://sauvc.org/rulebook/.
 
-**State: BUILT, NEVER FLOWN.** The finals run has been run in the simulator as one run (measured-bars section 172). It has not been
-flown in water. Nothing newer than 2026-12-18 has flown in water.
+**State: BUILT, NEVER FLOWN.** The first finals flown in the simulator with nothing given (no radio, no dropper, a map as seen from
+the deck) scored 77.6, 98.5 and 5 points on 27 December 2026 (ledger 197). It has not been flown in water. Nothing newer than 2026-12-18 has flown in water.
 
 ## The plan it follows
 
-The owner's plan for the finals, in order: **go through the gate, find all three flares, hit them in the order given, put the
-ball in the blue drum on the green mat, and go through the gate again.** The mission follows the first four. The return through
-the gate and the drum-set step are not in `sauvc_full` (see "What it cannot do yet").
+The owner's plan for the finals, in order: **go through the gate, find all three flares, hit them in the order given, put a
+ball in the blue drum on the green mat, and come up.** Coming back through the gate earns nothing in a final, so the mission goes to the
+Surfacing Square instead.
 
 ## Points, from the rulebook as the mission states them
 
 | what | points |
 |---|---|
 | the gate, passed | 15 |
-| each flare touched | 20 (60 more when all three are touched in the order given) |
+| each flare whose golf ball drops, by contact or proximity | 20 (60 more when all three drop in the order given) |
 | the blue drum, a ball in it | 30 |
 | surfacing, and 20 more inside the floating Surfacing Square | 5 and 20 |
 | time left: 0.03 for each second left of 900, once at least two tasks are done | 0.03 a second |
@@ -34,11 +34,11 @@ The numbers are from `competition_config.py`.
 |---|---|---|---|
 | 0 | `mission_reset`, `use_budget(900, reserve_s=45)` | zeroes the barometer, clears the map, starts the clock on the first arm | not applicable |
 | 1 | `start` | `use_camera('forward')`, `set_model('gate_flare_drum_ball_v8s_dec26')`, the classes, a 10 s countdown (the tether is pulled), arm, set depth to **-1.0 m** (the gate's pass depth), hold still 3 s, set up the keep-clear list (orange flare, 0.15 m) | arm refused: the run stops. The `finally` surfaces and disarms |
-| 2 | `gate` | searches in turn: forward (25 s), look (40 s), forward (10 s). A first search to the left or right for 10 s is run only when `SAUVC_GATE_SIDE` names a side. When the gate is found it gets in front of it (`in_front`), then `vision.through('final_gate', beyond=1.5)`. Passed by sight: 15 points | if the cameras never see it, it swims on blind until it is about 14 m from the start, and notes "never passed by sight" |
+| 2 | `gate` | taped on the map, it is swum to by the map. Seen from the deck only, the hull goes there first, looking on the way (40 s). Then it searches in turn: forward (25 s), look (40 s), forward (10 s). A first search to the left or right for 10 s is run only when `SAUVC_GATE_SIDE` names a side. When the gate is found it gets in front of it (`in_front`), then `vision.through('final_gate', beyond=1.5)`. It counts as passed only when the gate was seen to stand somewhere; a gate glimpsed and lost is looked for again | if the cameras never see it, it swims on blind until it is about 14 m from the start, and notes "never passed by sight" |
 | 3 | `travel()` | takes the place the hull is at, for later steps | `None` when no camera publishes travel: the later steps still run |
 | 4 | `flares`, inside a task of **480 s** | sets depth to **-1.23 m** (the tops of the poles are 1.1 to 1.2 m down) and the three flare classes. Then, three times, it turns to the course and swims 0, 3 and 3 m, searching for each flare not yet known (`last_seen` if it was seen before, else `look`). Then it takes the order from the radio (`flare_order`, one second), or uses the fixed order red, yellow, blue. The next flare in that order is touched with `vision.touch`, `search='last_seen'`, and with `search='look'` when that fails. After the order, each flare not yet touched is tried with `look`, 20 points each, in any order | a flare not touched is noted with its reason. The task's deadline ends the step with the time it has left, and the mission goes on to the next step |
 | 5 | `sauvc_target_acquisition`, only when `possible()` | drops a ball into the blue drum. It needs a dropper on a payload channel and the downward camera | **skipped.** `DROPPER_1_CHANNEL` is 0 (unassigned), so `possible()` is false, and the step is not run |
-| 6 | `to_the_square` | when the Surfacing Square is on the pool's map and its place is known to under 1 m, `vision.over('surfacing_square')`. When `over` fails, it turns to the square and swims the measured way to it. When the square is not on the map, or not known well enough, it does nothing | the reason is noted; the mission still surfaces |
+| 6 | `to_the_square` | when the Surfacing Square is on the pool's map, taped or only seen from the deck, `vision.over('surfacing_square')`. When `over` fails, it turns to the square and swims the measured way to it. When it is not on the map it does nothing | the reason is noted; the mission still surfaces |
 | 7 | `surface`, then `disarm` in a `finally` | comes up inside the square where it could, and disarms even if surfacing raises | surfacing raises: the disarm still runs |
 
 **Warning:** every depth above is shallower than the mission's floor guard, `SAUVC_MAX_DEPTH_M` (-1.35 m). The pool's
@@ -68,7 +68,8 @@ lane is **-1.0 m** (`SAUVC_QUAL_MAX_DEPTH_M`). The top 15 teams reach the finals
 
 | what | result | where it is written |
 |---|---|---|
-| the finals run | being flown again: until 2026-12-26 the simulator let the hull pass through a flare, so no score from it is quoted here | withdrawn, 2026-12-26 |
+| the finals run, nothing given | 77.6, 98.5 and 5 points on the first three arenas; every score before was withdrawn, for the hull swam through the flares | ledger 197 |
+| whether the board feels a flare it hits | 1 of 24 when the flare's foot is light, 22 of 24 when it is heavy; the ball fell each time | ledger 197 |
 | the drum: a ball over it, from 5 to 14 m away by the forward camera alone | ends over it in 23.5 s, 51 cm off in the median | measured-bars section 173 |
 | one touch of a pole makes a good box for a drum 73 times in 100, a flare 70, a gate 33 | ledger 186 |
 | the surfacing square, laid on the pool's map by every prop seen, within 70 cm in 86 of 100; by the last prop alone 59 | ledger 184 |
@@ -81,8 +82,7 @@ These are simulated, one run per arena. How often a run holds is not known. None
 - **The drop.** No payload channel is assigned (`DROPPER_1_CHANNEL` is 0), so the drum step is skipped. The channel is set in
   `competition_config.py` from the board's own list, once the dropper is wired to a switch channel. Until then no drum is scored.
 - **The radio order.** `flare_order` reads the order the shore sends over LoRa. Until that works, the fixed order red, yellow,
-  blue is used, and the simulated runs were scored with the drawn order, red, yellow, blue, on arena 1 only.
-- **The return through the gate.** `sauvc_full` does not come back through the gate. The owner's plan includes it.
+  blue is used, and that is the drawn order one time in six.
 - **Picking a ball up again.** No mission reloads a dropper or fetches a second ball. Nothing is planned for it.
 - **The drum set on the green mat.** Only the blue drum is targeted (`SAUVC_DRUM_CLASS`), by the forward camera, at 7 m ahead of
   the gate. Its place on the day is unsurveyed (`SAUVC_DRUM_RIGHT_M` is 0).

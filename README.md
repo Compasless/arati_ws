@@ -609,7 +609,7 @@ Trust each one only after the one before it has been seen working, in this order
 | 3. a turn, then a curved measured leg | the heading the hull reads is the one asked for | the heading readout |
 | 4. a drawn line, `follow` | `mission line_check` ends where it began | 5 cm for every 8 m (the bar) |
 | 5. a gate, `go_to` or `vision.through` | the hull is in front of it, seen in the picture | the `Went` line and the `where` line |
-| 6. a flare, `vision.touch` | the board felt it (`touched`), and the flare is where the map says | the `VisionResult` line |
+| 6. a flare, `vision.touch` | the golf ball lies on the floor: somebody looks. The board feels only a heavy flare (`touched`), so its silence proves nothing | the ball |
 
 Stop at the first step that does not do what it says, and go back one step. The reason is in the cases above: each later step
 trusts the one before it.
