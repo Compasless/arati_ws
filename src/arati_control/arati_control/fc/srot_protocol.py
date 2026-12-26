@@ -330,6 +330,7 @@ VM_FLAG_DEMAND_KNOWN_Y = 8
 VM_FLAG_REVERSED = 16
 VM_FLAG_RPM_INPUT = 32
 VM_FLAG_CARRIED = 64                  # a learnt model, or a coast, carries both axes now
+VM_FLAG_WAY = 128                     # the speed is the board's one filter of everything on board (firmware 33, inertial_way.h)
 # A board built with the fused distance leg (srot-control-board#132) runs its
 # own estimator on its own IMU, and says so with FLOW_CAP. It then takes message
 # 103 only from the camera component: the camera's own measurement, never our
@@ -776,7 +777,7 @@ YAW_REF_NAMES = {
 # .claude/context/platform/firmware-revisions.md. Two of them matter every day:
 # rev 10 corrected an inverted yaw sense (hence the floor below), and rev 7
 # shipped FRAME_REVERSE, a parameter that is 1 on our hull.
-FW_BEHAVIOUR_REV = 32
+FW_BEHAVIOUR_REV = 33
 
 # From this revision the board scales a pilot's MANUAL_CONTROL by the live gain and
 # takes ours (SOURCE_SYSID / SOURCE_COMPID) as sent (firmware manual_axes.h, gainFor).

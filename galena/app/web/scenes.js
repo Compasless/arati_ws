@@ -79,7 +79,7 @@ const speed = () => stage(900, 520, (g, t, W, H) => {
   g.restore(); say(g, "the floor, seen from below the hull", 0, 452, INK3, sans(15, 500)); say(g, `${(v * 0.5).toFixed(2)} m/s`, W, 470, INK, mono(34, true), "right"); g.fillStyle = RULE; g.fillRect(0, 480, 600, 8); g.fillStyle = RED; g.fillRect(0, 480, 600 * (v / 0.95), 8);
 }, "Tiles pass under the bottom camera; every point that moves is an arrow, and the arrows are the hull's speed");
 
-// A whole final, as it was swum in the simulator on 26 December: the true track, the props, the points as they came.
+// A whole final, as it was swum in the simulator on 27 December (arena 101, no radio, no dropper, a map as seen from the deck): the true track, and the points as they came.
 let data = null; const theData = async () => (data ||= await (await fetch("/scenes.json")).json());
 function final() {
   let f = null; theData().then((d) => { f = d.final; });
@@ -95,7 +95,7 @@ function final() {
     let sum = 0; f.events.forEach(([at, words, pts_], j) => { if (u < at) return; sum += pts_; const age = u - at, near = f.path[Math.min(f.path.length - 1, Math.floor(at / f.every))]; if (words !== "in the right order" && words !== "time left") { const lift = Math.min(1, age / 9), ex = X(near[1]), ey = Y(near[0]); g.globalAlpha = Math.max(0.0, 1 - Math.max(0, age - 22) / 10); say(g, `+${pts_}`, ex + 16, ey - 14 - 16 * lift, "#fff", mono(24, true)); say(g, words, ex + 16 + 14.4 * String(pts_).length + 24, ey - 15 - 16 * lift, "#dbe6ff", sans(16)); g.globalAlpha = 1; } });
     g.restore(); g.fillStyle = "#000a"; g.beginPath(); g.roundRect(18, 18, 196, 96, 8); g.fill(); say(g, sum.toFixed(sum % 1 ? 1 : 0), 34, 72, "#fff", mono(44, true)); say(g, "points", 36, 98, INK2, sans(15, 500)); say(g, `${Math.floor(u / 60)}:${String(Math.floor(u % 60)).padStart(2, "0")}`, 196, 98, INK2, mono(15), "right");
     say(g, "start", X(0) + 14, Y(0) + 6, INK2, sans(15, 500)); say(g, "5 m", W - 40, H - 20, INK2, sans(14, 500), "right"); line(g, [[W - 34 - 5 * k, H - 12], [W - 34, H - 12]], INK2, 2);
-  }, "A whole simulated final from above: the gate, three flares, the ball and the surfacing square, 207.6 points", { rest: 33 });
+  }, "A whole simulated final from above, with nothing Arati does not have: the gate, two of three flares, and up: 77.6 points", { rest: 33 });
 }
 
 // The board: the depth as the hull really held it on its first swim without a cable, a second a step.

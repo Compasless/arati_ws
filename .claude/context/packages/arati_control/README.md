@@ -178,6 +178,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `motion_rates.py` | The vision loops' tick rate and log throttle. |
 | `motion_writers.py` | What the vision loops write to the board, and how they wait. |
 | `nav_filter.py` | Alpha-beta filters for navigation signals. One core, three wrappers. |
+| `pool_fit.py` | How the pool of the course file lies on the hull's own path: shifted, turned and stretched as the props that were seen say. |
 | `seen.py` | What a camera saw, as the board is told it: which thing, where, and how sure. |
 | `travel_verb.py` | `travel`: how far the hull has gone and how fast it is going. |
 | `vision_verbs.py` | Vision verbs for the Arati facade -- exactly two, pixel-native. |
