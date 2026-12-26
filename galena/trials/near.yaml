@@ -1,0 +1,18 @@
+question: Does the model lose fewer props that fill the picture when it is shown props cut by the picture's edges?
+why: >
+  Most of the plain props the shipped model misses are a post a metre ahead, and a flare lost there cost a simulated final 80 points (2026-12-26).
+  Written before the run. It is worth taking when, on the exam, props over a third of the picture's height are found at least 3 points more often in both seeds,
+  and the average precision is not lower by more than its own range. Falsified by less, or by more boxes made up in empty water.
+pack: packs/v4
+share: 0.25
+seeds: [0, 1]
+same:
+  weights: runs/v8s_v4_long/weights/best.pt      # the model that ships: the question is whether it can be mended
+  epochs: 4
+  optimizer: SGD
+  lr0: 0.002
+  warmup_epochs: 1.0
+  mosaic: 0.5
+arms:
+  as_it_is: {near: 0.0}
+  near: {near: 0.15}

@@ -38,7 +38,7 @@ _MODELS = os.path.join(_PKG, 'models')
 # then travels with the model and a new model cannot be waved through from
 # here. The three stems below keep their entry because two of them are
 # deliberately untracked files this repo does not edit.
-_NOT_COMPETITION = ('yolov11n', 'sauvc_sim', 'sim_sauvc_v1')
+_NOT_COMPETITION = ('yolov11n', 'sauvc_sim')
 
 
 def _geometry():

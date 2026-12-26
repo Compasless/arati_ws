@@ -3,6 +3,7 @@
 
     galena/card.py                      # all of them, into $ARATI_DATA/galena/cards.json
     galena/card.py some/best.pt         # one, to read
+    galena/card.py --about STEM         # its card, short, into STEM.yaml beside the model that ships: what a person asks of a file
     galena/card.py --self-test
 
 A weights file is a program: nothing in it is run here. Its own record (date, classes, data, passes) is read with every object in it replaced by an
@@ -14,6 +15,7 @@ from __future__ import annotations
 import argparse
 import collections
 import datetime
+import hashlib
 import io
 import json
 import os
@@ -154,6 +156,20 @@ def renamed(path) -> str:
     return path.replace('/mongla_data/', '/arati_data/')
 
 
+def shot(name: str) -> str:
+    """The name a picture had before Roboflow gave each copy its own ending, and before a set's name was put in front of it."""
+    return re.split(r'\.rf[._]', pathlib.PurePath(name).name.split('__')[-1])[0]
+
+
+def exam_shots() -> tuple:
+    """(the exam's id, the names of its pictures), long enough to mean something: `12_jpg` is in every set."""
+    lock = re.findall(r'^exam: (\w+)', (HERE / 'exam.lock').read_text(), re.M)
+    file = RUNS / 'exams' / f'{lock[0]}.json' if lock else None
+    if not file or not file.exists():
+        return '', set()
+    return lock[0], {n for v in json.loads(file.read_text()).values() for r in v['rows'] for n in [shot(r['at'])] if len(n) > 9}
+
+
 def pack(book: pathlib.Path) -> dict | None:
     """A set we still have, counted from its labels: per source and per prop. Kept in galena/counted until it changes."""
     book = book / 'data.yaml' if book.is_dir() else book
@@ -167,7 +183,8 @@ def pack(book: pathlib.Path) -> dict | None:
         halves[key] = half(d, book.parent, key)
     if not halves['train']:
         return None
-    stamp = [len(halves['train']), len(halves['val']), max(os.path.getmtime(x) for x in {book, *(label_of(f).parent for f in halves['train'][:1] + halves['train'][-1:]) } if os.path.exists(x))]
+    exam, shots = exam_shots()
+    stamp = [exam, len(halves['train']), len(halves['val']), max(os.path.getmtime(x) for x in {book, *(label_of(f).parent for f in halves['train'][:1] + halves['train'][-1:]) } if os.path.exists(x))]
     if kept.exists():
         old = json.loads(kept.read_text())
         if old.get('stamp') == stamp:
@@ -184,7 +201,9 @@ def pack(book: pathlib.Path) -> dict | None:
             p = s['props'][str(names.get(c, c))]
             p[0] += 1
             p[1] += n
-    out = dict(stamp=stamp, halves={k: len(v) for k, v in halves.items()}, sources={k: dict(v, props=dict(v['props'])) for k, v in per.items()})
+    # A model that learnt from pictures of the exam has a score that says nothing. Our packs leave out by likeness what looks like the exam (pack.py), and
+    # give every picture a name of their own; older sets kept the names.
+    out = dict(stamp=stamp, saw=sum(shot(f.name) in shots for f in halves['train']), halves={k: len(v) for k, v in halves.items()}, sources={k: dict(v, props=dict(v['props'])) for k, v in per.items()})
     kept.parent.mkdir(parents=True, exist_ok=True)
     kept.write_text(json.dumps(out))
     return out
@@ -252,7 +271,7 @@ def learnt(rec: dict, path: pathlib.Path, index: list) -> dict | None:
                                 from_=mix.get(name, {}).get('at'), by_model=sum(v for k, v in f.items() if k not in ('looked', 'filled', 'aside')), sample=s['sample']))
         whole = sum(s['pictures'] for s in sources)
         drawn = sum(s['pictures'] for s in sources if s['drawn'])
-        return dict(name=folder.name, kind='ours', pictures=whole, halves=got['halves'], drawn=drawn, props={k: dict(pictures=n, boxes=b) for k, (n, b) in total.items()},
+        return dict(name=folder.name, kind='ours', saw=got.get('saw', 0), pictures=whole, halves=got['halves'], drawn=drawn, props={k: dict(pictures=n, boxes=b) for k, (n, b) in total.items()},
                     boxes=sum(b for _, b in total.values()), by_model=sum(s['by_model'] for s in sources), exact=sum(b for s in sources if s['labels'] == 'exact' for _, b in s['props'].values()),
                     sources=sources)
     tail = [p for p in pathlib.PurePosixPath(data).parts if p not in ('/', '..')][:-1]
@@ -293,7 +312,7 @@ def card(path: pathlib.Path, whose: str, index: list) -> dict | None:
     side = {}
     if path.with_suffix('.yaml').exists() and path.parent == SHIP:
         side = yaml.safe_load(path.with_suffix('.yaml').read_text()) or {}
-    return dict(slug=slug, words=words, run=run, path=str(path), whose=whose, net=net, date=rec.get('date'), task=rec.get('task'), classes=names, props=props(names), passes=rec.get('epochs'),
+    return dict(slug=slug, words=words, run=run, path=str(path), mark=None if whose == 'the library' else hashlib.sha256(path.read_bytes()).hexdigest()[:12], whose=whose, net=net, date=rec.get('date'), task=rec.get('task'), classes=names, props=props(names), passes=rec.get('epochs'),
                 size=rec.get('size'), began=pathlib.PurePosixPath(str(rec.get('began') or '').replace('\\', '/')).name or None, library=rec.get('library'), mb=round(path.stat().st_size / 1e6, 1),
                 files=sorted(p.suffix[1:] for p in path.parent.glob(path.stem + '.*')) if path.parent == SHIP else [], conf=side.get('recommended_conf'), learnt=learnt(rec, path, index))
 
@@ -323,6 +342,25 @@ def everything() -> list:
             same[key] = c
             out.append(c)
     return out
+
+
+def about(stem: str) -> str:
+    """The `about:` of a sidecar: what the model finds, and what it learnt that from. Written by this, read by people and by Galena."""
+    c = card(SHIP / f'{stem}.pt', 'on the vehicle', [])
+    if c is None or not c['learnt'] or not c['learnt'].get('pictures'):
+        raise SystemExit(f'{stem}: what it learnt from is not on this computer, and is not guessed')
+    x, look = c['learnt'], water()
+    known = [s for s in x['sources'] if look.get(s['name'])]
+    said = dict(finds=c['words'], network=c['net'], trained=c['date'], passes=c['passes'], picture_px=c['size'], began_as=c['began'], checkpoint=c['mark'],
+                pictures=dict(total=x['pictures'], known_drawn=x['drawn'], learnt_from=x['halves'].get('train'), watched_on=x['halves'].get('val')),
+                props={k: dict(pictures=v['pictures'], boxes=v['boxes']) for k, v in sorted(x['props'].items(), key=lambda kv: -kv[1]['boxes'])},
+                boxes=dict(total=x['boxes'], by_a_model_of_ours=x['by_model'], by_the_simulator_exact=x['exact'], as_published=x['boxes'] - x['by_model'] - x['exact']),
+                water=dict(contrast_least=min((look[s['name']]['contrast'] for s in known), default=None), contrast_most=max((look[s['name']]['contrast'] for s in known), default=None)),
+                sources=[' '.join(filter(None, [s['name'], str(s['pictures']), f"({s['where']})" if s['where'] else ''])) for s in x['sources']])
+    file = SHIP / f'{stem}.yaml'
+    text = file.read_text().split('\n# --- galena/card.py --about')[0].rstrip()
+    file.write_text(text + '\n\n# --- galena/card.py --about wrote what follows; nothing on the vehicle reads it ---\n' + yaml.safe_dump(dict(about=said), sort_keys=False, width=150, allow_unicode=True))
+    return file.read_text()
 
 
 def write() -> list:
@@ -367,16 +405,20 @@ def self_test() -> None:
         got = pack(p)
         assert got['halves'] == dict(train=2, val=0) and got['sources']['a_b']['pictures'] == 2 and got['sources']['a_b']['props'] == {'gate': [1, 1], 'flare': [1, 2]}
         assert pack(p) == json.loads(json.dumps(got)), 'the second time from what was kept'
+        assert shot('sauvc-o23xq__v1__zed5_mp4-0111_jpg.rf.b6ec13.jpg') == shot('zed5_mp4-0111_jpg.rf.aaaa.jpg') == 'zed5_mp4-0111_jpg'
     print('card: self-test ok')
 
 
 def main() -> int:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('model', nargs='?', type=pathlib.Path)
+    a.add_argument('--about', metavar='STEM')
     a.add_argument('--self-test', action='store_true')
     o = a.parse_args()
     if o.self_test:
         self_test()
+    elif o.about:
+        print(about(o.about))
     elif o.model:
         print(json.dumps(card(o.model.resolve(), '', []), indent=1))
     else:

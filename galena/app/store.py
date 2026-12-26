@@ -233,18 +233,19 @@ def cards(id_=None):
     known, asked, sat = json.loads(file.read_text()), mission_model(), {}
     for s in scores():
         if s.get('exam') == newest_exam() and '#' not in s['model'] and s.get('size') == 640:
-            for name in (s['model'], s['model'].replace('/last.pt', '/best.pt')):        # a trial is judged by its last pass, which is the same run
-                sat.setdefault(name, s)
+            mark = (_answers_name(s) or '').partition('_')[0]                    # the file's own fingerprint: a name can stand for other weights by now
+            sat.setdefault(mark, s)
+            sat.setdefault(s['model'].replace('/last.pt', '/best.pt'), s)       # a trial is judged by its last pass; its card is the run's
     out = []
     for c in known['cards']:
         places = [c['path'], *c.get('also', [])]
         mine, learnt = hashlib.sha1(c['path'].encode()).hexdigest()[:10], c['learnt'] or {}
-        s = next((sat[p] for p in places if p in sat), None)
+        s = sat.get(c.get('mark')) or next((sat[p] for p in places if p in sat and c['whose'] != 'on the vehicle'), None)
         score = dict(ap=number(s.get('ap')), range=s.get('ap_95'), bar=number(s.get('bar')), answers=_answers_name(s), sure=s.get('sure') or []) if s else None
         if id_ == mine:
             return dict({k: v for k, v in c.items() if k != 'path'}, id=mine, score=score, at=_try(c['path']) or pathlib.Path(c['path']).name)
         if id_ is None:
-            out.append(dict(id=mine, slug=c['slug'], words=c['words'], run=c['run'], whose=c['whose'], net=c['net'], date=c['date'], props=c['props'], passes=c['passes'], score=score,
+            out.append(dict(id=mine, slug=c['slug'], words=c['words'], run=c['run'], whose=c['whose'], net=c['net'], date=c['date'], props=c['props'], passes=c['passes'], score=score, saw=learnt.get('saw') or 0,
                             pictures=learnt.get('pictures'), asked=c['whose'] == 'on the vehicle' and c['run'] == asked, also=len(c.get('also', [])),
                             waters=[dict(name=x['name'], n=x['pictures'], **x['water']) for x in learnt.get('sources', []) if x.get('water')],
                             **{'from': ', '.join(filter(None, [learnt.get('name'), learnt.get('year')]))}))

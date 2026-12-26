@@ -10,7 +10,7 @@ import pytest
 import yaml
 
 GALENA = pathlib.Path(__file__).resolve().parents[3] / 'galena'
-STEPS = ('pack', 'fill', 'judge', 'label', 'review', 'hue', 'chip', 'water', 'card', 'app/serve')
+STEPS = ('pack', 'fill', 'judge', 'label', 'review', 'hue', 'chip', 'water', 'near', 'card', 'app/serve')
 
 
 @pytest.mark.parametrize('step', STEPS)

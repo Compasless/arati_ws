@@ -85,10 +85,10 @@ def test_the_classes_MATCH_a_shipped_model():
     """A table keyed by names no detector emits is unreachable by
     construction. Checks the SAUVC block against every SAUVC sidecar we ship:
     models are swapped on the day, and they do not all know the same props."""
-    models = sorted((_PKG / 'models').glob('sauvc_*.yaml'))
-    if not models:
-        pytest.skip('no sauvc_*.yaml present (weights are gitignored)')
-    names = {n for m in models for n in (yaml.safe_load(m.read_text()) or {}).get('names', {}).values()}
+    said = [set(map(str, ((yaml.safe_load(m.read_text()) or {}).get('names') or {}).values())) for m in sorted((_PKG / 'models').glob('*.yaml'))]
+    models = [n for n in said if any('flare' in x for x in n)]          # SAUVC's own prop: a model is named by what it finds, not by the competition
+    assert models, 'no model of SAUVC ships'
+    names = set().union(*models)
     assert names, 'the model YAMLs declare no class names'
     unknown = sorted(set(_table()['sauvc']) - names)
     assert not unknown, (

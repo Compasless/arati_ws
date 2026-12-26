@@ -67,8 +67,9 @@ def train(name: str, book: dict, pack: pathlib.Path, resume: bool) -> pathlib.Pa
     best, last = folder / 'weights/best.pt', folder / 'weights/last.pt'
     settings = dict(book)
     why, weights, share = settings.pop('why', ''), settings.pop('weights'), settings.pop('water', 0.0)
+    near = settings.pop('near', 0.0)
     folder.mkdir(parents=True, exist_ok=True)
-    note(folder, name=name, why=why, weights=weights, settings=settings, pack=str(pack), state='starting', host=os.uname().nodename)
+    note(folder, name=name, why=why, weights=weights, settings=dict(settings, water=share, near=near), pack=str(pack), state='starting', host=os.uname().nodename)
     began, seen = time.time(), {}
 
     def on_batch(trainer):
@@ -89,10 +90,17 @@ def train(name: str, book: dict, pack: pathlib.Path, resume: bool) -> pathlib.Pa
     net = YOLO(str(last if resume and last.exists() else weights))
     net.add_callback('on_train_batch_end', on_batch)
     net.add_callback('on_fit_epoch_end', on_epoch)
-    how = {}
+    how, steps = {}, []
+    if near:
+        from near import Near
+        names = yaml.safe_load((pack if pack.suffix == '.yaml' else pack / 'data.yaml').read_text())['names']
+        steps.append(Near(near, hollow=[int(k) for k, v in (names.items() if isinstance(names, dict) else enumerate(names)) if 'gate' in v]))
     if share:
-        from water import Water, trainer_with, waters
-        how['trainer'] = trainer_with(Water(waters(pack), share))
+        from water import Water, waters
+        steps.append(Water(waters(pack), share))
+    if steps:
+        from water import trainer_with
+        how['trainer'] = trainer_with(*steps)
     try:
         if resume and last.exists():
             net.train(resume=True, **how)

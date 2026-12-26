@@ -1,0 +1,62 @@
+# SAUVC's props, each colour a class of its own. Called sauvc_pools until 2026-12-26; measured-bars 159 to 175 know it by that name.
+# Its score on the exam (0.691) says nothing: 301 of the pictures it learnt from are named like the exam's.
+names:
+  0: final_gate
+  1: flare_red
+  2: flare_yellow
+  3: flare_blue
+  4: orange_flare
+  5: drum_red
+  6: drum_blue
+  7: ball
+  8: qual_gate
+
+# --- galena/card.py --about wrote what follows; nothing on the vehicle reads it ---
+about:
+  finds: gate, orange flare, flare, drum, ball, by colour
+  network: null
+  trained: '2026-12-25'
+  passes: 20
+  picture_px: 640
+  began_as: last.pt
+  checkpoint: 608beced5b5b
+  pictures:
+    total: 41188
+    known_drawn: 0
+    learnt_from: 37776
+    watched_on: 3412
+  props:
+    drum_blue:
+      pictures: 16391
+      boxes: 21202
+    drum_red:
+      pictures: 12231
+      boxes: 18644
+    gate:
+      pictures: 12386
+      boxes: 16761
+    flare_red:
+      pictures: 8641
+      boxes: 10979
+    flare_blue:
+      pictures: 8405
+      boxes: 10791
+    flare_yellow:
+      pictures: 8169
+      boxes: 10577
+    ball:
+      pictures: 2445
+      boxes: 3334
+    flare_orange:
+      pictures: 2264
+      boxes: 2678
+  boxes:
+    total: 94966
+    by_a_model_of_ours: 0
+    by_the_simulator_exact: 0
+    as_published: 94966
+  water:
+    contrast_least: 0.196
+    contrast_most: 0.196
+  sources:
+  - fine 41188
