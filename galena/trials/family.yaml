@@ -1,5 +1,7 @@
 question: Does YOLO26 find more than YOLOv8 at the same size, on pools neither has seen?
 why: The Hailo compiler takes both, and the chip runs both fast enough. Every later run is built on the one chosen here.
+answer: >
+  No. AP 0.857 and 0.879 for YOLOv8 on the clean exam, 0.857 and 0.847 for YOLO26, two seeds each, their ranges over one another. YOLOv8 stays: it fits the chip whole.
 pack: packs/v4
 share: 0.25              # the same quarter of every source for every arm: enough to rank families, not to finish one
 seeds: [0, 1]

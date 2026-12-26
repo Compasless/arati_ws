@@ -69,7 +69,7 @@ export function lines(series, { w = 760, h = 240, fmt = (v) => num(v, 2), xname 
   if (!series.length) return $("p", { class: "note" }, "Nothing measured yet.");
   const all = series.flatMap((s) => s.y.filter(fin)), n = Math.max(...series.map((s) => s.y.length));
   lo = lo ?? Math.min(...all); hi = hi ?? Math.max(...all);
-  if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+  if (hi - lo < 1e-9) { const d = Math.max(1e-6, Math.abs(hi) * 0.05); hi += d; lo -= d; }
   const pad = (hi - lo) * 0.06, L = 48, R = 128, T = 10, B = 26;
   lo -= pad; hi += pad;
   const X = (i) => L + (n < 2 ? 0.5 : i / (n - 1)) * (w - L - R), Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (h - T - B);

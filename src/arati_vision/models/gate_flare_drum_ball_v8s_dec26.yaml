@@ -17,7 +17,7 @@ about:
   checkpoint: 23198972c825
   pictures:
     total: 72146
-    known_drawn: 4552
+    known_drawn: 9961
     learnt_from: 68377
     watched_on: 3769
   props:
@@ -45,41 +45,41 @@ about:
     contrast_least: 0.062
     contrast_most: 0.423
   sources:
-  - mahindra_gate 6890
-  - ntu_v3 6062
+  - mahindra_gate 6890 (one pool, much of it milky)
+  - ntu_v3 6062 (another team's simulator, some of it before real backgrounds)
   - orca 5712 (five pools, one of them green, at night)
-  - final_orca 5672
-  - mahindra_drum 5343
-  - firizki 5084
-  - mecatron_2024 4174
-  - malocclusion 3788
+  - final_orca 5672 (one dim pool, reddish)
+  - mahindra_drum 5343 (one pool, a yellow mat)
+  - firizki 5084 (one pool; turned, greyed and speckled by its publisher)
+  - mecatron_2024 4174 (pools, a simulator, grass, a room)
+  - malocclusion 3788 (pools, a workshop, grass, a simulator; sharpened hard by its publisher)
   - 'simulator 3774 (arati_sim: every pool, light and floor it can draw)'
   - sauvcsas 3648 (two pools, the competition's among them)
-  - mdp 3014
+  - mdp 3014 (the same pool as firizki, made over in the same way)
   - empty 2714 (our own films, none of SAUVC's props in them)
-  - yhi1s 2113
-  - narwhal 1677
-  - piqja_finals 1418
-  - qualification 1327 (one gate through a fisheye lens)
-  - piqja_gate 1145 (a gate in a corridor)
+  - yhi1s 2113 (one blue pool, one flare)
+  - narwhal 1677 (several pools, some of it dark)
+  - piqja_finals 1418 (the competition's pool)
+  - qualification 1327 (one gate, some of it through a fisheye lens)
+  - piqja_gate 1145 (a gate in a corridor, in air)
   - zij3x 1081
-  - sy_buckets 1059
-  - water_drum 678
-  - rov 653
-  - auv5_flare 615
-  - husin 600
-  - murky_gate 572 (murky water)
+  - sy_buckets 1059 (one pale pool)
+  - water_drum 678 (two drums in one pool)
+  - rov 653 (a pool, a simulator, an office, grass)
+  - auv5_flare 615 (one pool, one orange flare)
+  - husin 600 (one milky pool)
+  - murky_gate 572 (a gate against a wall, in air; a few under murky water)
   - sy_gates 530
-  - mecatron_2025 399
+  - mecatron_2025 399 (a pool with a white floor)
   - sy_hongyi 376
   - sy_uni 298 (a university's pool)
   - auv2_flare 284
   - auv26_gate 251
   - sy_online_gate 250 (pictures found online)
   - sy_friend 239 (another team's pool)
-  - sy_zimeng 180
+  - sy_zimeng 180 (a pool at night, by lamp)
   - sy_online 159 (pictures found online)
-  - ewro6 125
+  - ewro6 125 (a drum from above, on flat green)
   - tmrt 83
   - curtis 49
   - piqja_2024 32

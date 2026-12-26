@@ -4,7 +4,7 @@ import { films } from "./films.js";
 import { chain, memory } from "./chain.js";
 import { shelf } from "./shelf.js";
 import { record, guide } from "./record.js";
-import { glyph } from "./glyph.js";
+import { glyph, mark } from "./glyph.js";
 import { sight, verdict, madeUp, sureness } from "./sight.js";
 import { still } from "./films.js";
 
@@ -63,33 +63,42 @@ async function now(box, { alive }) {
 }
 const runLine = (r) => $("div", {}, $("div", { class: "row" }, $("span", { class: "state live" }, r.state), $("b", {}, r.name), $("span", { class: "soft" }, r.why), $("span", { class: "num", style: "margin-left:auto" }, `pass ${r.epoch ?? "--"} of ${r.epochs ?? "--"}, ${took(r.left_s)} left`)), $("progress", { max: 1, value: r.done, style: "margin-top:12px" }));
 
+// The way of a picture, to scale: a stage is as wide as it lasts. One that has no time in the record is hatched, and says so.
+const STAGE = { camera: ["camera", "#4a7dff"], mailbox: ["clock", "#7b8598"], detector: ["chip", "#ff3df0"], tracker: ["target", "#7b8598"], ladder: ["lock", "#22d3c5"], place: ["route", "#7b8598"], board: ["spark", "#ff2a14"] };
 export function theChain(c) {
-  const stages = c.chain, says = $("div", { class: "card", style: "margin-top:12px;min-height:104px" }), W = 1000, n = stages.length;
-  const show = (i) => { bs.forEach((b, k) => b.classList.toggle("on", k === i)); const s = stages[i];
-    says.replaceChildren($("b", {}, s.name), $("span", { class: "soft" }, `  ${s.says}`), $("p", { style: "margin:8px 0 6px;max-width:84ch" }, s.does), src(s.bar || s.doc)); };
-  const bs = stages.map((s, i) => $("button", { class: "stage-b", onclick: () => show(i), onfocus: () => show(i) }, $("b", {}, s.name), $("span", { class: "num" }, fin(s.ms) ? `${s.ms} ms` : "no time")));
-  const x = (i) => (i / n) * W + 8, still = matchMedia("(prefers-reduced-motion:reduce)").matches;
-  const track = S("svg", { viewBox: `0 0 ${W} 30`, class: "ch", style: "grid-column:1/-1", "aria-hidden": "true" }, S("line", { x1: 8, x2: W, y1: 15, y2: 15, stroke: "var(--lit)", "stroke-width": 1.5 }),
-    stages.map((_, i) => S("circle", { cx: x(i), cy: 15, r: 5, fill: "var(--d0)", stroke: "var(--ink3)", "stroke-width": 1.5 })),
-    still ? null : [0, 1, 2].map((k) => S("circle", { r: 3.5, cy: 15, fill: "var(--red)" }, S("animate", { attributeName: "cx", from: 8, to: W, dur: "4.2s", begin: `${-1.4 * k}s`, repeatCount: "indefinite" }))));
-  const all = $("div", {}, $("div", { class: "chain", style: `--n:${n}` }, track, bs), says);
-  show(0);
-  return all;
+  const st = c.chain, W = 1200, H = 150, least = 78, timed = st.filter((s) => fin(s.ms)), rest = W - st.length * least - 10, all = timed.reduce((q, s) => q + s.ms, 0), says = $("div", { class: "says" }), slow = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  let x = 0; const at = st.map((s) => { const w = least + (fin(s.ms) ? (rest * s.ms) / all : 0), o = { s, x, w }; x += w; return o; });
+  const show = (i) => { parts.forEach((g, k) => g.classList.toggle("on", k === i)); const s = st[i]; says.replaceChildren(glyph(STAGE[s.name][0], { size: 34, ink: STAGE[s.name][1] }), $("div", {}, $("b", {}, s.name), $("span", { class: "soft" }, `  ${s.says}`), $("p", {}, s.does, " ", src(s.bar || s.doc)))); };
+  const parts = at.map(({ s, x, w }, i) => S("g", { class: "stage", tabindex: 0, role: "button", "aria-label": `${s.name}, ${fin(s.ms) ? `${s.ms} ms` : "no time in the record"}`, onclick: () => show(i), onfocus: () => show(i), onpointerenter: () => show(i) },
+    S("rect", { x: x + 1.5, y: 34, width: w - 3, height: 66, rx: 4, fill: fin(s.ms) ? STAGE[s.name][1] : "url(#hatch)", "fill-opacity": fin(s.ms) ? 0.28 : 1 }), S("rect", { x: x + 1.5, y: 34, width: w - 3, height: 4, fill: STAGE[s.name][1] }), mark(STAGE[s.name][0], x + w / 2, 69, 30, "#fff"),
+    S("text", { class: "i", x: x + w / 2, y: 122, "text-anchor": "middle" }, s.name), S("text", { x: x + w / 2, y: 141, "text-anchor": "middle" }, fin(s.ms) ? `${s.ms} ms` : "no time")));
+  const det = at.findIndex((a) => a.s.name === "detector"), to = at[det].x + at[det].w;
+  const all_ = $("div", {}, $("div", { class: "scroll" }, S("svg", { class: "ch way", viewBox: `0 0 ${W} ${H}`, style: "min-width:820px" }, S("defs", {}, S("pattern", { id: "hatch", width: 8, height: 8, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, S("rect", { width: 8, height: 8, fill: "#0a0e16" }), S("rect", { width: 2, height: 8, fill: "#2b3448" }))),
+    S("path", { d: `M2,24V14H${to - 2}V24`, fill: "none", stroke: "var(--ink3)", "stroke-width": 1.5 }), S("text", { class: "i", x: to / 2, y: 10, "text-anchor": "middle" }, `from light to box: ${c.photon_to_detection_ms.value} ms`), parts,
+    slow ? null : S("circle", { r: 5, cy: 36, fill: "#fff" }, S("animate", { attributeName: "cx", from: 4, to: W - 12, dur: "4.5s", repeatCount: "indefinite" })))), says);
+  show(det); return all_;
 }
 
 // ----------------------------------------------------------------------------------------------------------- training
+// The trainer's columns, in words. Its own name stays in brackets where a person may want to look it up.
+const SAYS = { mAP50: "how well it finds (mAP50)", "mAP50-95": "how well its boxes fit (mAP50-95)", precision: "how often a box is right (precision)", recall: "how much it finds (recall)", "train/box_loss": "where: learning", "val/box_loss": "where: on pictures it does not learn from", "train/cls_loss": "what: learning", "val/cls_loss": "what: on pictures it does not learn from", "train/dfl_loss": "edges: learning", "val/dfl_loss": "edges: on pictures it does not learn from", "lr/pg0": "how fast it learns (learning rate)" };
+function dial(v, name, words, warn) {
+  const R = 20, C = Math.PI * R, k = Math.max(0, Math.min(1, v || 0));
+  return $("div", { class: "row", style: "gap:9px" }, S("svg", { width: 50, height: 30, viewBox: "0 0 50 30", "aria-hidden": "true" }, S("path", { d: "M5,26a20,20 0 0 1 40,0", fill: "none", stroke: "var(--d3)", "stroke-width": 6, "stroke-linecap": "round" }), S("path", { d: "M5,26a20,20 0 0 1 40,0", fill: "none", stroke: warn ? "var(--amber)" : "var(--sea)", "stroke-width": 6, "stroke-linecap": "round", "stroke-dasharray": `${C * k} ${C}` })), $("div", { style: "line-height:1.25" }, $("b", { class: "num", style: "font-weight:400" }, words), $("div", { class: "note" }, name)));
+}
 async function training(box, { alive, query, keep }) {
   let d = await ask("training"); if (!alive()) return;
-  const picked = new Set((query().runs || "").split(",").filter(Boolean)), side = $("div"), list = $("div"), form = $("div", { class: "card", hidden: true }), mach = $("div");
+  const picked = new Set((query().runs || "").split(",").filter(Boolean)), side = $("div"), list = $("div"), form = $("div", { class: "card", hidden: true }), mach = $("div", { class: "gauges" });
   const what = { v: query().what || "mAP50" };
   box.append(...head("Training", "Pick up to four runs to lay their curves over each other. A curve flatters its run; the exam decides."),
-    $("div", { class: "row bar" }, $("button", { class: "main", onclick: () => { form.hidden = !form.hidden; } }, "Train a model"), mach), form, side, $("h2", {}, glyph("stack", { size: 24, ink: "var(--ink3)" }), "Every run"), list, $("h2", {}, glyph("target", { size: 24, ink: "var(--ink3)" }), "Questions we asked"), $("div", { class: "grid" }, d.trials.map((t) => $("div", { class: "card" }, $("b", {}, t.question || t.name), $("p", { class: "soft", style: "margin:8px 0 0" }, t.answer || "no answer yet"), $("div", { class: "note", style: "margin-top:8px" }, t.arms.join(" against "))))));
+    $("div", { class: "row", style: "gap:16px 40px;margin-bottom:6px" }, $("button", { class: "main", onclick: () => { form.hidden = !form.hidden; } }, "Train a model"), mach), form, side, $("h2", {}, glyph("stack", { size: 24, ink: "var(--ink3)" }), "Every run"), list, $("h2", {}, glyph("target", { size: 24, ink: "var(--ink3)" }), "Questions we asked"), $("div", { class: "grid" }, d.trials.map((t) => $("div", { class: "card" }, $("b", {}, t.question || t.name), $("p", { class: "soft", style: "margin:8px 0 0" }, t.answer || "no answer yet"), $("div", { class: "note", style: "margin-top:8px" }, t.arms.join(" against "))))));
   drawForm(form, d, refresh, query().pack);
   async function refresh() { d = await ask("training"); if (alive()) draw(); }
   const all = {};
   async function draw() {
     live = d.runs.some((r) => r.state === "training"); drawRail("training");
-    mach.replaceChildren($("span", { class: "note" }, d.machines.filter((m) => m.card).map((m) => `${m.card}: ${num(m.busy, 0)} % busy, ${num(m.used_mb / 1024, 1)} of ${num(m.whole_mb / 1024, 0)} GB, ${num(m.hot, 0)} \u00b0C`).join("  ")));
+    const gpu = d.machines.find((m) => m.card), disk = d.machines.find((m) => fin(m.disk_free_gb));
+    mach.replaceChildren(...(gpu ? [dial(gpu.busy / 100, "card busy", `${num(gpu.busy, 0)} %`), dial(gpu.used_mb / gpu.whole_mb, "its memory", `${num(gpu.used_mb / 1024, 1)} GB`), dial((gpu.hot - 30) / 60, "its heat", `${num(gpu.hot, 0)} \u00b0C`, gpu.hot > 84)] : []), disk ? dial(1 - Math.min(1, disk.disk_free_gb / 500), "disk free", `${disk.disk_free_gb} GB`, disk.disk_free_gb < 40) : "");
     if (!picked.size) d.runs.slice(0, 1).forEach((r) => picked.add(r.id));
     list.replaceChildren($("div", { class: "scroll card" }, $("table", {}, $("thead", {}, $("tr", {}, ["run", "", "asks", "from", "pack", "passes", "took", "its curve", "exam"].map((h, i) => $("th", { class: i === 8 || i === 5 ? "num" : "" }, h)))),
       $("tbody", {}, d.runs.map((r) => $("tr", { class: `pick${picked.has(r.id) ? " on" : ""}`, onclick: () => { picked.has(r.id) ? picked.delete(r.id) : picked.add(r.id); if (picked.size > 4) picked.delete([...picked][0]); keep({ runs: [...picked].join(",") }); draw(); } },
@@ -102,7 +111,7 @@ async function training(box, { alive, query, keep }) {
     const runs = ids.map((i) => all[i]).filter(Boolean);
     const cols = [...new Set(runs.flatMap((r) => Object.keys(r.table || {})))].filter((k) => !["epoch", "time"].includes(k));
     const keys = [...new Set(runs.flatMap((r) => Object.keys(r.settings)))].filter((k) => new Set(runs.map((r) => JSON.stringify(r.settings[k]))).size > 1);
-    side.replaceChildren($("div", { class: "card" }, $("div", { class: "row", style: "justify-content:space-between;margin-bottom:10px" }, legend(runs.map((r, i) => [r.name, INK[i]])), $("select", { "aria-label": "what the curves show", onchange: (e) => { what.v = e.target.value; keep({ what: what.v }); draw(); } }, cols.map((c) => $("option", { value: c, selected: c === what.v }, c)))),
+    side.replaceChildren($("div", { class: "card" }, $("div", { class: "row", style: "justify-content:space-between;margin-bottom:10px" }, legend(runs.map((r, i) => [r.name, INK[i]])), $("select", { "aria-label": "what the curves show", onchange: (e) => { what.v = e.target.value; keep({ what: what.v }); draw(); } }, cols.map((c) => $("option", { value: c, selected: c === what.v }, SAYS[c] || c)))),
       lines(runs.map((r, i) => ({ name: r.name, ink: INK[i], y: (r.table || {})[what.v] || [] })), { fmt: (v) => num(v, 3), h: 280, w: 980 }),
       runs.some((r) => (r.table.mAP50 || []).length) ? "" : $("p", { class: "note" }, "A pass has to end before there is a curve.")),
       runs.length > 1 ? $("div", { class: "card scroll", style: "margin-top:12px" }, $("div", { class: "lab" }, "what is different between them"), keys.length ? $("table", {}, $("tbody", {}, keys.map((k) => $("tr", {}, $("td", { class: "soft" }, k), runs.map((r) => $("td", { class: "num" }, String(r.settings[k] ?? "--"))))))) : $("p", { class: "note" }, "Nothing but the start or the pack."),
@@ -115,7 +124,7 @@ async function training(box, { alive, query, keep }) {
 
 function oneRun(r, refresh) {
   const say = $("span", { class: "note" });
-  return $("div", { class: "grid", style: "margin-top:12px" }, $("div", { class: "card" }, $("div", { class: "lab" }, "settings"), $("dl", { class: "kv", style: "margin:10px 0 0" }, Object.entries(r.settings).flatMap(([k, v]) => [$("dt", {}, k), $("dd", {}, String(v))]))),
+  return $("div", { class: "grid", style: "margin-top:12px" }, $("details", { class: "card", style: "margin-top:0" }, $("summary", {}, "Every setting of it"), $("dl", { class: "kv", style: "margin:10px 0 0" }, Object.entries(r.settings).flatMap(([k, v]) => [$("dt", {}, k), $("dd", {}, String(v))]))),
     $("div", { class: "card" }, $("div", { class: "lab" }, "what it cost"), $("dl", { class: "kv", style: "margin:10px 0 14px" }, [["time", took(r.spent_s)], ["a pass", r.epoch ? took(r.spent_s / Math.max(1, r.epoch)) : "--"], ["weights", r.size_mb ? `${r.size_mb} MB` : "--"], ["started from", r.weights || "--"], ["exam", r.score ? `${num(r.score.ap, 3)}${r.score.range ? `, ${num(r.score.range[0], 3)} to ${num(r.score.range[1], 3)}` : ""}` : "not judged"], ...(r.why_failed ? [["failed", r.why_failed]] : [])].flatMap(([a, b]) => [$("dt", {}, a), $("dd", {}, b)])),
       r.state === "training" && r.id.startsWith("here/") ? $("div", { class: "row" }, $("button", { class: "warn", onclick: async (e) => { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Press again to stop it"; setTimeout(() => { e.target.dataset.sure = ""; e.target.textContent = "Stop"; }, 4000); return; } try { const s = await tell("stop", { name: r.name }); say.textContent = s.was || "asked to stop; its last weights stay"; refresh(); } catch (x) { say.textContent = x.message; } } }, "Stop"), say) : ""),
     (r.sheets || []).length ? $("div", { class: "card", style: "grid-column:1/-1" }, $("div", { class: "lab", style: "margin-bottom:10px" }, "what it was shown, and what it said"), $("div", { class: "pics", style: "--w:200px;--ar:1" }, r.sheets.map((s) => $("a", { class: "pic", href: pic(s), target: "_blank", rel: "noopener" }, $("img", { loading: "lazy", alt: "", src: pic(s, 420) }), $("div", { class: "cap" }, s.split("/").pop().replace(/\.\w+$/, "").replace(/_/g, " ")))))) : "");
@@ -136,7 +145,9 @@ function drawForm(form, d, refresh, want) {
 // --------------------------------------------------------------------------------------------------------------- exam
 async function exam(box, { alive, query, keep }) {
   const m = await ask("models"); if (!alive()) return;
-  const can = m.models.filter((x) => x.answers).sort((a, b) => b.now - a.now), q = { what: "missed", kind: "", far: "", set: "", offset: 0, ...query() };
+  // The one that flies first, then by score; a model that has seen the exam last, and it says so.
+  const seen_ = Object.fromEntries((await ask("cards")).cards.filter((x) => x.score && x.score.answers).map((x) => [x.score.answers, x])); if (!alive()) return;
+  const rank = (x) => { const c = seen_[x.answers]; return (x.now ? 10 : 0) + (c && c.asked ? 5 : 0) - (c && c.saw ? 3 : 0) + (x.ap || 0); }, can = m.models.filter((x) => x.answers).sort((a, b) => rank(b) - rank(a)), called = (x) => { const c = seen_[x.answers]; return `${c ? c.run : x.name}${x.size === 640 ? "" : `, ${x.size} px`}${c && c.saw ? ", has seen the exam" : ""}`; }, q = { what: "missed", kind: "", far: "", set: "", offset: 0, ...query() };
   if (!q.answers) Object.assign(q, { exam: can[0].exam, answers: can[0].answers, bar: can[0].bar, name: can[0].name });
   const top = $("div"), grid = $("div", { class: "pics", style: "--w:290px" }), more = $("div", { class: "row bar" }); let n = 0;
   box.append(...head("The exam", "Real pools no model has learnt from. Red: a prop it missed. Press a picture to ask any model."), top, grid, more);
@@ -146,7 +157,7 @@ async function exam(box, { alive, query, keep }) {
     const mine = ++n, d = await ask("exam", { exam: q.exam, answers: q.answers, bar: q.bar, kind: q.kind, what: q.what, set: q.set, far: q.far, offset: q.offset, limit: 48 });
     if (!alive() || mine !== n) return;
     const props = d.counts.found + d.counts.missed, sets = Object.keys((can.find((x) => x.answers === q.answers && x.exam === q.exam) || { sets: {} }).sets);
-    top.replaceChildren($("div", { class: "row bar" }, $("label", { class: "f" }, "model", $("select", { onchange: (e) => { const x = can[+e.target.value]; Object.assign(q, { exam: x.exam, answers: x.answers, bar: x.bar, name: x.name }); start(); } }, can.map((x, i) => $("option", { value: i, selected: x.answers === q.answers && x.exam === q.exam }, `${x.name}, ${x.size}${x.now ? "" : `, exam ${x.exam}`}`)))),
+    top.replaceChildren($("div", { class: "row bar" }, $("label", { class: "f" }, "model", $("select", { onchange: (e) => { const x = can[+e.target.value]; Object.assign(q, { exam: x.exam, answers: x.answers, bar: x.bar, name: x.name }); start(); } }, can.map((x, i) => $("option", { value: i, selected: x.answers === q.answers && x.exam === q.exam }, `${called(x)}${x.now ? "" : `, old exam ${x.exam}`}`)))),
       seg([["missed", "Missed"], ["false", "Made up"], ["found", "Found"], ["all", "All"]], q.what, (v) => { q.what = v; start(); }), sel("prop", "kind", [["", "all"], ["gate", "gate"], ["flare", "flare"], ["drum", "drum"]]), sel("size", "far", [["", "any"], ["far", "far"], ["middle", "middle"], ["near", "near"]]), sel("pool", "set", [["", "all"], ...sets.map((s) => [s, s.replace(/_/g, " ")])]),
       $("label", { class: "f" }, `kept above ${num(+q.bar, 2)}`, $("input", { type: "range", min: .05, max: .9, step: .01, value: q.bar, onchange: (e) => { q.bar = e.target.value; start(); } }))),
       tiles(["props found", pct(props ? d.counts.found / props : NaN)], ["missed", count(d.counts.missed)], ["made up", count(d.counts.false)], ["pictures that show it", count(d.total), `of ${count(d.counts.pictures)}`]));

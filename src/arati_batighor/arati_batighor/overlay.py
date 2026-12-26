@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import time
 import zlib
 from collections import deque
@@ -126,9 +127,17 @@ CLASS_COLOURS = [_hex(h) for h in ('#5a8dff', '#ffd166', '#06d6a0', '#c77dff',
 COASTING = (INK_3, 1.5)
 
 
+# The competition's props have colours of their own, the first word that fits: chosen by how far each stands from the water of 48 sources of pictures
+# (OKLab, 18 or more in the worst of them; the teal and pale blue of before had 3 and 11). Galena draws with the same (galena/app/web/kit.js, HUES).
+PROP_COLOURS = [('orange', '#ff8a00'), ('red', '#ff4d3d'), ('yellow', '#ffe600'), ('blue', '#4d8dff'), ('gate|post|sleeve', '#ff3df0'), ('flare', '#ffe600'),
+                ('drum|bucket', '#b6ff1a'), ('square', '#c08bff')]
+EDGE = ((0.0, 0.0, 0.0, 0.8), 4.5)      # under a detection's own line, so that no water hides it
+
+
 def class_colour(label: str, alpha: float = 1.0):
     """The same colour for a class on every frame, camera and run."""
-    r, g, b, _ = CLASS_COLOURS[zlib.crc32(label.encode()) % len(CLASS_COLOURS)]
+    own = next((h for words, h in PROP_COLOURS if re.search(words, label)), None)
+    r, g, b, _ = _hex(own) if own else CLASS_COLOURS[zlib.crc32(label.encode()) % len(CLASS_COLOURS)]
     return (r, g, b, alpha)
 
 
@@ -443,7 +452,7 @@ def annotate(stamp, detections=None, tracks=None, lock=None, candidates=None,
         words = ' '.join(filter(None, (ids, b[4], 'weak', f'{b[5]:.2f}' if b[5] is not None else '')))
         texts.append(labels.place(_slots(b, small)[3:] + _slots(b, small)[:3], words, rgba, small))
     for b in dets:
-        out.points.append(_loop(stamp, _corners(b), class_colour(b[4]), 2.5))
+        out.points += [_loop(stamp, _corners(b), *EDGE), _loop(stamp, _corners(b), class_colour(b[4]), 2.5)]
     for j, (tid, t) in enumerate(trks):
         if j in held or any(iou(t, b) >= SAME_THING_IOU for b in boxes):
             continue                          # named on the box it carries, or on a box another holds

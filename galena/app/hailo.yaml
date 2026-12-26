@@ -50,7 +50,7 @@ steps:
     doc: "kutum/README.md"
 running:                        # what we do while it runs, each with what it was worth
   - {name: "Ask without waiting", gain: "28 to 18 ms from light to box", does: "The simple call stops every other thread of the program while the chip works, the camera's too. The asynchronous one does not.", doc: "perception/hailo-vision.md"}
-  - {name: "Two pictures under way", gain: "153 to 225 a second, 1.4 ms older", does: "Eight give 343 a second and boxes twice as old. A hull steers on age, not on rate.", doc: "perception/hailo-vision.md"}
+  - {name: "One picture at a time", gain: "6.5 ms old, not 14.7", does: "Two under way give 225 a second instead of 153 and boxes 1.4 ms older; eight give 343 and boxes twice as old. A hull steers on age, not on rate.", doc: "perception/hailo-vision.md"}
   - {name: "One process opens the chip", gain: "55 % more pictures", does: "Two programs can share it through Hailo's service, at 6 ms a picture.", bar: 86}
   - {name: "Configure once, activate often", gain: "or the chip stops for good", does: "Configuring takes memory on the chip and does not give it back. After a few dozen switches every answer fails, with the processor at 98 %.", doc: "perception/hailo-vision.md"}
   - {name: "Set the lowest score at the start", gain: "no new compile", does: "The score written into the network is only a default. The detector sets 0.05, and a mission can change it: the detector is without an answer for 90 ms.", bar: 79}

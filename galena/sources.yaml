@@ -1,16 +1,33 @@
-# What is known of the sets a pack is mixed from, beyond their pictures (mix.yaml has how each is read). Only what was looked at or told:
-# a thing that is not here is not known, and a card says so.
-# drawn: true when no camera took them, `mostly` when a few were taken. labels: who made the boxes, when it was not the publisher.
+# What is known of the sets a pack is mixed from, beyond their pictures (mix.yaml has how each is read). Written after looking at a row of pictures from every
+# one (2026-12-26), not from their names: `murky_gate` is a gate against a wall. A thing that is not here is not known, and a card says so.
+# drawn: true when no camera took them; `mostly`; `partly` when some were, and how many nobody has counted. labels: who made the boxes, when not the publisher.
 simulator: {drawn: true, labels: exact, where: "arati_sim: every pool, light and floor it can draw"}
-ewro6: {drawn: true}
-rov: {drawn: mostly}
+ntu_v3: {drawn: mostly, where: "another team's simulator, some of it before real backgrounds"}
+ewro6: {drawn: true, where: "a drum from above, on flat green"}
+rov: {drawn: partly, where: "a pool, a simulator, an office, grass"}
+mecatron_2024: {drawn: partly, where: "pools, a simulator, grass, a room"}
+malocclusion: {drawn: partly, where: "pools, a workshop, grass, a simulator; sharpened hard by its publisher"}
+mahindra_gate: {where: "one pool, much of it milky"}
+mahindra_drum: {where: "one pool, a yellow mat"}
 orca: {where: "five pools, one of them green, at night"}
+final_orca: {where: "one dim pool, reddish"}
+firizki: {where: "one pool; turned, greyed and speckled by its publisher"}
+mdp: {where: "the same pool as firizki, made over in the same way"}
 sauvcsas: {where: "two pools, the competition's among them"}
-piqja_gate: {where: "a gate in a corridor"}
-qualification: {where: "one gate through a fisheye lens"}
-murky_gate: {where: "murky water"}
+yhi1s: {where: "one blue pool, one flare"}
+narwhal: {where: "several pools, some of it dark"}
+piqja_finals: {where: "the competition's pool"}
+qualification: {where: "one gate, some of it through a fisheye lens"}
+piqja_gate: {where: "a gate in a corridor, in air"}
+murky_gate: {where: "a gate against a wall, in air; a few under murky water"}
+water_drum: {where: "two drums in one pool"}
+auv5_flare: {where: "one pool, one orange flare"}
+husin: {where: "one milky pool"}
+sy_buckets: {where: "one pale pool"}
 sy_uni: {where: "a university's pool"}
 sy_friend: {where: "another team's pool"}
+sy_zimeng: {where: "a pool at night, by lamp"}
 sy_online: {where: "pictures found online"}
 sy_online_gate: {where: "pictures found online"}
+mecatron_2025: {where: "a pool with a white floor"}
 empty: {where: "our own films, none of SAUVC's props in them", labels: none needed}

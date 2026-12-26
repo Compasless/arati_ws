@@ -1,5 +1,7 @@
 question: Does training at 960 px find more far props than at 640?
 why: At 640 a third of the far ones are found. The model of today run at 960 found 38 % of them instead of 32, and lost near ones it had never seen so big.
+answer: >
+  No. AP 0.012 lower (between 0.045 lower and 0.013 higher), and far props found no more often. It costs the chip more than twice the work. 640 stays (measured-bars 180).
 pack: packs/v4
 share: 0.15
 seeds: [0, 1]
