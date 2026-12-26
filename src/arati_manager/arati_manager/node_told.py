@@ -5,7 +5,7 @@ to look before a camera has found anything. Told, never seen: such a place is pu
 (`told` in `/arati/around`), a search turns to it, and the board is given it only for a flight to a thing nobody has seen yet.
 
 The pool's axes start in the middle of the starting zone with bearing 0 towards the gate. So does the hull: its path begins where
-it was armed, and the way its bow pointed then is bearing 0, unless `start_at` said otherwise.
+it was armed, and the way its bow pointed then is bearing 0, unless `start_at` said otherwise or the pool's own tiles do (`arati_control/pool_direction.py`).
 """
 from __future__ import annotations
 
@@ -13,8 +13,9 @@ import math
 import os
 import time
 
-from arati_control import line, pool_fit
+from arati_control import line, pool_direction, pool_fit
 from arati_control.flow_path import heading_at
+from arati_interfaces.msg import FloorHeading
 from std_msgs.msg import String
 
 COURSE_TOPIC = '/arati/course'      # what a mission names with `use_course`, latched
@@ -27,6 +28,8 @@ MEASURED_SD_M = 0.3                 # taped, and the hull a hand's width off the
 class ToldMixin:
     def _setup_told(self, latched) -> None:
         self._course_file, self._course_props, self._course_ways, self._told_bearing = ('', None), [], {}, None      # bearing 0 of the pool, rad on the board's compass
+        self._pool_direction = pool_direction.PoolDirection()
+        self.create_subscription(FloorHeading, '/arati/vision/downward/floor_grid_deg', self._on_floor_grid, 10)
         self._course_named = str(self.get_parameter('course').value or '').strip()
         self.create_subscription(String, COURSE_TOPIC, lambda m: setattr(self, '_course_named', m.data.strip()), latched)
         self.create_timer(1.0, self._read_course, callback_group=self.timer_group)
@@ -96,7 +99,13 @@ class ToldMixin:
             if yaw is None:
                 return None
             begun = self._told_run = (run, yaw)
-        north = self._told_bearing if self._told_bearing is not None else begun[1]
+        north, turn_sd = self._told_bearing if self._told_bearing is not None else begun[1], pool_fit.TURN_SD
+        floor = self.__dict__.get('_pool_direction')
+        if floor is not None and (by_tiles := floor.north(north)) is not None:
+            if self.__dict__.get('_tiles_said') != run:
+                self._tiles_said = run
+                self.get_logger().info(f'[TOLD ] by its tiles the pool lies {math.degrees(by_tiles - north):+.1f} deg from how the hull was put down')
+            north, turn_sd = by_tiles, pool_direction.TURN_SD
         c, s = math.cos(north), math.sin(north)
         named = [n for n, _, _, _ in self._course_props]
         told = {n: (x, y, sd) for n, x, y, sd in self._course_props if named.count(n) == 1}      # of three red drums nobody knows which was seen
@@ -107,4 +116,10 @@ class ToldMixin:
                 x, y, sd = told[k.name]
                 if math.hypot(k.x - (c * x - s * y), k.y - (s * x + c * y)) <= max(DRIFT_M, 2.0 * sd):
                     pairs.append((x, y, k.x, k.y, math.hypot(sd, k.sd_now(way, blind))))
-        return pool_fit.fit(pairs, north)
+        return pool_fit.fit(pairs, north, turn_sd)
+
+    def _on_floor_grid(self, msg) -> None:
+        """The tiles' direction, with the board's heading when the picture was taken."""
+        yaw = heading_at(self._yaw_history, msg.header.stamp.sec + 1e-9 * msg.header.stamp.nanosec)
+        if yaw is not None:
+            self._pool_direction.add(float(msg.heading_deg), yaw)
