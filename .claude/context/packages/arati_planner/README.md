@@ -136,6 +136,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `blackbox.py` | The blackbox: one mission, its own bag and a verdict, so a failed run can be read later. |
 | `cli.py` | arati CLI -- argparse wrapper auto-built from `COMMANDS`. |
 | `client.py` | blocking Python API over the /arati/move ActionServer. |
+| `drum_row.py` | The row four drums stand in, from those of them that were seen: where to stand to see all of it. |
 | `dry_run.py` | Run a mission's code with no vehicle: print every command it would send, in order. |
 | `dsl_around.py` | What stands around the hull, for a mission: the manager's one map of the run (`arati_control/around.py`). |
 | `dsl_cameras.py` | Which camera is live: one detector at a time, because the Hailo holds one model. |

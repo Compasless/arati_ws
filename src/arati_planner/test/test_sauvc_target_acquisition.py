@@ -257,6 +257,26 @@ def test_the_red_drums_lead_to_the_blue_one_that_was_not_known_from_afar(monkeyp
     assert ('set_classes', (['drum_blue', 'drum_red'],), {}) in d.calls
 
 
+def test_two_red_ones_say_where_the_row_lies_and_it_stands_before_its_middle(monkeypatch):
+    from arati_planner.dsl_around import Stands
+    monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', 3)
+    monkeypatch.setattr(TA, 'go_on', lambda a, m: a.calls.append(('on', round(m, 1))))
+    d, where = Pool({'drum_blue': 4}), Pool.where
+
+    def stands(name, **_k):
+        at = where(d, name)
+        if name == 'drum_red':
+            at.known, at.range_m, at.bearing_deg = True, 9.0, 0.0
+        return at
+    d.where, d.align = stands, lambda *a, **k: True
+    d.around = lambda name, **_k: [Stands(name, 9.0, right, .2, 1., 9, '', i, 0., 0.) for i, right in enumerate((1.0, 5.0))]
+    TA.acquire(d)
+    # 3.5 m before (9, 3) is (5.5, 3): 28.6 degrees to the right, 6.3 m; then square to the row again
+    turns = [c for c in d.calls if c[0] in ('yaw_left', 'yaw_right', 'on', 'over')][:4]
+    assert turns[0][0] == 'yaw_right' and abs(turns[0][1][0] - 28.6) < .2 and turns[1] == ('on', 6.3)
+    assert turns[2][0] == 'yaw_left' and abs(turns[2][1][0] - 28.6) < .2 and turns[3][0] == 'over'
+
+
 def test_with_the_blue_one_in_sight_no_red_one_is_gone_to(monkeypatch):
     d = _acquire(monkeypatch, [True])
     assert 'blind' not in d.sent and not d.did('yaw_left')
