@@ -70,6 +70,8 @@ engineers who began again.
 
 34. [Command reference — every verb on `/arati/move`](missions/command-reference.md)
 35. [Mission DSL and client API](missions/client-and-dsl-api.md)
+35a. [Swimming a line: `arati.follow`](missions/trajectories.md)
+35b. [The finals mission, step by step](missions/finals.md)
 36. [Vision verb results, mid-hold fire & live feedback](missions/vision-results.md)
 37. [Precision terminal alignment — hold steady & don't miss the hole](missions/precision-alignment.md)
 38. [`arati.detected()` paradigm — complete reference](missions/detected-paradigm.md)
@@ -77,6 +79,10 @@ engineers who began again.
 40. [The course file — the venue in one place](missions/course-file.md)
 41. [The verbs the board could give us, and has not yet](missions/verbs-srot-unlocks.md)
 42. [SAUVC controls ledger — each leg, its call, and what proves it](missions/sauvc-controls-ledger.md)
+
+## Part IV-b — The ledger
+
+74. [Galena: Arati's ledger](galena.md)
 
 ## Part V — Running it
 
