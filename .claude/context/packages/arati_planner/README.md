@@ -147,6 +147,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `dsl_report.py` | What a run leaves behind: vision evidence, the countdown, the scoreboard. |
 | `dsl_search.py` | Looking for a thing that is not in the picture. Two commands, and nothing searches unless one of them is written. |
 | `dsl_support.py` | What the mission DSL's parts share: parsing detection messages, and small helpers. |
+| `go_to_thing.py` | `arati.go_to('flare_red')`: to a thing the cameras saw on this run or the pool's map knows, and stop before it. |
 | `keep_clear.py` | Legs that go round what must not be touched: SAUVC's orange flare ends the attempt. |
 | `mission.py` | argparse runner that dispatches into missions/<name>.run. |
 | `model_context.py` | typed model/class handles for the mission DSL. |
