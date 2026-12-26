@@ -186,6 +186,24 @@ def test_a_gate_ahead_is_gone_through_from_where_it_was_found(monkeypatch):
     assert legs == [] and pool.sent.count('through') == 1
 
 
+def test_a_gate_glimpsed_and_lost_was_not_passed(monkeypatch):
+    """Its line was crossed 13.6 m beside it, by the map alone, and "passed" was said: 5 points for a final with three flares (simulated, 2026-12-27)."""
+    pool = Pool(ALL)
+    where = pool.where
+
+    def stands(name, **k):
+        at = where(name, **k)
+        if name == 'final_gate':
+            at.told, at.sure_m, at.range_m, at.bearing_deg = True, 1.5, 9.0, 5.0
+            if pool.sent.count('through') and pool.sent.count('through') <= 1:
+                at.known = False
+        return at
+    pool.where = stands
+    monkeypatch.setattr(sauvc_navigation, 'swim', lambda *_a, **_k: (0.0, False))
+    sauvc_navigation.run(pool)
+    assert pool.sent.count('through') == 2, 'the first crossing saw nothing, so it goes again'
+    assert [ok for n, _, ok in pool.notes if n == 'gate'][-1] and [ok for n, _, ok in pool.notes if n == 'gate'].count(False) == 1
+
 @pytest.mark.parametrize('sure_m, seen, goes', [(0.3, True, True), (0.3, False, True), (1.5, False, False)])
 def test_a_surveyed_gate_is_gone_to_by_the_map_and_said_to_be_seen_only_when_it_was(sure_m, seen, goes):
     """In murky water it came into sight too late to be gone through, and nothing else counts without it (simulated, 2026-12-26)."""

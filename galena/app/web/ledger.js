@@ -1,5 +1,5 @@
 // The ledger: what was measured on every front of Arati, from the light in a camera to the water behind a thruster, and what was made of it.
-import { $, ask, seg, src, fin, hinted } from "./kit.js";
+import { $, ask, seg, src, fin, file, hinted, to as address } from "./kit.js";
 import { go, keep, query } from "./app.js";
 import { glyph } from "./glyph.js";
 import { text } from "./record.js";
@@ -8,7 +8,7 @@ import { SCENES } from "./scenes.js";
 let book = null;
 export const theBook = async () => (book ||= await ask("ledger"));
 const day = (d) => (d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
-const at = (path, q) => ({ href: `/${path}${q ? "?" + new URLSearchParams(q) : ""}`, onclick: (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); go(path, q || {}); } });
+const at = (path, q) => ({ href: address(path, q), onclick: (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); go(path, q || {}); } });
 const show = (v) => (typeof v === "number" ? String(v).replace("-", "\u2212") : v);
 const st = (b, s) => $("span", { class: `st ${s}` }, b.states[s]);
 const row = (b, e, near, here) => $("a", { class: "rowe", ...at("ledger", { n: e.key }) }, $("span", { class: "num" }, e.key.replace(/^x\d+/, "\u2013")), $("span", {}, e.says, near ? $("small", {}, `\u2026${near}\u2026`) : ""),
@@ -28,7 +28,7 @@ const versus = (s) => { const n = typeof s.now === "number", top = n ? Math.max(
 // The journey: what the light becomes on its way to the thrusters. A line a stop, the number, and the thing itself moving beside it.
 const STOPS = [["light", "Light bends before it arrives", "A flat window turns every ray. Uncorrected, the hull would aim beside each flare."], ["eyes", "It learns what a gate looks like", "In a pool it has never seen, by one small network."],
   ["hold", "The detector blinks. Arati does not", "Points on the thing itself carry it until the network sees it again."], ["chip", "Every picture, in time", "The network was chosen to fit the chip in one piece."],
-  ["speed", "The floor tells it how fast it swims", "No sonar, no satellite. A camera looks down and counts tiles."], ["place", "Then it swims a whole final", "The gate, three flares in the drawn order, a ball into the blue drum, and up inside the square. The simulator, 26 December."],
+  ["speed", "The floor tells it how fast it swims", "No sonar, no satellite. A camera looks down and counts tiles."], ["place", "Then it swims a whole final", "In the simulator, with nothing given: no radio, no dropper, a map as somebody sees it from the deck."],
   ["link", "Its reflexes left the computer", "The hull is held by its own board now. A slow computer no longer shakes it."], ["board", "And the water agrees", "Its first swim without a cable, 15 December: told to hold 0.2 m."], ["push", "Until water moves", "A thruster that starts late turns a small correction into a shove."]];
 const NUMBERS = { place: { value: 77.6, unit: "points", says: "in the first final flown with nothing given. It took a blue flare for the red one" }, light: { value: 33, unit: "%", says: "too far aside, if nobody corrects it", ref: 33 }, board: { value: 2.7, unit: "cm", says: "spread of the depth", ref: 124 }, link: { value: 2, unit: "writes a second", says: "80 before" }, push: { value: 0.3, unit: "s", says: "to start, nine times in ten; 1.13 before", ref: 121 }, chip: { value: 319, unit: "a second", says: "98 with the network before it", ref: 98 } };
 
@@ -41,8 +41,8 @@ export async function home(box, { alive }) {
     $("div", { class: "row", style: "gap:8px 24px;margin-bottom:60px" }, Object.keys(b.states).map((s) => st(b, s)), $("a", { class: "more", style: "margin-left:auto", ...at("ledger") }, "Read them")),
     $("h2", {}, "The stack before, and this one"), $("p", { class: "sub" }, b.stacks.about), $("div", { class: "vs" }, b.stacks.rows.map(versus)));
   const ray = () => { if (!dive.isConnected) { removeEventListener("scroll", ray); return; } const r = dive.getBoundingClientRect(), top = Math.min(innerHeight * 0.92, 900); dive.style.setProperty("--p", Math.max(0, Math.min(1, (innerHeight * 0.55 - r.top - top) / (r.height - top))).toFixed(4)); }; addEventListener("scroll", ray, { passive: true }); ray();
-  if (!window.AratiHull) await new Promise((ok) => document.head.append($("script", { src: "/hull/hull-viewer.js", onload: ok, onerror: ok })));
-  if (alive() && window.AratiHull) window.AratiHull(hull, "/hull/hull.arti", { yaw: -0.75, pitch: 0.2, rim: "#5a8dff", ambient: [0.09, 0.14, 0.3] }).catch(() => hull.remove());
+  if (!window.AratiHull) await new Promise((ok) => document.head.append($("script", { src: file("/hull/hull-viewer.js"), onload: ok, onerror: ok })));
+  if (alive() && window.AratiHull) window.AratiHull(hull, file("/hull/hull.arti"), { yaw: -0.75, pitch: 0.2, rim: "#5a8dff", ambient: [0.09, 0.14, 0.3] }).catch(() => hull.remove());
 }
 // Every measurement as a point, a row a front: what became of it is its shape and colour, what it found is under the pointer.
 export function field(b, only) {

@@ -1,4 +1,4 @@
-import { $, S, ask, tell, pic, num, pct, count, took, ago, fin, INK, hint, unhint, hinted, src, seg, tiles, legend, lines, bars, spark, boxes, picture, propInk } from "./kit.js";
+import { $, S, ask, tell, pic, num, pct, count, took, ago, fin, INK, hint, unhint, hinted, src, seg, tiles, legend, lines, bars, spark, boxes, picture, propInk, PUBLIC, file, to } from "./kit.js";
 import { label } from "./label.js";
 import { films } from "./films.js";
 import { chain, memory } from "./chain.js";
@@ -13,21 +13,22 @@ const PAGES = [
   ["", "Overview", home, "route", "Arati"], ["ledger", "The ledger", all, "book", "Arati"], ["firmware", "Firmware", firmware, "chip", "Arati"], ["defects", "Defects", defects, "spark", "Arati"],
   ["see", "What it sees", now, "eye", "Eyes"], ["films", "Any film", films, "film", "Eyes"], ["memory", "Holding on", memory, "lock", "Eyes"], ["chain", "The chip", chain, "stack", "Eyes"],
   ["pictures", "Pictures", label, "frame", "Workshop"], ["training", "Training", training, "learn", "Workshop"], ["models", "Models", shelf, "stack", "Workshop"], ["exam", "The exam", exam, "target", "Workshop"], ["guide", "YOLO to Hailo", guide, "route", "Workshop"],
-];
+].filter(([path]) => !PUBLIC || ["", "ledger", "firmware", "defects", "guide"].includes(path));
 const HIDDEN = [["front", "A front", aFront], ["record", "The ledger", all]];
 const page = document.getElementById("page"), rail = document.getElementById("rail");
 let turn = 0, live = false;
 
-export const go = (path, q = {}) => { history.pushState(null, "", `/${path}${Object.keys(q).length ? "?" + new URLSearchParams(q) : ""}`); open(); };
-export const query = () => Object.fromEntries(new URLSearchParams(location.search));
+export const go = (path, q = {}) => { history.pushState(null, "", to(path, q)); open(); };
+const where = () => (PUBLIC ? new URLSearchParams(location.search).get("p") || "" : location.pathname.slice(1).split("/")[0]);
+export const query = () => { const q = Object.fromEntries(new URLSearchParams(location.search)); if (PUBLIC) delete q.p; return q; };
 // Changes the address without opening the page again: what is chosen can be sent to somebody, and the back button leads out.
-export const keep = (q) => { const all = { ...query(), ...q }; for (const k in all) if (all[k] === "" || all[k] == null) delete all[k]; history.replaceState(null, "", `${location.pathname}?${new URLSearchParams(all)}`); };
+export const keep = (q) => { const all = { ...query(), ...q }; for (const k in all) if (all[k] === "" || all[k] == null) delete all[k]; history.replaceState(null, "", PUBLIC ? to(where(), all) : `${location.pathname}?${new URLSearchParams(all)}`); };
 
 function drawRail(at) {
   rail.replaceChildren(
-    $("a", { class: "mark", href: "/", onclick: link("") }, $("img", { src: "/galena.svg", alt: "" }),
+    $("a", { class: "mark", href: to(""), onclick: link("") }, $("img", { src: file("/galena.svg"), alt: "" }),
       $("span", {}, "Galena", $("small", {}, "\u0997\u09cd\u09af\u09be\u09b2\u09c7\u09a8\u09be"))),
-    ...PAGES.flatMap(([path, name, , g, group], i) => [i && PAGES[i - 1][4] === group ? "" : $("div", { class: "group" }, group), $("a", { class: `go${path === at ? " on" : ""}`, href: `/${path}`, onclick: link(path), "aria-current": path === at ? "page" : null }, glyph(g, { size: 20 }), name,
+    ...PAGES.flatMap(([path, name, , g, group], i) => [i && PAGES[i - 1][4] === group ? "" : $("div", { class: "group" }, group), $("a", { class: `go${path === at ? " on" : ""}`, href: to(path), onclick: link(path), "aria-current": path === at ? "page" : null }, glyph(g, { size: 20 }), name,
       path === "training" && live ? $("i", { class: "live", title: "a training is running" }) : "")]),
     $("div", { class: "foot" }, "Named after J. C. Bose's crystal of galena: the first semiconductor that could see, patented as an artificial retina."));
   if (rail.scrollWidth > rail.clientWidth) { const on = rail.querySelector(".on"); if (on) rail.scrollLeft = on.offsetLeft - rail.clientWidth / 2 + on.offsetWidth / 2; }      // on a phone the menu is one row
@@ -35,7 +36,7 @@ function drawRail(at) {
 const link = (path) => (ev) => { if (ev.metaKey || ev.ctrlKey) return; ev.preventDefault(); go(path); };
 
 async function open() {
-  const mine = ++turn, at = location.pathname.slice(1).split("/")[0], found = [...PAGES, ...HIDDEN].find(([p]) => p === at) || PAGES[0];
+  const mine = ++turn, at = where(), found = [...PAGES, ...HIDDEN].find(([p]) => p === at) || PAGES[0];
   unhint(); drawRail({ front: "", record: "ledger" }[found[0]] ?? found[0]);
   document.title = found[0] ? `${found[1]} \u00b7 Galena` : "Galena";
   const box = $("div");

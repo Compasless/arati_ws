@@ -1,0 +1,1 @@
+{"n":1,"day":null,"kind":"moves","says":"The board takes a move and reports on it. A stop only lets go","body":"MOVE_STOP coasts. A move can be stranded on IN_PROGRESS for ever when a failsafe or mode change displaces AUTO. No SET_MESSAGE_INTERVAL. ESC_STATUS only (undecodable). DIVE target not clamped. TURN/DIVE progress constant."}

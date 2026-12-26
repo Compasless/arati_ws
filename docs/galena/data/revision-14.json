@@ -1,0 +1,1 @@
+{"n":14,"day":null,"kind":"senses","says":"A refused dive says which of three faults it was","body":"the depth refusal names WHY instead of one identical \"No depth sensor\" for three faults, publishes BARO_HEALTH, and makes the jitter threshold the BARO_JIT_MAX param."}

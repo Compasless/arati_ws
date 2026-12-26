@@ -58,7 +58,7 @@ def in_front(arati, course) -> None:
     beside it: edge on, 97 px wide, it was placed 3 m short, and swum past in front of it (simulated, 2026-12-26)."""
     for _ in range(2):
         at = arati.where(GATE)
-        if not at.known:
+        if not (at.known or at.told):
             return
         ahead, right = (at.range_m * f(math.radians(at.bearing_deg)) for f in (math.cos, math.sin))
         if not abs(right) > ahead or arati.clear and arati.clear.beside(right):         # and nothing when nobody measured how far it is
@@ -85,9 +85,12 @@ def gate(arati, course) -> bool:
         if how and arati.search(GATE, how=how, seconds=seconds):
             turn_by(arati, course - arati.held_heading())         # the gate is met square
             in_front(arati, course)
-            if arati.vision.through(GATE, beyond=1.5):
+            if arati.vision.through(GATE, beyond=1.5) and arati.where(GATE).known:
                 arati.note('gate', 'passed')
                 return True
+            # Glimpsed for a moment and lost, it was "passed" 13.6 m beside it by the map alone, and three flares counted for nothing
+            # (simulated, 2026-12-27). Nobody passed a gate that nobody has seen stand somewhere: it is looked for again.
+            arati.note('gate', 'its line crossed without a sure sight of it: looked for again', success=False)
     turn_by(arati, course - arati.held_heading())
     now = arati.travel()
     gone = now.since(began).forward_m if began and now and now.since(began) else 0.0

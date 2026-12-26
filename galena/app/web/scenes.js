@@ -1,5 +1,5 @@
 // The moving pictures of Galena: what happens between a ray of light and pushed water, each drawn from measured numbers. A scene runs only while it is seen.
-import { $, ask } from "./kit.js";
+import { $, ask, PUBLIC, file } from "./kit.js";
 import { still } from "./films.js";
 
 const RED = "#ff2a14", SEA = "#5a8dff", AMBER = "#f88701", TEAL = "#22d3c5", INK = "#e4e8ef", INK2 = "#98a2b4", INK3 = "#7b8598", RULE = "#1a2030";
@@ -40,6 +40,7 @@ const pole = (g, x, y, ink, s = 1) => { g.strokeStyle = ink; g.lineWidth = 7 * s
 // Knowing a prop: a real pool film with the boxes of the model that flies.
 function eyes() {
   const box = $("div", { class: "film" });
+  if (PUBLIC) { box.style.cssText = "background:none;border:0"; box.append($("img", { src: "./eyes.webp", alt: "A gate and a flare under water, each in the box the detector drew round it", style: "width:100%;display:block;border-radius:8px" }), $("p", { class: "note", style: "margin:10px 0 0" }, "A simulated picture with the network's own boxes. The films of real pools stay with the teams that made them.")); return box; }
   ask("seen").then(async (all) => { const f = all.find((x) => x.state === "done" && x.pictures > 100); if (f) still(box, await ask("film", { id: f.id }), () => box.isConnected); });
   return box;
 }
@@ -80,7 +81,7 @@ const speed = () => stage(900, 520, (g, t, W, H) => {
 }, "Tiles pass under the bottom camera; every point that moves is an arrow, and the arrows are the hull's speed");
 
 // A whole final, as it was swum in the simulator on 27 December (arena 101, no radio, no dropper, a map as seen from the deck): the true track, and the points as they came.
-let data = null; const theData = async () => (data ||= await (await fetch("/scenes.json")).json());
+let data = null; const theData = async () => (data ||= await (await fetch(file("/scenes.json"))).json());
 function final() {
   let f = null; theData().then((d) => { f = d.final; });
   return stage(1200, 640, (g, t, W, H) => {

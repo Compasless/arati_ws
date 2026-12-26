@@ -1,0 +1,1 @@
+{"key":"B-183","says":"`arati.go_to()` raised where it promised an answer","found":"found","day":"2026-12-23","state":"fixed","fixed":true,"body":"Its docstring returns `.success`, and `localization_check` reads it, but the client raises on a failed goal\nfirst, so no fallback after a missed point could run. It returns the result now."}
