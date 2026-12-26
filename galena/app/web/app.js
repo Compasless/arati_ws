@@ -3,18 +3,18 @@ import { label } from "./label.js";
 import { films } from "./films.js";
 import { chain, memory } from "./chain.js";
 import { shelf } from "./shelf.js";
-import { record, guide } from "./record.js";
+import { guide } from "./record.js";
+import { home, aFront, all, firmware, defects } from "./ledger.js";
 import { glyph, mark } from "./glyph.js";
 import { sight, verdict, madeUp, sureness } from "./sight.js";
 import { still } from "./films.js";
 
 const PAGES = [
-  ["", "Now", now, "eye", "See"], ["films", "Any film", films, "film", "See"],
-  ["pictures", "Pictures", label, "frame", "Make"], ["training", "Training", training, "learn", "Make"],
-  ["models", "Models", shelf, "stack", "Judge"], ["exam", "The exam", exam, "target", "Judge"],
-  ["chain", "The chip", chain, "chip", "Run"], ["memory", "Holding on", memory, "lock", "Run"],
-  ["guide", "YOLO to Hailo", guide, "route", "Know"], ["record", "The record", record, "book", "Know"],
+  ["", "Overview", home, "route", "Arati"], ["ledger", "The ledger", all, "book", "Arati"], ["firmware", "Firmware", firmware, "chip", "Arati"], ["defects", "Defects", defects, "spark", "Arati"],
+  ["see", "What it sees", now, "eye", "Eyes"], ["films", "Any film", films, "film", "Eyes"], ["memory", "Holding on", memory, "lock", "Eyes"], ["chain", "The chip", chain, "stack", "Eyes"],
+  ["pictures", "Pictures", label, "frame", "Workshop"], ["training", "Training", training, "learn", "Workshop"], ["models", "Models", shelf, "stack", "Workshop"], ["exam", "The exam", exam, "target", "Workshop"], ["guide", "YOLO to Hailo", guide, "route", "Workshop"],
 ];
+const HIDDEN = [["front", "A front", aFront], ["record", "The ledger", all]];
 const page = document.getElementById("page"), rail = document.getElementById("rail");
 let turn = 0, live = false;
 
@@ -25,20 +25,22 @@ export const keep = (q) => { const all = { ...query(), ...q }; for (const k in a
 
 function drawRail(at) {
   rail.replaceChildren(
-    $("a", { class: "mark", href: "/", onclick: link("") }, S("svg", { viewBox: "0 0 32 32", "aria-hidden": "true" }, S("path", { d: "M16 5 27 11v10l-11 6-11-6V11zM5 11l11 6 11-6M16 17v10", fill: "none", stroke: "var(--ink2)", "stroke-width": 1.5 }), S("circle", { cx: 16, cy: 17, r: 2.6, fill: "var(--red)" })),
+    $("a", { class: "mark", href: "/", onclick: link("") }, $("img", { src: "/galena.svg", alt: "" }),
       $("span", {}, "Galena", $("small", {}, "\u0997\u09cd\u09af\u09be\u09b2\u09c7\u09a8\u09be"))),
     ...PAGES.flatMap(([path, name, , g, group], i) => [i && PAGES[i - 1][4] === group ? "" : $("div", { class: "group" }, group), $("a", { class: `go${path === at ? " on" : ""}`, href: `/${path}`, onclick: link(path), "aria-current": path === at ? "page" : null }, glyph(g, { size: 20 }), name,
       path === "training" && live ? $("i", { class: "live", title: "a training is running" }) : "")]),
-    $("div", { class: "foot" }, "Bose's galena crystal, patented 1901 as an artificial retina, was the first semiconductor to see. This is where Arati's eyes are made."));
+    $("div", { class: "foot" }, "Named after J. C. Bose's crystal of galena: the first semiconductor that could see, patented as an artificial retina."));
+  if (rail.scrollWidth > rail.clientWidth) { const on = rail.querySelector(".on"); if (on) rail.scrollLeft = on.offsetLeft - rail.clientWidth / 2 + on.offsetWidth / 2; }      // on a phone the menu is one row
 }
 const link = (path) => (ev) => { if (ev.metaKey || ev.ctrlKey) return; ev.preventDefault(); go(path); };
 
 async function open() {
-  const mine = ++turn, at = location.pathname.slice(1).split("/")[0], found = PAGES.find(([p]) => p === at) || PAGES[0];
-  unhint(); drawRail(found[0]);
+  const mine = ++turn, at = location.pathname.slice(1).split("/")[0], found = [...PAGES, ...HIDDEN].find(([p]) => p === at) || PAGES[0];
+  unhint(); drawRail({ front: "", record: "ledger" }[found[0]] ?? found[0]);
   document.title = found[0] ? `${found[1]} \u00b7 Galena` : "Galena";
   const box = $("div");
-  page.replaceChildren(box);
+  const wait = $("p", { class: "note", hidden: true }, "Reading\u2026"); page.replaceChildren(wait, box); setTimeout(() => { if (mine === turn && !box.childNodes.length) wait.hidden = false; }, 250);
+  new MutationObserver((_, o) => { wait.remove(); o.disconnect(); }).observe(box, { childList: true });
   scrollTo(0, 0);
   const alive = () => mine === turn;
   try { await found[2](box, { alive, go, query, keep }); }
@@ -50,12 +52,12 @@ addEventListener("popstate", open);
 // ---------------------------------------------------------------------------------------------------------------- now
 async function now(box, { alive }) {
   const [t, d, c] = await Promise.all([ask("training"), ask("cards"), ask("chip")]); if (!alive()) return;
-  live = t.runs.some((r) => r.state === "training"); drawRail("");
+  live = t.runs.some((r) => r.state === "training"); drawRail("see");
   const me = d.cards.find((x) => x.asked) || d.cards[0], run = t.runs.find((r) => r.state === "training"), s = me && me.score && me.score.answers ? await ask("sight", { answers: me.score.answers }) : null; if (!alive()) return;
   let bar = me && me.score ? me.score.bar : .4; const view = $("div"), said = $("div"), film = $("div", { class: "film" });
   const fact = (g, v, unit, words) => $("div", { class: "fact" }, glyph(g, { size: 30, ink: "var(--ink3)" }), $("div", {}, $("b", { class: "num" }, v, $("small", {}, unit)), $("span", {}, words)));
   const draw = () => { said.replaceChildren(...verdict(s, bar).map((l) => $("p", { class: "verdict" }, l)), sureness(bar, (v) => { bar = v; draw(); })); view.replaceChildren($("div", { class: "scroll" }, sight(s, bar))); };
-  box.append($("h1", {}, "What Arati sees"), $("div", { class: "hero" }, s ? said : $("p", { class: "note" }, "The model the missions ask for has not sat the exam."), film), view,
+  box.append($("div", { class: "hero" }, s ? $("div", {}, $("h1", { style: "margin-bottom:26px" }, "What Arati sees"), said) : $("p", { class: "note" }, "The model the missions ask for has not sat the exam."), film), view,
     $("div", { class: "facts" }, fact("camera", num(c.photon_to_detection_ms.value, 0), " ms", "from light to box"), fact("chip", num(c.models[1].fps, 0), " a second", "on the chip, YOLOv8 nano"), s ? fact("ghost", num(100 * madeUp(s, bar), 0), "", "false boxes in 100 pictures") : "", fact("frame", me ? count(me.pictures) : "--", "", "pictures it learnt from"), run ? fact("learn", `${Math.round(100 * run.done)}`, " %", `${run.name} is learning, ${took(run.left_s)} left`) : fact("learn", "idle", "", "no training runs")),
     $("h2", {}, glyph("route", { size: 24, ink: "var(--ink3)" }), "From light to thrust"), theChain(c));
   if (s) draw();
@@ -64,7 +66,7 @@ async function now(box, { alive }) {
 const runLine = (r) => $("div", {}, $("div", { class: "row" }, $("span", { class: "state live" }, r.state), $("b", {}, r.name), $("span", { class: "soft" }, r.why), $("span", { class: "num", style: "margin-left:auto" }, `pass ${r.epoch ?? "--"} of ${r.epochs ?? "--"}, ${took(r.left_s)} left`)), $("progress", { max: 1, value: r.done, style: "margin-top:12px" }));
 
 // The way of a picture, to scale: a stage is as wide as it lasts. One that has no time in the record is hatched, and says so.
-const STAGE = { camera: ["camera", "#4a7dff"], mailbox: ["clock", "#7b8598"], detector: ["chip", "#ff3df0"], tracker: ["target", "#7b8598"], ladder: ["lock", "#22d3c5"], place: ["route", "#7b8598"], board: ["spark", "#ff2a14"] };
+const STAGE = { camera: ["camera", "#5f8fae"], mailbox: ["clock", "#5f7383"], detector: ["chip", "#8fc1e3"], tracker: ["target", "#7d8996"], ladder: ["lock", "#7cc4b5"], place: ["route", "#7d8996"], board: ["spark", "#c4e2f3"] };
 export function theChain(c) {
   const st = c.chain, W = 1200, H = 150, least = 78, timed = st.filter((s) => fin(s.ms)), rest = W - st.length * least - 10, all = timed.reduce((q, s) => q + s.ms, 0), says = $("div", { class: "says" }), slow = matchMedia("(prefers-reduced-motion:reduce)").matches;
   let x = 0; const at = st.map((s) => { const w = least + (fin(s.ms) ? (rest * s.ms) / all : 0), o = { s, x, w }; x += w; return o; });

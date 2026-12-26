@@ -1,7 +1,10 @@
-# Galena: where Arati's eyes are made
+# Galena: Arati's ledger, and where its eyes are made
 
 Named after Jagadish Chandra Bose's galena detector (গ্যালেনা, patent filed in 1901, granted in 1904): a crystal of lead sulphide, the first
 semiconductor to sense what no eye can, which he called an artificial retina.
+
+Galena holds what Arati is known to do: every measurement from the light in a camera to the water behind a thruster, with what became of it, and the workshop in which
+its detectors are made.
 
 ```bash
 galena/app/serve.py --tailnet          # http://localhost:8792, and this machine's Tailscale address from anywhere
@@ -9,7 +12,12 @@ galena/app/serve.py --tailnet          # http://localhost:8792, and this machine
 
 | page | what it answers |
 |---|---|
-| Now | what the vehicle's model sees, from how far, how often it makes something up; a pool film with its boxes |
+| Overview | the fronts in the order a run uses them, each with its question and its number; the stack before beside this one |
+| A front | how it works, why this way, how it moved, what is not known yet, everything measured there |
+| The ledger | every entry in one sentence, by front, by what became of it, by where it was measured; any word finds it |
+| Firmware | what each revision of Hengla taught the board |
+| Defects | what was wrong in Arati's code and what put it right |
+| What it sees | what the vehicle's model sees, from how far, how often it makes something up; a pool film with its boxes |
 | Any film | any of the library's films through any model; one button makes a labelled set of its different moments |
 | Pictures | every set. The bench: touch a prop and SAM 2.1 draws its box, ask our own model, carry the boxes to the next picture, or draw |
 | Training | start, stop and compare runs; train on a set that was labelled here |
@@ -18,13 +26,30 @@ galena/app/serve.py --tailnet          # http://localhost:8792, and this machine
 | The chip | the Hailo-8: rates, contexts, what 8 bits cost, does it fit |
 | Holding on | the lock, XFeat, trackers and flow: what each rung holds and costs |
 | YOLO to Hailo | every step with its command, its gain and its trap |
-| The record | all of measured-bars.md, searchable, with what was taken back |
 
 How a box is best made was measured on 60 props of each kind of the exam (2026-12-26): a touch in the middle gives a good box (IoU over 0.7) for 73 % of the drums, 70 % of the
 flares, 55 % of the orange flares and 33 % of the gates, in 30 ms. A gate's middle is water: there our own model proposes, and a hand draws what it missed.
 
 It runs on the machine that has the data and shows it to the owner's own devices only. Nothing is sent anywhere. A public page is another thing, and each item on
 it is approved first. The app reads what the tools below leave; it has no memory of its own. No library, no build: `app/web` is what the browser gets.
+
+# The ledger
+
+```bash
+galena/ledger.py                                         # how many entries, by front and state
+galena/ledger.py new speed "What was found, in one sentence"     # the next number's file, with its questions
+galena/ledger.py --check                                 # what is wrong with it, in words
+```
+
+| file | what it holds |
+|---|---|
+| `ledger/fronts.yaml` | the fourteen fronts: the question, how it works, why, how it moved, what is open |
+| `ledger/first.yaml` | entries 1 to 182 in one line each; their text is `measured-bars.md`, which is closed |
+| `ledger/entries/NNN-*.md` | every entry from 183 on: front, state, where, day, the sentence, `moved` for its picture, then the text |
+| `ledger/firmware.yaml` | the revisions of Hengla in plain words |
+| `ledger/stacks.yaml` | the stack before beside this one, only what was measured or can be counted |
+
+An entry says one of five things of itself: in use, not taken, taken back, replaced, open. What was wrong stays.
 
 # From a film of the pool to a detector on the chip
 

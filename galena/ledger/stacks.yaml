@@ -1,0 +1,11 @@
+# The stack before (Pixhawk 2.4.8 with ArduSub, Jetson Orin; RoboSub 2025 and 2026) beside the one Arati flies. Only what somebody measured or can count.
+# then, now: numbers when they can be drawn, words when not. better: which way is good.
+about: "Then: a Pixhawk 2.4.8 with ArduSub and a Jetson Orin, at RoboSub 2025 and 2026. Now: our own board SROT with our firmware Hengla, and Kutum, a Raspberry Pi 5 with a Hailo-8."
+rows:
+- {title: Writes a second that keep the hull still, unit: "a second, over one wire", better: lower, then: 80, now: 2, front: link, doc: kutum/pi-hailo-vision-box.md, means: "A hiccup of the computer used to reach the thrusters. Now the hull does not notice"}
+- {title: The loop that holds the heading, unit: "times a second", better: higher, then: 50, now: 500, front: board, doc: kutum/pi-hailo-vision-box.md, means: "It ran in Python on the computer. It runs on the board, beside the sensors"}
+- {title: The innermost loop, unit: "times a second", better: higher, then: 400, now: 500, front: board, doc: kutum/pi-hailo-vision-box.md, means: "About the same: ArduSub is good at this. What differs is all that now runs inside it"}
+- {title: Pictures the detector reads, unit: "a second, YOLO11 nano, whole program", better: higher, then: 30, now: 54, front: chip, doc: perception/hailo-vision.md, means: "The Jetson gave 20 to 30. With the newer network the chip alone does 319"}
+- {title: Things in the hull that compute, unit: "boxes", better: lower, then: 4, now: 2, front: hull, doc: kutum/pi-hailo-vision-box.md, means: "Flight controller, its own computer, a motion sensor on USB and the vision computer. Now a board and a computer, with one cable between them"}
+- {title: "Can we change how it flies?", then: "We could ask ArduSub", now: "33 revisions of our own", front: board, doc: platform/firmware-revisions.md, means: "Swimming a drawn line, holding a place by camera and going past a thing it was shown live inside the 500 Hz loop"}
+- {title: What it has done in water, then: "8th of 58 at RoboSub, 2025 and 2026", now: "Three nights in a pool, and the SAUVC video", front: water, doc: ROADMAP.md, means: "The old stack has the competition record. The new one still has to earn its own"}

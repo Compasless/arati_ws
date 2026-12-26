@@ -1,5 +1,5 @@
-// The record: every number that ships, with what measured it, and what was taken back. And the way of a network to the chip.
-import { $, ask, seg, src, tiles } from "./kit.js";
+// The ledger's own writing as a page, and the way of a network to the chip.
+import { $, ask, src } from "./kit.js";
 import { head } from "./app.js";
 
 // --- the record's own writing, as a page. Nodes only: nothing in a text becomes markup of ours --------------------------------------
@@ -18,7 +18,7 @@ function link(words, to, at) {
   if (/^https?:/.test(to)) return $("a", { href: to, target: "_blank", rel: "noreferrer" }, inline(words));
   const path = to.split("#")[0]; if (!path.endsWith(".md")) return $("span", {}, inline(words));
   const parts = at.split("/").slice(0, -1); path.split("/").forEach((p) => { if (p === "..") parts.pop(); else if (p !== ".") parts.push(p); });
-  return $("a", { href: `/record?doc=${encodeURIComponent(parts.join("/"))}` }, inline(words));
+  return $("a", { href: `/ledger?doc=${encodeURIComponent(parts.join("/"))}` }, inline(words));
 }
 const cells = (l) => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
 export function text(md, at = "") {
@@ -40,32 +40,6 @@ export function text(md, at = "") {
   }
   return out;
 }
-const mood = (s) => (s ? $("span", { class: `state${/taken/.test(s) ? " bad" : ""}` }, s) : "");
-const calm = (t) => (t.length > 12 && t === t.toUpperCase() ? t[0] + t.slice(1).toLowerCase() : t);
-
-export async function record(box, { alive, query, keep, go }) {
-  const q = query();
-  if (q.doc) { const d = await ask("document", { path: q.doc }); if (alive()) box.append($("p", { style: "margin:0 0 14px" }, $("a", { class: "soft", href: "/record", onclick: (e) => { e.preventDefault(); go("record"); } }, "\u2190 the record"), $("span", { class: "note num" }, `   ${d.path}`)), $("div", { class: "text" }, text(d.text, d.path))); return; }
-  let d = await ask("record", { find: q.find || "" }); if (!alive()) return;
-  const want = { find: q.find || "", about: q.about || "", state: q.state || "", n: q.n || "" }, index = $("nav", { class: "index", "aria-label": "entries" }), read = $("div", { class: "text" }), bar = $("div");
-  const key = (e) => String(e.n ?? `x${e.id}`), whole = d.entries.length === d.all ? d.entries : (await ask("record", {})).entries;
-  box.append(...head("The record", "Every number Arati ships, what measured it, and under which conditions. What turned out wrong stays, and says so."),
-    tiles(["entries", d.all], ["taken back, whole or in part", whole.filter((e) => /taken/.test(e.state)).length], ["measured, not adopted", whole.filter((e) => /not adopted/.test(e.state)).length], ["simulated", whole.filter((e) => e.simulated).length]), bar, $("div", { class: "two" }, index, read));
-  let later;
-  const controls = () => bar.replaceChildren($("div", { class: "row bar" }, $("input", { placeholder: "any word in it: fine-tune, exposure, 0.45", value: want.find, style: "width:300px", "aria-label": "search the record", oninput: (e) => { want.find = e.target.value; clearTimeout(later); later = setTimeout(async () => { keep({ find: want.find }); d = await ask("record", { find: want.find }); if (alive()) list(); }, 220); } }),
-    seg([["", "All"], ...[...new Set(whole.map((e) => e.about))].map((a) => [a, a])], want.about, (v) => { want.about = v; keep({ about: v }); controls(); list(); }),
-    seg([["", "Any"], ["taken", "Taken back"], ["not adopted", "Not adopted"]], want.state, (v) => { want.state = v; keep({ state: v }); controls(); list(); })));
-  const list = () => {
-    const got = d.entries.filter((e) => (!want.about || e.about === want.about) && (!want.state || e.state.includes(want.state))).reverse();
-    index.replaceChildren(...got.map((e) => $("a", { href: `/record?n=${key(e)}`, class: key(e) === want.n ? "on" : "", onclick: (ev) => { if (ev.ctrlKey || ev.metaKey) return; ev.preventDefault(); want.n = key(e); keep({ n: want.n }); list(); show(); } }, $("span", { class: "num" }, e.n ?? "\u2013"),
-      $("span", {}, calm(e.title), e.near && want.find ? $("div", { class: "note" }, `\u2026${e.near}\u2026`) : "", $("div", { class: "note", style: "margin-top:3px;display:flex;gap:8px;align-items:center" }, e.day || "", mood(e.state))))));
-    if (!got.length) index.replaceChildren($("p", { class: "note", style: "padding:0 14px" }, "Nothing in the record has these words."));
-    if (!want.n && got.length) { want.n = key(got[0]); show(); list(); }
-  };
-  const show = async () => { const e = await ask("record", { n: want.n }); if (!alive()) return; read.replaceChildren($("div", { class: "note num", style: "margin-bottom:6px" }, `${e.n ? `section ${e.n}, ` : ""}${e.day || "no date"}${e.simulated ? ", simulated" : ""}`), $("h2", {}, calm(e.title)), e.state ? $("p", {}, mood(e.state)) : "", ...text(e.body, "measured-bars.md")); read.scrollIntoView({ block: "nearest" }); };
-  controls(); if (want.n) show(); list();
-}
-
 export async function guide(box, { alive }) {
   const h = await ask("hailo"); if (!alive()) return;
   const from = (s) => (s.bar || s.doc ? src(s.bar || s.doc) : "");
