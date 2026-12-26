@@ -32,11 +32,11 @@ class Lies(NamedTuple):
         return self.cos_m * x - self.sin_m * y + self.dx, self.sin_m * x + self.cos_m * y + self.dy
 
 
-def fit(pairs, north: float) -> Lies:
-    """The most likely lie of the pool. `north`: bearing 0 on the path's axes, rad; `sd` of a pair: the tape's and the sighting's together, m."""
+def fit(pairs, north: float, turn_sd: float = TURN_SD) -> Lies:
+    """The most likely lie of the pool. `north`: bearing 0 on the path's axes, rad, and how sure; `sd` of a pair: the tape's and the sighting's together, m."""
     c, s, left = math.cos(north), math.sin(north), list(pairs)
     while True:
-        rows, got, know = [], [], np.diag([METRE_SD ** -2, TURN_SD ** -2, SHIFT_SD_M ** -2, SHIFT_SD_M ** -2])
+        rows, got, know = [], [], np.diag([METRE_SD ** -2, turn_sd ** -2, SHIFT_SD_M ** -2, SHIFT_SD_M ** -2])
         for x, y, u, v, sd in left:
             X, Y = c * x - s * y, s * x + c * y
             rows += [[X / sd, -Y / sd, 1 / sd, 0], [Y / sd, X / sd, 0, 1 / sd]]

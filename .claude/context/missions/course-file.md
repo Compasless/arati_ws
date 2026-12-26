@@ -180,6 +180,7 @@ Batighor's Map (its own tab, and the second tab on the touchscreen under the mai
 Type your name first; the log says who moved what. A **measured** prop cannot be dragged: `course_survey` changes it.
 
 The manager reads the file again within a second. A prop no camera has found yet then has a place that is **told, not seen**: 1.5 m of doubt (0.3 when
-measured), on the axes the hull was armed on, bow towards the gate, or as `start_at` said. `arati.where(name).told` says so, `arati.search(name, how='last_seen')`
+measured), on the axes the hull was armed on, bow towards the gate, or as `start_at` said. With the pool's `tile_m` in the file, the tiles put a crooked start
+right: they lie square to the walls, so draw +x along them (`arati_control/pool_direction.py`; the log says `by its tiles the pool lies ... deg`). `arati.where(name).told` says so, `arati.search(name, how='last_seen')`
 turns and swims to it, and the board is given it for a flight to that thing. The first sighting takes its place.
 SAUVC's missions swim through a **measured** gate by the map when it is not in sight, and say so when it never came into sight; one placed by hand is looked for.
