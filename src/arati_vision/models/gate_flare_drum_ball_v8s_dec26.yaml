@@ -1,0 +1,88 @@
+# SAUVC's props: gate, flare, orange flare, drum, ball. Called sauvc_v8s until 2026-12-26; measured-bars 178 and 180 know it by that name.
+# YOLOv8s on pack v4, 16 passes, the last weights. Exam aceefad127 (real pools none of its pictures come from): AP 0.864 (0.837 to 0.892).
+# It finds shapes; the reader beside it says which colour, or none (detection/named.py, galena/hue.py, seed 0 of hue5).
+names: {0: gate, 1: flare, 2: flare_orange, 3: drum, 4: ball}
+recommended_conf: 0.51
+colours: gate_flare_drum_ball_v8s_dec26_hue.onnx
+calls: {gate: [final_gate, qual_gate], flare_orange: orange_flare}
+
+# --- galena/card.py --about wrote what follows; nothing on the vehicle reads it ---
+about:
+  finds: gate, orange flare, flare, drum, ball
+  network: yolov8s
+  trained: '2026-12-26'
+  passes: 16
+  picture_px: 640
+  began_as: yolov8s.pt
+  checkpoint: 23198972c825
+  pictures:
+    total: 72146
+    known_drawn: 4552
+    learnt_from: 68377
+    watched_on: 3769
+  props:
+    drum:
+      pictures: 22497
+      boxes: 50214
+    flare:
+      pictures: 17368
+      boxes: 36114
+    gate:
+      pictures: 20348
+      boxes: 23315
+    flare_orange:
+      pictures: 17026
+      boxes: 17329
+    ball:
+      pictures: 1996
+      boxes: 2795
+  boxes:
+    total: 129767
+    by_a_model_of_ours: 1149
+    by_the_simulator_exact: 7704
+    as_published: 120914
+  water:
+    contrast_least: 0.062
+    contrast_most: 0.423
+  sources:
+  - mahindra_gate 6890
+  - ntu_v3 6062
+  - orca 5712 (five pools, one of them green, at night)
+  - final_orca 5672
+  - mahindra_drum 5343
+  - firizki 5084
+  - mecatron_2024 4174
+  - malocclusion 3788
+  - 'simulator 3774 (arati_sim: every pool, light and floor it can draw)'
+  - sauvcsas 3648 (two pools, the competition's among them)
+  - mdp 3014
+  - empty 2714 (our own films, none of SAUVC's props in them)
+  - yhi1s 2113
+  - narwhal 1677
+  - piqja_finals 1418
+  - qualification 1327 (one gate through a fisheye lens)
+  - piqja_gate 1145 (a gate in a corridor)
+  - zij3x 1081
+  - sy_buckets 1059
+  - water_drum 678
+  - rov 653
+  - auv5_flare 615
+  - husin 600
+  - murky_gate 572 (murky water)
+  - sy_gates 530
+  - mecatron_2025 399
+  - sy_hongyi 376
+  - sy_uni 298 (a university's pool)
+  - auv2_flare 284
+  - auv26_gate 251
+  - sy_online_gate 250 (pictures found online)
+  - sy_friend 239 (another team's pool)
+  - sy_zimeng 180
+  - sy_online 159 (pictures found online)
+  - ewro6 125
+  - tmrt 83
+  - curtis 49
+  - piqja_2024 32
+  - amritanshu 31
+  - models227 25
+  - gates_8juzx 22

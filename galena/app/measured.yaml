@@ -25,7 +25,7 @@ depth:                          # pictures under way at once, a 3-context networ
   - {depth: 4, fps: 291.6, ms: 10.32}
   - {depth: 8, fps: 343.4, ms: 14.70}
 eight_bits:                     # what 8 bits cost the model on the vehicle, emulated on this machine
-  model: sauvc_v8s
+  model: gate_flare_drum_ball_v8s_dec26
   exam: 88402235ff
   ap_card: 0.880                # the trained file, on a graphics card
   ap: 0.870                     # the same network in full precision, through the chip's own parser

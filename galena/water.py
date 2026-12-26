@@ -65,8 +65,8 @@ class Water:
         return np.clip(img * t.astype(np.float32) + (light * (1 - t)).astype(np.float32), 0, 255).astype(np.uint8)
 
 
-def trainer_with(water):
-    """Ultralytics' trainer, with `water` put in front of its colour step: also after it stops making mosaics."""
+def trainer_with(*steps):
+    """Ultralytics' trainer, with our own steps put in front of its colour step: also after it stops making mosaics."""
     from ultralytics.data.augment import RandomHSV
     from ultralytics.models.yolo.detect import DetectionTrainer
 
@@ -79,7 +79,8 @@ def trainer_with(water):
                 def with_water(hyp=None):
                     chain = build(hyp)
                     at = next(k for k, s in enumerate(chain.transforms) if isinstance(s, RandomHSV))
-                    chain.insert(at, water)
+                    for k, step in enumerate(steps):
+                        chain.insert(at + k, step)
                     return chain
                 ds.build_transforms = with_water
                 ds.transforms = with_water(self.args)
