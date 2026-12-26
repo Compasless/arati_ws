@@ -5,8 +5,8 @@ order, what it does when a step fails, what has only been simulated, and what th
 `src/arati_planner/arati_planner/missions/sauvc_full.py`, `sauvc_navigation.py`, `sauvc_qualification.py`, and the constants in
 `competition_config.py`. The rulebook is the one the constants cite, at https://sauvc.org/rulebook/.
 
-**State: BUILT, NEVER FLOWN.** The first finals flown in the simulator with nothing given (no radio, no dropper, a map as seen from
-the deck) scored 77.6, 98.5 and 5 points on 27 December 2026 (ledger 197). It has not been flown in water. Nothing newer than 2026-12-18 has flown in water.
+**State: BUILT, NEVER FLOWN.** In the simulator, with nothing given (no radio, no dropper, a map as seen from
+the deck), seven arenas in a row, each flown once, gave 7 of 7 gates, 20 of 21 flares and the surfacing square once (ledger 198). It has not been flown in water. Nothing newer than 2026-12-18 has flown in water.
 
 **The picture is one simulated run.** The final below is the deck's own map of one run of `sauvc_full` on an arena nobody had flown: where the hull really was, and when each golf ball fell. The closest the hull came to the orange flare's middle was 0.97 m, outside its 0.65 m keep-off. No score is shown.
 
@@ -74,14 +74,15 @@ lane is **-1.0 m** (`SAUVC_QUAL_MAX_DEPTH_M`). The top 15 teams reach the finals
 
 | what | result | where it is written |
 |---|---|---|
-| the finals run, nothing given | 77.6, 98.5 and 5 points on the first three arenas; every score before was withdrawn, for the hull swam through the flares | ledger 197 |
+| the finals run, nothing given | arenas 108 to 114, each flown once: 91 to 101 points, once 154 with 60 of them by luck. The six arenas before them: 78, 98, 5, 0, 95 and -27, each low one a mistake since mended. Every score before was withdrawn, for the hull swam through the flares | ledger 197, 198 |
 | whether the board feels a flare it hits | 1 of 24 when the flare's foot is light, 22 of 24 when it is heavy; the ball fell each time | ledger 197 |
 | the drum: a ball over it, from 5 to 14 m away by the forward camera alone | ends over it in 23.5 s, 51 cm off in the median | measured-bars section 173 |
-| one touch of a pole makes a good box for a drum 73 times in 100, a flare 70, a gate 33 | ledger 186 |
-| the surfacing square, laid on the pool's map by every prop seen, within 70 cm in 86 of 100; by the last prop alone 59 | ledger 184 |
+| one touch on a prop, for labelling | a good box for a drum 73 times in 100, a flare 70, a gate 33 | ledger 186 |
+| the surfacing square, laid on a taped map by every prop seen | within 70 cm in 86 of 100; by the last prop alone 59 | ledger 184 |
+| the same, on a map only seen from the deck | on paper inside it 29 times in 100; flown, once in seven. Seeing the square itself is being taught | ledger 198 |
 | the finals' detector, on pictures of pools it never learnt from | AP 0.864 after the exam was cleaned | ledger 185 |
 
-These are simulated, one run per arena. How often a run holds is not known. None of it is in water.
+These are simulated, one run per arena, by a detector that learnt partly from this simulator's own pictures. How often a run holds is not known. None of it is in water.
 
 ## What it cannot do yet
 
