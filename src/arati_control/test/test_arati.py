@@ -421,6 +421,15 @@ def test_the_axis_is_the_legs_and_not_that_of_the_move_before_the_start():
     assert not blind.calc_distance('stop').success
 
 
+def test_a_measured_leg_says_which_axis_it_took():
+    """After a move to the left, `move_distance` ahead was read to the side: -0.02 m of a metre (the simulator's check of every command)."""
+    d = _driving(_arati_with_distance(_Gap()), (0, 0, .05), (1., -.02, .05))
+    d.move_left(duration=0.02, gain=50.0)
+    d.calc_distance('start')
+    d.move_distance(1.0, target_name='surge')
+    assert d.calc_distance('stop').final_value == 1.0
+
+
 def test_calc_distance_no_provider_is_graceful(arati):
     assert arati.calc_distance('start').success is False   # reports absence
 

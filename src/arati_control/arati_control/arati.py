@@ -313,7 +313,7 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, AroundVerb, DriveVerb):
         it into action feedback). The abort hook brakes the board on cancel.
         """
         with self._command_scope(cmd):
-            axis = _BOARD_AXIS.get(cmd)
+            axis = _BOARD_AXIS.get(cmd) or {'surge': 'axial', 'sway': 'lateral'}.get(kwargs.get('target_name'))      # a measured leg says which
             if axis is not None:
                 self._distance_axis = axis
             start = self._current_heading() if cmd in _RELATIVE_TURNS else math.nan
