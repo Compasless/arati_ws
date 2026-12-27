@@ -94,7 +94,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
 
         cam = str(self.get_parameter('camera').value or 'downward').strip()
         self._cam = cam
-        self._odom_xy = None
+        self._odom_xy = self._laid_xy = None
         self._set_floor(self.get_parameter('pool_floor_xyz').value)
         self._set_pool(float(self.get_parameter('pool_depth_m').value),
                        float(self.get_parameter('pool_depth_min_m').value),
@@ -219,6 +219,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         from arati_interfaces.msg import LocalizationState
         self.create_subscription(LocalizationState, '/arati/localization/state',
                                  self._on_loc_state, 10)
+        self.create_subscription(String, '/arati/around', self._on_around, 10)
         # Where the height comes from, latched, so a mission runner can refuse
         # to start a run whose velocity sensor would refuse every interval.
         self._pub_hsrc = self.create_publisher(
@@ -395,11 +396,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         if self._dive_floor() is not None and getattr(self, '_floor_source', '') in ('dive', 'none'):
             return 'dive'
         if getattr(self, '_floor_pts', None):
-            odom = getattr(self, '_odom_xy', None)
-            from arati_localization.localization_publish import ODOM_MAX_AGE_S
-            fresh = (odom is not None
-                     and 0.0 <= time.monotonic() - odom[3] <= ODOM_MAX_AGE_S)
-            return 'survey' if fresh else 'survey, no position'
+            return 'survey' if self._pool_place(time.monotonic()) is not None else 'survey, no position'
         if math.isfinite(self._pool_depth) and self._pool_depth > 0.0:
             return 'pool_depth'
         return 'none'

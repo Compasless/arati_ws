@@ -3,6 +3,7 @@
 Everything here runs before or beside the per-frame pipeline: it decides what the
 node knows about its camera and the hull, never what the floor is doing.
 """
+import json
 import math
 import os
 import time
@@ -19,6 +20,9 @@ from arati_vision import image_msg
 from .flow_constants import (  # noqa: F401
     FLOW_TD_MEASURED_S,
     FOCAL_PARAMS_WIDTH,
+    LAID_METRE_SD,
+    LAID_SD_M,
+    LAID_TURN_SD,
     _F_AIR_PX,
     _F_WATER_PX,
     _GYRO_GAIN_X_DEFAULT,
@@ -399,6 +403,16 @@ class FlowSetupMixin:
                 f'{min(p[2] for p in pts):.2f}-{max(p[2] for p in pts):.2f} m: '
                 f'height follows the floor under the hull once localization '
                 f'is anchored and has a prop position fix')
+
+    def _on_around(self, msg) -> None:
+        """The hull's place in the pool, from the map of the run (`/arati/around`: `here`, and how the pool lies on the same axes)."""
+        try:
+            got = json.loads(msg.data)
+            (x, y, _), (turn, dx, dy, metre, props) = got['here'], got['pool']
+        except (ValueError, KeyError, TypeError):           # no way swum yet, or the pool not laid on it
+            return
+        c, s, u, v = math.cos(math.radians(turn)) / metre, math.sin(math.radians(turn)) / metre, x - dx, y - dy
+        self._laid_xy = (c * u + s * v, c * v - s * u, math.hypot(LAID_SD_M, (LAID_TURN_SD if props < 2 else LAID_METRE_SD) * math.hypot(u, v)), time.monotonic())
 
     def _on_loc_state(self, msg) -> None:
         """Pool position for the floor model, only once it IS a pool position.

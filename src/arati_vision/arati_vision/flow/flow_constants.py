@@ -196,3 +196,9 @@ HEIGHT_STALE_S = 2.0
 # node_setup.py), so 2 s is four missed ticks: generous on purpose, since a
 # heading older than that means the manager or its link has stalled.
 HEADING_MAX_AGE_S = 2.0
+
+# The hull's place in the pool as the manager lays it (`/arati/around`), for the slope of the floor alone: 3 s at 0.4 m/s is 5 cm of SAUVC's slope.
+LAID_MAX_AGE_S = 3.0
+LAID_SD_M = 0.3             # a hull put down a hand's width off the middle of its zone (node_told.MEASURED_SD_M)
+LAID_TURN_SD = 0.07         # rad: 4 degrees crooked, until two props have said how the pool lies (pool_fit.TURN_SD)
+LAID_METRE_SD = 0.03        # and the camera's metre, which stays (pool_fit.METRE_SD)

@@ -13,6 +13,7 @@ calc_distance('start'). Not 2D dead reckoning -- that is the localisation EKF.
 
 from __future__ import annotations
 
+import functools
 import math
 from typing import Optional, Sequence, Tuple
 
@@ -52,6 +53,16 @@ def height_above_floor(pool_depth_m: float, depth_m: float,
     return h if h > 1e-3 else None
 
 
+@functools.lru_cache(maxsize=4)
+def _net(places):
+    """The triangles between the surveyed points: one survey, asked for every picture."""
+    from scipy.spatial import Delaunay
+    return Delaunay(np.array(places))
+
+
+SOUNDING_SD_M = 0.03        # a pole or a weighted tape let down to the floor, read at the water line
+
+
 def floor_depth_at(points: Sequence[Sequence[float]], x: float, y: float
                    ) -> Optional[Tuple[float, float, float]]:
     """Floor depth under (x, y) from surveyed floor points, or None.
@@ -67,43 +78,37 @@ def floor_depth_at(points: Sequence[Sequence[float]], x: float, y: float
     depth under the hull is known to the survey's precision plus the slope
     times the position error, which the caller adds.
 
-    One point: a flat floor. Two, or points on one line: linear along that
-    line. Three or more: a least-squares plane, whose residual RMS is the fit
-    sigma. Too few points to measure a spread (one, two, or three on a
-    plane) give NaN, never 0: three points fit any plane exactly. Never extrapolated past the
-    surveyed depths: the answer is clamped to [min, max] of them, so a
-    position off the surveyed area reads the nearest surveyed depth, not a
-    floor the plane invents.
+    One point: a flat floor. Points on one line: straight from each to the next along it. Otherwise the triangles between them: a pool is
+    flat, slopes and is flat again, and one plane through SAUVC's was 0.30 m off at the bend. Two points, and three, have no fourth to say how even the
+    floor is: NaN, never 0. More of them: how well a depth is sounded. Past the surveyed ground it is the depth at its nearest edge.
     """
     pts = np.asarray([p for p in points if len(p) == 3], dtype=float)
     if pts.size == 0 or not np.all(np.isfinite(pts)):
         return None
-    lo, hi = float(pts[:, 2].min()), float(pts[:, 2].max())
     if len(pts) == 1:
         return float(pts[0, 2]), math.nan, 0.0
-    xy = pts[:, :2] - pts[:, :2].mean(axis=0)
+    middle = pts[:, :2].mean(axis=0)
+    xy, here = pts[:, :2] - middle, np.array([x, y], float) - middle
     _, s, vt = np.linalg.svd(xy, full_matrices=False)
     if len(pts) == 2 or s[-1] < 1e-6 * max(s[0], 1e-9):
-        # On one line: fit depth along the line's direction only.
-        u = vt[0]
-        t = xy @ u
+        t, at = xy @ vt[0], float(here @ vt[0])
+        order = np.argsort(t)
+        t, d = t[order], pts[order, 2]
         if float(np.ptp(t)) < 1e-9:
-            d = float(pts[:, 2].mean())
-            return d, (float(pts[:, 2].std()) if len(pts) > 2 else math.nan), 0.0
-        A = np.column_stack([t, np.ones_like(t)])
-        (g, c), *_ = np.linalg.lstsq(A, pts[:, 2], rcond=None)
-        q = (np.array([x, y]) - pts[:, :2].mean(axis=0)) @ u
-        res = pts[:, 2] - A @ np.array([g, c])
-        dof = max(len(pts) - 2, 1)
-        sig = float(math.sqrt(float(res @ res) / dof)) if len(pts) > 2 else math.nan
-        return float(min(hi, max(lo, g * q + c))), sig, abs(float(g))
-    A = np.column_stack([pts[:, 0], pts[:, 1], np.ones(len(pts))])
-    (a, b, c), *_ = np.linalg.lstsq(A, pts[:, 2], rcond=None)
-    res = pts[:, 2] - A @ np.array([a, b, c])
-    sig = (float(math.sqrt(float(res @ res) / (len(pts) - 3)))
-           if len(pts) > 3 else math.nan)
-    return (float(min(hi, max(lo, a * x + b * y + c))), sig,
-            float(math.hypot(a, b)))
+            return float(d.mean()), (float(d.std()) if len(pts) > 2 else math.nan), 0.0
+        k = int(np.clip(np.searchsorted(t, at) - 1, 0, len(t) - 2))
+        g = (d[k + 1] - d[k]) / max(t[k + 1] - t[k], 1e-9)
+        return float(np.interp(at, t, d)), SOUNDING_SD_M if len(pts) > 2 else math.nan, abs(float(g))
+    net = _net(tuple(map(tuple, xy)))
+    if net.find_simplex(here) < 0:                                      # off the surveyed ground: the nearest point of its edge
+        a, b = xy[net.convex_hull[:, 0]], xy[net.convex_hull[:, 1]]
+        way = b - a
+        on = a + way * np.clip(((here - a) * way).sum(1) / np.maximum((way ** 2).sum(1), 1e-12), 0.0, 1.0)[:, None]
+        here = on[np.argmin(((on - here) ** 2).sum(1))]
+    k = int(np.argmax([(np.r_[w := T[:2] @ (here - T[2]), 1.0 - w.sum()]).min() for T in net.transform]))      # the triangle it is in, or on the edge of
+    a, b, c = net.simplices[k]
+    gx, gy = np.linalg.solve(np.stack([xy[b] - xy[a], xy[c] - xy[a]]), [pts[b, 2] - pts[a, 2], pts[c, 2] - pts[a, 2]])
+    return (float(pts[a, 2] + np.dot([gx, gy], here - xy[a])), SOUNDING_SD_M if len(pts) > 3 else math.nan, float(math.hypot(gx, gy)))
 
 
 def robust_flow(prev_pts: np.ndarray, next_pts: np.ndarray,
