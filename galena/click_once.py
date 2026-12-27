@@ -27,7 +27,7 @@ def pictures(film):
     while True:
         ok, f = cap.read()
         if not ok: break
-        if k % step == 0: out.append(cv2.resize(f, (640, 360)) if f.shape[1] > 640 else f)
+        if k % step == 0: out.append(cv2.resize(f, (960, round(960 * f.shape[0] / f.shape[1]))) if f.shape[1] > 960 else f)      # a flare 7 m off is 6 px wide here, 4 at 640
         k += 1
     return out
 

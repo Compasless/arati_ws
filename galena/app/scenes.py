@@ -25,8 +25,8 @@ ROOT = store.DATA / 'galena/scenes'
 SAM = store.DATA / 'training/sam2.1_s.pt'
 ID = re.compile(r'[0-9a-f]{12}')
 CLASSES = ('gate', 'flare', 'drum', 'ball', 'square')          # the props one click a scene is measured on (ledger 215 to 217)
-NOTE = ('Flares are not proposed: draw them by hand. One click a scene found 1 of 8 thin yellow flares on a real clip (ledger 216), '
-        'so a flare box here is a person\'s, and the checks look at every picture with one.')
+NOTE = ('Boxes SAM 2.1 carried from one click a scene. A thin flare was right in 259 of 259 pictures of two clips no model had seen (ledger 228); '
+        'still look at each: when a thing leaves the picture the box can stay behind.')
 
 
 def python() -> str:
@@ -162,7 +162,7 @@ def settle(job_id: str) -> dict:
 
 
 def make(job_id: str, name: str, who: str) -> dict:
-    """The followed clicks as a set, like 'Make pictures of it': proposals for gates, drums, balls and squares; flares left to a person."""
+    """The followed clicks as a set, like 'Make pictures of it': proposals for every prop clicked."""
     import re as _re
     if not _re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,59}', name or ''):
         raise ValueError('a name of letters, digits, _ and -')
@@ -180,14 +180,10 @@ def make(job_id: str, name: str, who: str) -> dict:
         raise ValueError((done.stderr or done.stdout).strip().splitlines()[-1][:300])
     (dest / 'images').mkdir(parents=True)
     (dest / 'labels').mkdir()
-    flares = 0
     for jpg in tmp.glob('*.jpg'):
         shutil.move(str(jpg), dest / 'images' / jpg.name)
     for txt in tmp.glob('*.txt'):
-        lines = [ln for ln in txt.read_text().splitlines() if ln.strip()]
-        keep = [ln for ln in lines if ln.split()[0] != str(_flare_index(tmp))]
-        flares += len(lines) - len(keep)
-        (dest / 'labels' / txt.name).write_text(''.join(ln + '\n' for ln in keep))
+        shutil.move(str(txt), dest / 'labels' / txt.name)
     if (tmp / 'data.yaml').exists():
         shutil.move(str(tmp / 'data.yaml'), dest / 'data.yaml')
     shutil.copy2(tmp / 'review.json', dest / 'review.json')
@@ -195,14 +191,5 @@ def make(job_id: str, name: str, who: str) -> dict:
     proposed = sorted(p.name for p in (dest / 'labels').glob('*.txt') if p.read_text().strip())
     (dest / 'proposed.txt').write_text(''.join(n.replace('.txt', '.jpg') + '\n' for n in proposed))
     (dest / 'NOTE.txt').write_text(NOTE + '\n')
-    store.who_did(store.person(who), f'made {name} from a followed scene job: {len(proposed)} pictures with proposals, flares left by hand', store.address(dest))
-    return dict(name=name, at=store.address(dest), pictures=len(list((dest / 'images').glob('*.jpg'))), with_proposals=len(proposed), flares_left_out=flares)
-
-
-def _flare_index(tmp: pathlib.Path) -> int:
-    """The class number of the flare in this export's names table (data.yaml)."""
-    names = (tmp / 'data.yaml').read_text().split('names:')[1].split('\n') if (tmp / 'data.yaml').exists() else []
-    for ln in names:
-        if ln.strip().endswith(': flare'):
-            return int(ln.strip().split(':')[0])
-    return -1
+    store.who_did(store.person(who), f'made {name} from a followed scene job: {len(proposed)} pictures with proposals', store.address(dest))
+    return dict(name=name, at=store.address(dest), pictures=len(list((dest / 'images').glob('*.jpg'))), with_proposals=len(proposed))

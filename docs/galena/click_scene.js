@@ -60,7 +60,7 @@ export async function scenes(box, { alive, query, keep, go }) {
       chipRow, cv,
       $("div", { class: "row", style: "margin-top:10px;gap:10px" }, $("button", { class: "main", onclick: () => save(true) }, "Save and next (Enter)"), $("button", { onclick: () => save(true, true) }, "No prop here (n)"), $("button", { onclick: () => { list[at].pop(); draw(); mark(); } }, "Take last away (Backspace)"),
         $("button", { class: "main", onclick: () => follow() }, "Follow the clicks through the film (3)")),
-      $("p", { class: "note" }, "Flares: draw each one by hand; the tracker found 1 of 8 thin flares on a real clip, so it is not trusted for them."));
+      $("p", { class: "note" }, "A thin flare is followed as well: draw the box tight around it. Look at each picture after: a box can stay behind when the thing has left."));
     chips();
   }
   function mark() { saved.set(at, false); }
@@ -109,7 +109,7 @@ export async function scenes(box, { alive, query, keep, go }) {
     return $("div", { class: "row", style: "gap:8px" }, name, $("button", { class: "main", onclick: async () => {
       const t0 = performance.now(); made.textContent = "making the set";
       try { const r = await tell("scene/make", { id: job, name: name.value.trim(), who: localStorage.getItem("galena.who") || "" }); times.make = (performance.now() - t0) / 1000; bar();
-        made.textContent = `${r.pictures} pictures, ${r.with_proposals} with proposals, ${r.flares_left_out} flares left out`; go("pictures", { at: r.at }); }
+        made.textContent = `${r.pictures} pictures, ${r.with_proposals} with proposals`; go("pictures", { at: r.at }); }
       catch (e) { made.textContent = e.message; } } }, "Make pictures of it"), made);
   }
   bar();
