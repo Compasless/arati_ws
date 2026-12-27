@@ -6,7 +6,7 @@ Points: gate 15, a flare 20 each, all three in the order given 60 more, the blue
 Only the best attempt counts, and a new one starts from the starting zone (https://sauvc.org/rulebook/).
 Flown in the simulator, never in water.
 """
-from arati_planner.client import TaskAbandoned
+from arati_planner.client import MoveFailed, TaskAbandoned
 from arati_planner.missions import sauvc_target_acquisition
 from arati_planner.missions.competition_config import (
     SAUVC_FLARE_DEPTH_M,
@@ -19,6 +19,7 @@ from arati_planner.missions.competition_config import (
     SAUVC_RUN_BUDGET_S,
     SAUVC_SQUARE_DEPTH_M,
     SAUVC_SQUARE_MODEL,
+    SAUVC_UNDER_FRAME_M,
 )
 from arati_planner.missions.sauvc_navigation import gate, start
 from arati_planner.swim import go_on, turn_by
@@ -72,6 +73,12 @@ def to_the_square(arati) -> None:
         turn_by(arati, at.bearing_deg)
         go_on(arati, at.range_m)
     arati.note(SQUARE, ('under it' if res else f'{res.reason}: the rest of the way measured') + (', as it was seen' if at.known else ', by the map'))
+    # Up to under the frame with its place held over the floor. SURFACE is the board's emergency way up and holds none: in 15 s the hull
+    # drifted 0.3 m, out of the square (simulated, 2026-12-27).
+    try:
+        arati.set_depth(SAUVC_UNDER_FRAME_M, timeout=15)
+    except MoveFailed as why:
+        arati.log.warning(f'[SQR  ] not held on the way up: {why}')
 
 
 def flares(arati, course) -> int:

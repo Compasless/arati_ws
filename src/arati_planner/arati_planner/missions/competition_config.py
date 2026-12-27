@@ -238,6 +238,7 @@ SAUVC_FLARE_DEPTH_M      = -1.23  # the poles are 0.8 m tall, so their tops are 
 # up, so no deeper than 0.9 m; the frame's markers hang to 0.3 m, so no shallower than 0.5 m. At flare depth the flow read 0.39 m to a floor
 # that was 0.29 m away, and the hull came up 0.8 m short (simulated, 2026-12-27).
 SAUVC_SQUARE_DEPTH_M     = -0.7
+SAUVC_UNDER_FRAME_M      = -0.15   # its back 0.15 m under: the pipe is 5 cm at most
 
 # Task 3 (Target Reacquisition, 60 pts) is NOT implemented and has no config
 # here. "The AUV has to hold on to the ball till the end of attempt" -- that needs

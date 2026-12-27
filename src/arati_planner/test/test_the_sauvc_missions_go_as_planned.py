@@ -262,6 +262,7 @@ def test_the_square_is_gone_to_and_looked_for_only_when_it_was_not_seen(monkeypa
     assert said == [] if says is None else len(said) == 1 and says in said[0][0] and said[0][1]
     assert not does or 'surfacing_square' in pool.did('set_classes')[-1][1][0]
     assert not does or pool.did('set_model')[-1][1][0] == CFG.SAUVC_SQUARE_MODEL
+    assert not does or [c[1][0] for c in pool.did('set_depth')] == [CFG.SAUVC_SQUARE_DEPTH_M, CFG.SAUVC_UNDER_FRAME_M], 'it rises with its place held'
 
 
 def test_a_final_started_without_the_squares_model_still_goes_there_by_the_map():
