@@ -93,6 +93,7 @@ class Thing:
         self.long = 0.0                 # the share of a range read that is too much
         self.sd = self.far = 0.0        # of its place; the furthest it was seen from
         self.evidence, self.hits, self.misses = 0.0, 0, 0
+        self.first_t = math.inf
         self.last_t, self.last_way, self.last_blind = -math.inf, 0.0, 0.0
         self.was = None                 # (x, y, sd) when it became sure
         self.looked = set()             # detector streams that have found it, so that look for it
@@ -168,6 +169,7 @@ class Thing:
             self.last_t, self.last_way, self.last_blind = other.last_t, other.last_way, other.last_blind
         self.looked |= other.looked
         self.apart |= other.apart
+        self.first_t = min(self.first_t, other.first_t)
         self.mark = self.mark or other.mark
         for name, weight in other.called.items():
             self.name_it(name, other.pole_m[name], weight)
@@ -176,6 +178,7 @@ class Thing:
     def saw(self, s: Sight, t: float, way: float, blind: float, stream) -> None:
         # What is seen is the place plus the share `long` of the range, along the line of sight: linear in
         # all three, so where it stands and how its size misleads are solved for together.
+        self.first_t = min(self.first_t, t)
         on = max(0.0, way - self.last_way)
         keep, new = (math.exp(-on / LEARN_M), min(ONE, max(STILL, on / STEP_M))) if self.hits else (0.0, ONE)
         c, d, r = math.cos(s.line), math.sin(s.line), s.range_m
@@ -285,6 +288,7 @@ class Around:
                 if z is not s and z.name == s.name and abs(math.remainder(z.line - s.line, 2.0 * math.pi)) > BESIDE:
                     took[id(s)].apart.add(took[id(z)].number)
         self._join_what_is_one(took, at)
+        self._the_one_seen_now(took)
         for k in self.things:
             k.denied = self._against_the_map(k)
         for k in free:
@@ -336,6 +340,18 @@ class Around:
         far, off = math.hypot(k.x - at[0], k.y - at[1]), math.atan2(k.y - at[1], k.x - at[0]) - s.line
         return (far > NEAREST_M and abs(math.remainder(off, 2.0 * math.pi)) < ON_IT + sd / far
                 and k.read_as(s).range_m < SAME_LINE * far)
+
+    def _the_one_seen_now(self, took: dict) -> None:
+        """A gate that is seen now, where the course has its one gate, is that gate, and the place kept from before was read wrong. Swum past at a
+        slant it was read 21 percent short, 1.9 m off and sure of it to 0.3; the hull then stood 4 m before it and had two gates: the mission aimed
+        at the old place, the board was told nothing of the new one, and the hull swam past the post (simulated arena 126, 2026-12-27). Not for a
+        pole: an orange one read as red would take the red one's place."""
+        for now in {id(k): k for k in took.values()}.values():
+            if not (now.sure and now.half_m > 0.0 and now.hits >= GLIMPSED and sum(n == now.name for n, *_ in self.told) == 1):
+                continue
+            for old in [k for k in self.things if k is not now and k.name == now.name and not k.denied and k.last_t < now.first_t]:
+                now.number, now.hits, now.mark = old.number, now.hits + old.hits, now.mark or old.mark
+                self.things = [k for k in self.things if k is not old]
 
     def _join_what_is_one(self, took: dict, at) -> None:
         """Two places of one name on one line from here, never seen side by side, are one thing read twice."""

@@ -329,3 +329,35 @@ def test_what_the_map_denies_is_not_offered_as_a_glimpse_either():
     around.told = []
     around.picture(9.0, [], at=(12.4, -8.5, math.pi / 2), half_view=.7, way=20.0, blind=0.0, stream='f')
     assert not any(k.denied for k in around.things)
+
+
+@pytest.mark.parametrize('name, half, on_course, places', [('final_gate', 0.75, 1, 1), ('final_gate', 0.75, 2, 2), ('final_gate', 0.75, 0, 2), ('flare_red', 0.0, 1, 2)])
+def test_the_one_gate_seen_now_is_the_gate(name, half, on_course, places):
+    """Simulated arena 126, 2026-12-27: swum past at a slant the gate was read 21 percent short; then the hull stood 4 m before it. Two gates on the
+    map, the mission aimed at the old one, and the board was told nothing. Not where the course has two of it or says nothing, and never for a pole."""
+    x, y, hull = 10.5, -11.7, _Hull([])
+    hull.map.told = [(name, x + 0.4 + 9.0 * k, y - 0.3, 1.5) for k in range(on_course)]
+
+    def look(pictures, reads):
+        far, line = math.hypot(x - hull.x, y - hull.y), math.atan2(y - hull.y, x - hull.x)
+        for _ in range(pictures):
+            r = reads * far * (1 + hull.dice.normal(0, 0.01))
+            hull.look(1, line, extra=[Sight(name, hull.x + r * math.cos(line), hull.y + r * math.sin(line), 0.03 * r, 0.01 * r, line, r, 1.0, 0.0, half)])
+    for k in range(60):                     # past it at a slant, read shorter and shorter: it seems to come along
+        hull.x, hull.y, hull.way = 0.05 * k + 0.4, -0.09 * k - 0.6, hull.way + 0.1
+        look(8, 0.93 - 0.16 * k / 60)
+    (first,) = [k for k in hull.map.things if k.sure]
+    first.x, first.y, first.sd = 9.2, -10.2, 0.25       # as the flight's map had it, by its own recording
+    first.info = [1.0 / 0.25 ** 2, 0.0, 0.0, 1.0 / 0.25 ** 2, 0.0, 1.0 / 0.05 ** 2]
+    first.says = [first.x * first.info[0], first.y * first.info[3], 0.0]
+    first._settle()
+    assert math.hypot(first.x - x, first.y - y) > 1.8 and first.sd < 0.3, 'wrong, and sure of it'
+    hull.x, hull.y, hull.way = 6.7, -11.2, hull.way + 6.0
+    for _ in range(20):
+        hull.x, hull.way = hull.x + 0.03, hull.way + 0.03
+        look(5, 1.0)
+    near = [k for k in hull.map.things if k.name == name and k.sure]
+    assert len(near) == places
+    best = min(near, key=lambda k: math.hypot(k.x - x, k.y - y))
+    assert math.hypot(best.x - x, best.y - y) < 0.4
+    assert places > 1 or best.number == first.number, 'what the mission aimed at is still what it swims to'
