@@ -82,5 +82,5 @@ def test_the_score_is_read_as_the_referee_writes_it(tmp_path):
 
 def test_the_page_is_served_only_by_the_mode(tmp_path):
     status, ctype, body = sim.handle('GET', '/sim', b'', tmp_path)
-    assert status == 200 and 'text/html' in ctype and b'Choose arena' in body
-    assert b'Set current' in body and b'Power-cycle' in body
+    assert status == 200 and 'text/html' in ctype and b'Set it up' in body
+    assert b'Touch where the water goes' in body and b'Power off and on' in body
