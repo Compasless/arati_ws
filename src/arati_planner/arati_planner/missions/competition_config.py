@@ -234,6 +234,11 @@ SAUVC_FLARE_DEPTH_M      = -1.23  # the poles are 0.8 m tall, so their tops are 
                                   # and the bow, 0.17 m tall, has to be under them. As deep as
                                   # SAUVC_MAX_DEPTH_M allows with a dive's overshoot (0.12 m)
 
+# Under the Surfacing Square: the floor there is 1.64 to 1.68 m down. Two joints of its tiles (0.27 m) fit the bottom camera's view from 0.6 m
+# up, so no deeper than 0.9 m; the frame's markers hang to 0.3 m, so no shallower than 0.5 m. At flare depth the flow read 0.39 m to a floor
+# that was 0.29 m away, and the hull came up 0.8 m short (simulated, 2026-12-27).
+SAUVC_SQUARE_DEPTH_M     = -0.7
+
 # Task 3 (Target Reacquisition, 60 pts) is NOT implemented and has no config
 # here. "The AUV has to hold on to the ball till the end of attempt" -- that needs
 # a gripper or a retaining mechanism this vehicle does not carry. Recording the
