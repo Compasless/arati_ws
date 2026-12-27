@@ -2357,6 +2357,13 @@ through the real manager. Each is now an if/else with one call per severity;
 Tests: `test_the_board_is_asked_again.py`, `test_lost_stream_rates_are_asked_for_again.py`.
 None of it has run on a board.
 
+### B-224: the gate stood twice on the map, and the board was told of neither `REPRODUCED 2026-12-27` **FIXED**
+
+Simulated arena 126. Swum past at a slant, the gate's range read up to 21 percent short, and the map held it 1.9 m from where it stood, sure of that
+to 0.25 m. The hull then stood 4 m before the gate and saw it where it is: a second place of the same name. The mission had aimed at the first, so sightings of
+the second were withheld from the board as another thing's, and the hull swam on what the board remembered, past the post. Now a gate that is seen where the
+course has its one gate is that gate; the old place gives it its number, so the mission's aim holds (`around.py`, `_the_one_seen_now`). Not for poles: an
+orange flare read as red would take the red one's place. Still open: why a gate at a slant reads short.
 ### B-223: the detectors and both cameras died at the start of one flight in fifteen `REPRODUCED 2026-12-27` **FIXED**
 
 Signal 8, a division by zero inside OpenCV, in 4 of about 60 simulated flights, always while the model was loading. Importing `ultralytics` sets
