@@ -22,14 +22,14 @@ MODEL        = 'gate_flare_drum_ball_v8s_dec26'
 THING        = 'gate'
 UNSEEN       = 'ball'
 
-# What is asked, and the answer it should give.
+# What is asked, and the reason its answer should give: a no for another reason is not the right no.
 ASKED = [
-    ('searched for, and 2 m towards it', THING, dict(search='look', stop=1.5, metres=2.0, seconds=90), False),
-    ('sideways, slowly',                 THING, dict(stop=3.0, speed=0.3, way='sideways'), True),
-    ('on a curve, twice if need be',     THING, dict(stop=2.0, way='curve', tries=2), True),
-    ('in too little time',               THING, dict(stop=1.0, speed=0.1, seconds=3), False),
-    ('straight, as it comes',            THING, dict(stop=1.5), True),
-    ('never seen, not told to search',   UNSEEN, dict(seconds=10), False),
+    ('searched for ahead, and 2 m towards it', THING, dict(search='forward', stop=1.5, metres=2.0, seconds=90), 'as far as it was told'),
+    ('sideways, slowly',                 THING, dict(stop=3.0, speed=0.3, way='sideways'), 'm from it'),
+    ('on a curve, twice if need be',     THING, dict(stop=2.0, way='curve', tries=2), 'm from it'),
+    ('in too little time',               THING, dict(stop=1.0, speed=0.1, seconds=3), 'up'),
+    ('straight, as it comes',            THING, dict(stop=1.5), 'm from it'),
+    ('never seen, not told to search',   UNSEEN, dict(seconds=10), 'never seen'),
 ]
 
 
@@ -47,8 +47,8 @@ def run(arati, log=None):
         for number, (words, thing, how, wanted) in enumerate(ASKED, 1):
             went = arati.go_to(thing, **how)
             arati.pause(HOLD_S)
-            right += bool(went) == wanted
-            log(f"[GO TO] {number} of {len(ASKED)}, {words}: {went!r}; {'as it should' if bool(went) == wanted else 'NOT AS IT SHOULD'}")
+            right += (wanted in went.why)
+            log(f"[GO TO] {number} of {len(ASKED)}, {words}: {went!r}; {'as it should' if (wanted in went.why) else 'NOT AS IT SHOULD'}")
         log(f'[GO TO] {right} of {len(ASKED)} answered as they should')
     finally:
         try:
