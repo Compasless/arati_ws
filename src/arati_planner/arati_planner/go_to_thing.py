@@ -35,7 +35,7 @@ class Went:
 def go_to(arati, name, *, stop: float = 1.0, speed: float = 0.4, seconds: float = 60.0, tries: int = 2,
           search: str | None = None, metres: float | None = None, way: str = 'straight', camera: str | None = None) -> Went:
     """See `AratiMission.go_to`."""
-    key = str(getattr(name, 'class_name', name)).strip().lower()
+    key = arati.named(name, camera)
     if way not in WAYS:
         raise ValueError(f'go_to: way is {", ".join(WAYS)}; not {way!r}')
     if not (stop >= 0 and speed > 0 and seconds > 0 and int(tries) >= 1 and (metres is None or metres > 0)):

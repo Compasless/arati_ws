@@ -24,6 +24,9 @@ class Hull:
     def _resume_default_detector(self, _cam):
         pass
 
+    def named(self, name, _camera=None):
+        return str(name).strip().lower()
+
     def wait_for(self, _name, camera, timeout):
         return self.sees
 

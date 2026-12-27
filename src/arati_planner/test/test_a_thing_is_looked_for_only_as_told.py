@@ -23,6 +23,9 @@ class Hull(SearchMixin):
     """`things`: name -> (north, east). Every move is played a tenth of a second at a time, a picture in each."""
     camera, SEES_M, HALF = 'forward', 5.0, 29.0
 
+    def named(self, name, _camera=None):
+        return str(name).strip().lower()
+
     def __init__(self, things, monkeypatch, seen=lambda name, k: True, fails=()):
         self.things, self.seen, self.fails = things, seen, list(fails)
         self.client, self.log, self.t, self.k = _Client(), logging.getLogger('t'), 0.0, 0

@@ -198,7 +198,7 @@ class _VisionDSL:
             self._dsl.set_model(target.model_name, camera=camera)
             self._dsl.set_classes(target.class_name, camera=camera)
             return target.class_name
-        return target if target else self._dsl.target
+        return self._dsl.named(target, camera) if isinstance(target, str) and target else target or self._dsl.target
 
     def _send(self, cmd: str, **fields):
         # Preserve omission through Move.Goal.set_fields. Explicit zero remains
