@@ -73,6 +73,21 @@ async function callAny(service, req) {
   throw new Error("no mounted panel can call services");
 }
 
+// Who is at this page, said once a second for as long as it is open. It belongs to the browser and not to one panel: kept in the Control Center it
+// stopped when another view was opened, and 3 s later the verb its operator had sent was cancelled (seen in the desktop app, 2026-11-21); said by the
+// Control Center alone, a line started on the Map stopped after 3 s wherever that was the only view (2026-12-27). A closed tab, a dead laptop or a
+// dropped link still end it, and with it what was sent by hand. Each extension is its own module, so the one beat is kept on globalThis.
+const BEAT = (globalThis.aratiBeat = globalThis.aratiBeat || { who: "" });
+function beat() {
+  if (!BEAT.who) return;
+  callAny("/arati/batighor/operate", { who: BEAT.who, op: "heartbeat", cmd: "", fields_json: "{}", mission: "", confirms: [] })
+    .catch(() => { /* a missed beat is crew.py's to judge */ });
+}
+function hereIs(who) {
+  BEAT.who = who;
+  if (who && !BEAT.timer) BEAT.timer = setInterval(beat, 1000);
+}
+
 // The panel's root, themed. `kind` adds a layout class.
 function mount(context, kind) {
   theme();

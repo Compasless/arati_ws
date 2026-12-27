@@ -1074,3 +1074,24 @@ process.stdout.write(JSON.stringify([say(now - 100), say(now - 9000)])); process
     alive, dead = json.loads(subprocess.run(['node', '-'], input=js, capture_output=True, text=True, timeout=30, check=True).stdout)
     assert 'Swimming to the red flare and 0.4 m past it' in alive and 'silent' not in alive and '0:40 of 1:00' in alive
     assert 'the manager has been silent for 9 s' in dead
+
+
+@NEEDS_NODE
+def test_the_page_says_its_operator_is_there_whichever_panel_is_open():
+    """A line started from the Map stopped after 3 s wherever the Map was the only view: the Control Center alone said its operator was still there, and
+    what a silent operator sent is cancelled (seen in the simulated pool, 2026-12-27). Two panels on one page say it once."""
+    script = """
+      const common = %s, sent = [], ticks = [];
+      globalThis.setInterval = (f) => ticks.push(f);
+      const load = () => new Function(common + "; return { hereIs, CALLERS };")();
+      const map = load(), control = load();
+      map.CALLERS.add(async (service, req) => { sent.push(req.op + ' ' + req.who); return { ok: true }; });
+      map.hereIs(''); const nobody = ticks.length;
+      map.hereIs('Fahim'); control.hereIs('Fahim'); ticks.forEach((f) => f());
+      setTimeout(() => console.log(JSON.stringify([nobody, ticks.length, sent])), 20);
+    """ % json.dumps((PANELS / 'common.js').read_text())
+    r = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr[-800:]
+    assert json.loads(r.stdout.strip().splitlines()[-1]) == [0, 1, ['heartbeat Fahim']]
+    tools = INSTRUMENTS_JS[INSTRUMENTS_JS.index('function mapTools('):INSTRUMENTS_JS.index('function mapPointer(')]
+    assert tools.index('hereIs(who)') < tools.index('callAny('), 'whoever sends from the map is at the page'
