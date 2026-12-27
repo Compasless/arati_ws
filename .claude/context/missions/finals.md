@@ -6,7 +6,8 @@ order, what it does when a step fails, what has only been simulated, and what th
 `competition_config.py`. The rulebook is the one the constants cite, at https://sauvc.org/rulebook/.
 
 **State: BUILT, NEVER FLOWN.** In the simulator, with nothing given (no radio, no dropper, a map as seen from
-the deck), seven arenas in a row, each flown once, gave 7 of 7 gates, 20 of 21 flares and the surfacing square once (ledger 198). It has not been flown in water. Nothing newer than 2026-12-18 has flown in water.
+the deck), twenty arenas in a row, each flown once, gave 20 of 20 gates, 60 of 60 flares and the surfacing square 20 times (ledger 230). Points without the 60 for
+an order nobody told: 112.6 in the middle, 105.8 to 118.2. One gate of the twenty was passed 52 cm off its middle, and its post touched. It has not been flown in water. Nothing newer than 2026-12-18 has flown in water.
 
 **The picture is one simulated run.** The final below is the deck's own map of one run of `sauvc_full` on an arena nobody had flown: where the hull really was, and when each golf ball fell. The closest the hull came to the orange flare's middle was 0.97 m, outside its 0.65 m keep-off. No score is shown.
 
