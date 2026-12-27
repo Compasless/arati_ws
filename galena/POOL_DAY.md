@@ -4,6 +4,18 @@ Measured on 27 December 2026 with the scripts named here. Times are as measured 
 and the laptop's CPU; person times are the cost model of ledger 194 (1 s to look at a picture, 2 s a click or delete).
 Read the ledger numbers before trusting any row: 215 to 216 measured the click, 217 onward the training.
 
+**First, the short way: one command, nobody labelling.** It labels the film with the flying detector, teaches that detector further and judges it:
+
+```bash
+galena/pool.py FILM.mkv --name today --stop labels     # 1. label; then look: galena/review.py ~/arati_data/galena/pools/today/labels
+galena/pool.py FILM.mkv --name today                   # 2. train and judge, 19 minutes on the laptop's card
+tools/bench/hailo_compile.sh NAME --calib-pictures ~/arati_data/training/packs/v5 --nms-score-th 0.05     # 3. the chip's file, 15 minutes
+```
+
+On two films of one pool the flares found there went from 64 to 93 and 86 in 100, with half as many made up or fewer (ledger 227). It is the model for that pool on that
+day: elsewhere it lost a little both times.
+The long way below is for props the detector does not know yet: one click a scene, followed.
+
 | step | what the person does | what the machine does | measured |
 |---|---|---|---|
 | 1. film | copy the morning film to the work folder | nothing | 0 min |
