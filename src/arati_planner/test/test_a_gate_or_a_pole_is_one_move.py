@@ -32,6 +32,9 @@ class Hull:
     """`ends`: how each `go_to_seen` ends, 'past', 'touched' or a code. `sees`: whether each look finds the thing."""
     target, camera = 'flare_red', 'forward'
 
+    def named(self, name, _camera=None):
+        return str(name).strip().lower()
+
     def __init__(self, ends=('past',), sees=True, known=False, finds=False, clear=None):
         self.ends, self.sees, self.known, self.finds, self.clear = list(ends), sees, known, finds, clear
         self.sent, self.rows, self.log, self.fills, self.marks = [], [], Log(), [], []

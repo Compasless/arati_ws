@@ -59,7 +59,7 @@ class SearchMixin:
     @contextlib.contextmanager
     def until_seen(self, name, *, camera: str | None = None):
         """The moves inside stop the moment `name` is seen, and those after them in the block are not sent."""
-        key, cam, client = str(getattr(name, 'class_name', name)).strip().lower(), camera or self.camera, self.client
+        key, cam, client = self.named(name, camera), camera or self.camera, self.client
         watch, outer = Watch(key), (client._interrupt_check, client._interrupt_tripped)
         self._resume_default_detector(cam)
         self._ask_for(key, cam)
@@ -90,7 +90,7 @@ class SearchMixin:
         """
         if how not in HOWS:
             raise ValueError(f'search: how must be one of {", ".join(HOWS)}; not {how!r}')
-        key, end = str(getattr(name, 'class_name', name)).strip().lower(), _time.monotonic() + float(seconds)
+        key, end = self.named(name, camera), _time.monotonic() + float(seconds)
         self.log.info(f"[LOOK ] for {key!r}: {how}, {seconds:.0f} s at most")
         with self.until_seen(name, camera=camera) as found:
             try:

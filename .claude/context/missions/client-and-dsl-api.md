@@ -121,12 +121,13 @@ The `search` argument: `None` never searches, and vision commands never search u
 ## Going to a thing, by its name
 
 `go_to(name, stop=1.0, speed=0.4, seconds=60, tries=2, search=None, metres=None, way='straight')` goes to a thing the cameras
-saw on this run, in the picture or not, or else to where the map has it. The board flies there in one move, from the place it
+saw on this run, in the picture or not, or else to where the map has it. A plain name is enough: `gate` is what the detector calls
+`final_gate`, and the log says so. `flare` is nobody's name when there are three of them, and never the orange one. The board flies there in one move, from the place it
 keeps, so a late or missing picture does not move the hull.
 
 | option | meaning |
 |---|---|
-| `stop` | metres left before it, from the middle of the hull. 0 is at it |
+| `stop` | metres left before it, from the middle of the hull. 0 is at it. A gate no longer fits the picture nearer than 2.5 m, and a hull that stood there was told it is lost: to pass it, `arati.vision.through` |
 | `speed` | metres a second |
 | `seconds` | the time allowed; then it gives up |
 | `tries` | how often it sets off again, when it loses it on the way |

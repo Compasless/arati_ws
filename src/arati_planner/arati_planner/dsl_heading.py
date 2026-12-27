@@ -16,6 +16,15 @@ from .dsl_support import FUSED_POSE_MAX_AGE_S
 COURSE_TOPIC = '/arati/course'     # the course a mission flies, latched
 
 
+def is_called(key: str, known) -> str:
+    """What a detector that says `known` calls `key`. `arati.go_to('gate')` found nothing in a pool with the gate straight ahead: 585 pictures had it,
+    as 'final_gate' (simulated, 2026-12-27)."""
+    if key in known or any(k.startswith(f'{key}_') for k in known):
+        return key
+    fits = sorted(k for k in known if k.endswith(f'_{key}'))
+    return fits[0] if fits else key
+
+
 class HeadingMixin:
     def use_course(self, name: str):
         """Load the prop priors for a course. Returns the `Course`.
@@ -78,6 +87,20 @@ class HeadingMixin:
             pub.publish(String(data=str(name)))
         except Exception as exc:            # noqa: BLE001 -- see the docstring
             self.log.warning(f'[CRSE ] {name}: not published ({exc})')
+
+    def named(self, name, camera: str | None = None) -> str:
+        """`name` as the running detector says it: 'gate' is 'final_gate' to the finals' model. Said in the log, once. A name it cannot place stays as
+        it is, and so does one that could be several things: 'flare' is never the orange one, which must not be touched."""
+        key = str(getattr(name, 'class_name', name)).strip().lower()
+        said = self.__dict__.setdefault('_named', {})
+        if key and (key, camera) not in said:
+            known = self.model_classes(camera or self.camera)
+            if not known:
+                return key                      # no detector has spoken yet: asked again the next time
+            said[key, camera] = is_called(key, known)
+            if said[key, camera] != key:
+                self.log.info(f'[NAME ] {key!r} is {said[key, camera]!r} to this detector')
+        return said.get((key, camera), key)
 
     def model_classes(self, camera: str, *, timeout: float = 0.5):
         """The classes the running model(s) on `camera` can emit, or None.
