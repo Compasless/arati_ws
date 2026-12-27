@@ -220,7 +220,7 @@ class FloorBoard(RehearsalBoard):
         self._prim, self._t_report = -1, 0.0
         self.behaviour_rev = 26            # POS_HOLD is 23, a measured leg that turns 26
         self.named.update({'DIST_CAP': 1.0, 'FLOW_CAP': 1.0})
-        self.params.setdefault('MOVE_HOLD_XY', 1.0)       # Hengla's default (srot #254)
+        self.params.setdefault('MOVE_HOLD_XY', 2.0)       # Hengla's default (srot #293)
         self._current = tuple(drift)       # m/s, floor frame (right, ahead)
         self.drift = (0.0, 0.0)            # someone holds the hull until it first arms
         self.pos = [0.0, 0.0]              # true, floor frame: right, ahead at heading 0

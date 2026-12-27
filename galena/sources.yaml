@@ -1,5 +1,5 @@
 # What is known of the sets a pack is mixed from, beyond their pictures (mix.yaml has how each is read). Written after looking at a row of pictures from every
-# one (2026-12-26), not from their names: `murky_gate` is a gate against a wall. A thing that is not here is not known, and a card says so.
+# one (2026-12-26, the last eleven a day later), not from their names: `murky_gate` is a gate against a wall. A thing that is not here is not known, and a card says so.
 # drawn: true when no camera took them; `mostly`; `partly` when some were, and how many nobody has counted. labels: who made the boxes, when not the publisher.
 simulator: {drawn: true, labels: exact, where: "arati_sim: every pool, light and floor it can draw"}
 ntu_v3: {drawn: mostly, where: "another team's simulator, some of it before real backgrounds"}
@@ -31,3 +31,14 @@ sy_online: {where: "pictures found online"}
 sy_online_gate: {where: "pictures found online"}
 mecatron_2025: {where: "a pool with a white floor"}
 empty: {where: "our own films, none of SAUVC's props in them", labels: none needed}
+curtis: {where: "one blue pool, one post of a gate"}
+zij3x: {where: "a green pool with sun on its floor; speckled by its publisher"}
+sy_hongyi: {where: "one pale green pool"}
+sy_gates: {where: "several pools, gates near and far"}
+models227: {drawn: partly, where: "the competition's pool; a tub from above, on flat green"}
+amritanshu: {where: "the competition's pool"}
+piqja_2024: {where: "the competition's pool; pieces brightened by its publisher"}
+auv2_flare: {where: "one blue pool, its orange flare"}
+auv26_gate: {where: "several pools, one of them green, tiled in small squares"}
+tmrt: {where: "one pool with another robot in it; turned by its publisher"}
+gates_8juzx: {where: "the competition's pool"}

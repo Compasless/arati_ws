@@ -41,7 +41,7 @@ barometer. An unhealthy one refuses every one of them, and the hull arms and doe
 | `set_mode(name, timeout=8)` | sets a mode (`DEPTH_HOLD`, `POS_HOLD`, ...) and checks it took | raises |
 | `set_depth(m, timeout=0, settle=0)` | goes to depth `m` and holds it | the refusal is raised as `MoveFailed` or `MoveRejected` |
 | `move_forward(s, gain=80)` · `move_back` · `move_left` · `move_right` | a timed push, `s` seconds at `gain` percent | the board's refusal is raised |
-| `move_arc(s, yaw_rate_deg_s)` | a timed forward arc; positive turns right | raises |
+| `move_arc(s, yaw_rate_deg_s)` | a timed forward arc that ends on s x rate degrees; positive turns right | raises |
 | `turn(deg)` | turns to an absolute heading `deg` (0 to 360) by the short way | raises when the board does not reach it |
 | `yaw_left(deg)` · `yaw_right(deg)` | turns by `deg` | raises |
 | `style_roll(flips=1)` | rolls `flips` full turns | raises |
