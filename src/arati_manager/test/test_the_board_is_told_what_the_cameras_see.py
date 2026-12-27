@@ -240,6 +240,17 @@ def test_the_board_is_set_right_before_it_goes_to_a_thing_it_keeps_elsewhere():
     assert s.number == n.arati.seen.number('flare_blue') != old
 
 
+def test_a_place_of_a_few_pictures_does_not_overrule_a_board_that_saw_as_much():
+    """The red flare stood 0.7 m before the bow, the board had it by four looks; the map had a misread one 3.3 m behind by three pictures and set the board
+    right with it, the hull swam there and 20 points stayed behind (simulated arena 161, 2026-12-27)."""
+    n = _map_and_board({'flare_red': (0.6, -0.4)}, [('flare_red', -2.0, -2.5, 3)])
+    next(iter(n.fc.board_targets()['things'].values())).sightings = 4
+    assert n._agree_on('flare_red') == '' and not n.sent
+    n = _map_and_board({'flare_red': (0.6, -0.4)}, [('flare_red', -2.0, -2.5, 3)])
+    next(iter(n.fc.board_targets()['things'].values())).sightings = 2
+    assert 'had it' in n._agree_on('flare_red'), 'the map saw more: the board is told'
+
+
 def test_a_board_that_agrees_is_left_alone():
     n = _map_and_board({'flare_blue': (3.3, 4.2)}, [('flare_blue', -4.0, 3.0, 40)])
     assert n._agree_on('flare_blue') == '' and not n.sent

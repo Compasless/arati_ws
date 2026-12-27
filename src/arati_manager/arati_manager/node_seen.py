@@ -30,6 +30,7 @@ SOON = 10               # tries of 0.05 s
 AGREE_M = 0.6           # the map and the board may differ by this, and by twice what both doubt
 FAR_M = 18.0            # nothing is found from further (measured-bars 175). A flare read past 12 m stood 1.1 m off as a rule, a stub of a box
                         # at the bow, and a size read so wrong is no place
+FEW = 5                 # pictures: a place by fewer is a misread as often as a thing (the board goes round nothing seen less, either)
 FILLS = 0.9             # of the picture's height: a pole's box as tall as this is a flare 0.7 m off, long known by then, or as often a lane line on the
                         # floor and up the wall (655 of 1795, simulated): it makes no place
 HULL_M, OFTEN = 0.4, 0.5         # what is nearer to the hull's middle than its bow is no thing; and to be gone to it was seen half as often as the best
@@ -276,6 +277,8 @@ class SeenMixin:
             off = math.hypot(has[0] - ahead, has[1] - right) if has else math.inf
             if off <= AGREE_M + 2.0 * math.hypot(sd, has[2] if has else 0.0):
                 continue
+            if of and has and k.hits < FEW and has[4] >= k.hits:
+                continue                        # a few pictures against as many: the board stays with what it saw itself
             place = seen.by_place(self.arati.seen.renew(one), ahead, right, sd, sd)
             # What is kept clear of counts for the board from the fifth sighting: this place is made of many.
             if all([self.fc.send_seen(place, board_s - 1e-3 * k) for k in reversed(range(1 if one == key else 5))]):
