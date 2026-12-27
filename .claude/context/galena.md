@@ -10,7 +10,7 @@ there, and how to read, write and use it. It does not repeat the numbers. Each n
 
 ## What it is, in one sentence each
 
-- **The ledger** (`galena/ledger/`): 234 entries. Entries 1 to 182 are one line each in `first.yaml`, with their text in
+- **The ledger** (`galena/ledger/`): one file a finding from entry 183 on. Entries 1 to 182 are the 224 rows of `first.yaml`, with their text in
   `measured-bars.md`. Entries from 183 on are files in `ledger/entries/`.
 - **The fronts** (`ledger/fronts.yaml`): fourteen fronts, in the order a run uses them, each with its question, how it works, why it
   is this way, how it moved, and what is still open.

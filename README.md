@@ -214,7 +214,7 @@ git clone https://github.com/Compasless/arati_ws && cd arati_ws
 source install/setup.bash
 
 # the tests (8 suites, 7 815 of them, ~5 minutes)
-python3 -m pytest -q                   # all six; a full run rewrites docs/stats.json
+python3 -m pytest -q                   # every suite; a full run rewrites docs/stats.json
 ```
 </details>
 

@@ -101,7 +101,7 @@ While a mission runs, the runner publishes its file on `/arati/mission/source` a
 every verb, the line of that file that sent it on `/arati/mission/line` (both latched JSON,
 `mission.MissionText`); Batighor's mission view shows the text with that line marked.
 
-`sauvc_full` is the current shape of a full run, in 73 lines: the gate, then all three flares found before the first is
+`sauvc_full` is the current shape of a full run, in 96 lines: the gate, then all three flares found before the first is
 touched, then the flares in order, then the drum when there is something to drop. One dive, budgeted, each task bounded by a
 deadline, every outcome recorded. A gate never seen is swum blind, noted as unconfirmed, and the flares are tried all the same.
 **On this platform, missions have flown on depth, heading and a clock only** (four untethered on

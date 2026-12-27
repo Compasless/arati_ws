@@ -34,14 +34,14 @@ so there is no backend interface and no selector; the earlier stack lives at the
 
 ## The verbs
 
-Twenty-three of them, in one registry (`commands.py`). Adding one touches two places: a row in
+Thirty-three of them, in one registry (`commands.py`). Adding one touches two places: a row in
 that registry and a method of the same name on the facade. The CLI, the action server and the
 Python client pick it up with no further edits.
 
 | Group | Verbs | What happens |
 |---|---|---|
-| **On the board** | `move_forward` · `move_back` · `move_left` · `move_right` · `yaw_left` · `yaw_right` · `turn` · `set_depth` · `stop` · `pause` · `style_roll` | one `SROT_MOVE`, run and braked on the board at 500 Hz |
-| **Here** | `arm` · `disarm` · `set_mode` · `head` · `surface` · `mission_reset` · `calibrate_depth` · `calc_distance` · `fire` · `motor_test` · `vision_align` · `vision_move` | a host loop, or a single message |
+| **On the board** | `move_forward` · `move_back` · `move_left` · `move_right` · `yaw_left` · `yaw_right` · `turn` · `set_depth` · `stop` · `pause` · `style_roll` · `move_distance` · `move_arc` · `go_to_seen` · `follow` | one `SROT_MOVE` (`MOVE_VERBS` in `fc/srot_fc.py`), run and braked on the board at 500 Hz |
+| **Here** | `arm` · `disarm` · `set_mode` · `head` · `surface` · `mission_reset` · `calibrate_depth` · `calc_distance` · `fire` · `motor_test` · `vision_align` · `vision_move` · `locate` · `start_at` · `go_to` · `drive` · `travel` · `around` | a host loop, or a single message |
 
 A name that is not in the registry fails at the node with `Unknown command` and puts nothing on
 the wire. There is no third "refused" group: a verb the board cannot run does not exist.

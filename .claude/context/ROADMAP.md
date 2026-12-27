@@ -38,7 +38,7 @@ simulated or on the bench until a pool day says otherwise.
 
 **Platform (decided, built):** the SROT board runs every inner loop at 500 Hz with the BNO085 in
 hand; the Raspberry Pi + Hailo-8 does perception and estimation and feeds the board. `main` has
-one backend and 25 verbs, every one of which the board runs or the host runs; there is no
+one backend and 33 verbs (`arati_control/commands.py`), every one of which the board runs or the host runs; there is no
 refused set. The first pool session (2026-12-14) was driven by hand from Bondor, in STABILIZE,
 on ropes (measured-bars §122). **On 2026-12-15 missions ran in water, four of them untethered**:
 dive, forward legs, 180 degree turns and a held depth in `AUTO`, ended by the kill switch
@@ -76,7 +76,7 @@ not by competition, with a deck-side override for every venue constant.
 
 | # | Item | State | Owner / evidence |
 |---|---|---|---|
-| G1 | **Board depth loop closed in water under this stack.** Every srot move enters AUTO, which closes depth, so this gated `move_forward` too | **DONE 2026-12-15, IN WATER**: six missions, four untethered, held 0.20 to 0.21 m on average, sd 1.5 to 2.7 cm at 1 Hz, dives overshooting to 0.29 to 0.32 m (measured-bars §124). Needs srot #191 (depth filter, slew) and #192 (the `DEPTH_HOLD` carry into `AUTO`) merged upstream: without #192 the target ratcheted 0.20 to 0.39 m | merge #191 and #192 |
+| G1 | **Board depth loop closed in water under this stack.** Every srot move enters AUTO, which closes depth, so this gated `move_forward` too | **DONE 2026-12-15, IN WATER**: six missions, four untethered, held 0.20 to 0.21 m on average, sd 1.5 to 2.7 cm at 1 Hz, dives overshooting to 0.29 to 0.32 m (measured-bars §124). Needs srot #191 (depth filter, slew) and #192 (the `DEPTH_HOLD` carry into `AUTO`) merged upstream: without #192 the target ratcheted 0.20 to 0.39 m | #191 and #192 merged upstream on 2026-12-16; `bringup_check` names a board without #191 |
 | G1b | **Warning: `FRAME_REVERSE` vs MOTOR_DETECT.** On this hull `FRAME_REVERSE = 1`, and MOTOR_DETECT converges to the configuration that cancels it — so a detect run leaves every axis inverted in every closed-loop mode, and Motor Test confirms the wrong answer. **Do not run MOTOR_DETECT on this hull until upstream `pr-q` lands** | OPEN (upstream, [#34](https://github.com/RakibulIslam1/srot-control-board/issues/34)) | `upstream/pr-q-motor-detect-and-frame-reverse.md`; source-read, not bench-verified |
 | G2 | **Thrusters fitted and ESC RPM non-zero.** 958/958 ESC frames read 0 with nothing attached; `THR_TRIM_EN=0` WARN | OPEN (hardware) | blocks `thrust_model`, the RPM velocity sensor, ESC current as a BLOCKED channel |
 | G3 | **Firmware PR merge.** Our branches on `srot-control-board`, re-checked 2026-12-04: 9 merged (#10, #14-#17, #19, #24, #31, #39), 19 closed, 1 open (#111, ARC). #39's allocator is compiled out of release builds; its seven-thruster class, `FRAME_CLASS` 3, merged on 2026-12-08 (#125) with #123 and #128, and its motor order is unchecked on the vehicle. `tools/ci/backlog_drift.py` re-reads each cited one weekly | OPEN (#111, #114) | `gh pr list -R Compasless/srot-control-board --state all`; see §3 |

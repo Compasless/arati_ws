@@ -121,7 +121,9 @@ These cost results in December 2026. `trial.py` and `judge.py` refuse most of th
 | one picture in ten called empty held a prop | a set is gone through by `fill.py` before anything learns from it, and what it cannot settle is left out |
 
 **The first trial by these rules** (`trials/family.yaml`, exam 88402235ff): YOLO26s is worse than YOLOv8s by 0.029 AP (0.010 to 0.049), by the same amount with both seeds.
-Until then it had looked like a tie. A better answer is a new trial, not a feeling.
+Until then it had looked like a tie. 
+On the exam that counts now (aceefad127) it is 0.857 and 0.847 against 0.857 and 0.879.
+A better answer is a new trial, not a feeling.
 
 A trial: write the question and the arms in `trials/NAME.yaml`, then
 
