@@ -24,6 +24,7 @@ For the operator, on a pool or competition day: consoles, recorders, calibration
 | `blackbox.py` | List the blackbox runs and read one: the verdict, then what happened, in order. |
 | `bottom_track_score.py` | Score a bottom-tracking run against taped truth, with bars written before the run. |
 | `build_practice_bank.py` | Build a checkpoint bank BEFORE the run, from practice footage or stills. |
+| `count_runs.py` | The same task ten times in the water, counted: what passed, what did not and why, and how sure that number is. |
 | `depth_sign_check.py` | Prove the depth loop's SIGN on the bench, disarmed, with nothing spinning. |
 | `fov_board_check.py` | Live board screening in a browser: aim, identify the grid, measure flatness. |
 | `fov_external_capture.py` | Capture a frontal board shot for the EXTERNAL calibration check. |
