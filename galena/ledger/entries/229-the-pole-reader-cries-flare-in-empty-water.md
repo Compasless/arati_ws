@@ -20,4 +20,6 @@ moved:
 
 It gives each a score of 0.95, above any the detector gives, so the map believed it. The corners of a pool, lane lines and the posts of gates are poles too; the simulator has few, which is why no flight ever showed it.
 
-**So** it is off. The detector finds 89 % of the real flares at 0.4 with 6 made up in 100 (entry 223). Every simulated final before this one had the pole reader's help: the series of this day is flown again without it.
+**So** it is off. The detector finds 89 % of the real flares at 0.4 with 6 made up in 100 (entry 223). Every simulated final before this day had the pole reader's help. Flown again without it, on ten arenas:
+30 of 30 flares, every gate and every square. It costs time: on the eight arenas flown both ways a final took 468 s for 397, about 2 points, with more looking
+round (the turns held their point as well in this series, so not all of it need be the pole reader's).
