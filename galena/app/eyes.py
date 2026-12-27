@@ -112,19 +112,6 @@ def one_by_one() -> None:
             print(json.dumps(dict(error=f'{type(exc).__name__}: {exc}')), flush=True)
 
 
-def rate(path) -> float:
-    """Pictures a second, by the stamps of the first of them: a Cockpit recording's own header says 1000 (B-114)."""
-    import cv2
-    cap, at = cv2.VideoCapture(str(path)), []
-    while len(at) < 90 and cap.grab():
-        at.append(cap.get(cv2.CAP_PROP_POS_MSEC))
-    steps = sorted(b - a for a, b in zip(at, at[1:]) if b > a)
-    if len(steps) >= 5:
-        return min(240.0, 1000.0 * len(steps) / sum(steps))
-    said = cap.get(cv2.CAP_PROP_FPS)
-    return said if 1 <= said <= 240 else 30.0
-
-
 def length(path) -> float | None:
     got = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(path)], capture_output=True, text=True).stdout.strip()
     try:
@@ -144,7 +131,8 @@ def film(path, model, out, size, every, most) -> None:
         fresh.replace(said)
     try:
         cap = cv2.VideoCapture(str(path))
-        fps = rate(path)
+        from common import film_rate
+        fps = film_rate(path)
         whole = max(1e-3, min(most, length(path) or most))
         n = net(model, size)
         w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))

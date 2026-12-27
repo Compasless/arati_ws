@@ -14,14 +14,14 @@ import argparse, json, os, pathlib
 import cv2
 import numpy as np
 
+from common import film_rate
+
 FPS = 8.0
 CH = 120          # pictures per SAM run: the predictor keeps every picture of a run in memory (about 18 GB for 1,462)
 
 
 def pictures(film):
-    cap = cv2.VideoCapture(str(film)); src = cap.get(cv2.CAP_PROP_FPS) or 30.0
-    if not 1 <= src <= 120:       # some containers report a rate of 1000 for a film that runs at about 30: take 30 then
-        src = 30.0
+    cap, src = cv2.VideoCapture(str(film)), film_rate(film)
     step = max(1, round(src / FPS))
     out, k = [], 0
     while True:

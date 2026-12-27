@@ -51,3 +51,17 @@ def colour(name: str):
 def orange(name: str) -> bool:
     """The orange flare, by any team's name for it: a class of its own, told by its cloth."""
     return colour(name) == 'orange' or name.lower() == 'flag'
+
+
+def film_rate(path) -> float:
+    """Pictures a second, by the stamps of the first of them: a Cockpit recording's own header says 1000 (B-114). Believed, the labeller looked at
+    one picture in five seconds instead of four in one, could follow nothing, and found no flare in a film that shows 24 (ledger 223)."""
+    import cv2
+    cap, at = cv2.VideoCapture(str(path)), []
+    while len(at) < 90 and cap.grab():
+        at.append(cap.get(cv2.CAP_PROP_POS_MSEC))
+    steps = sorted(b - a for a, b in zip(at, at[1:]) if b > a)
+    if len(steps) >= 5:
+        return min(240.0, 1000.0 * len(steps) / sum(steps))
+    said = cap.get(cv2.CAP_PROP_FPS)
+    return said if 1 <= said <= 240 else 30.0

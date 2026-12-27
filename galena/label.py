@@ -28,7 +28,7 @@ import sys
 import cv2
 import numpy as np
 
-from common import coarse, orange, pictures
+from common import coarse, film_rate, orange, pictures
 from pack import Seen, fingerprint
 
 LOW = 0.08           # what a detector says below this is not heard
@@ -46,7 +46,7 @@ def frames_of(source, rate):
             yield k, cv2.imread(str(p)), p
         return
     film = cv2.VideoCapture(str(source))
-    step = max(1, round((film.get(cv2.CAP_PROP_FPS) or 30.0) / rate))
+    step = max(1, round(film_rate(source) / rate))
     k = 0
     while film.grab():
         if k % step == 0:
@@ -99,14 +99,29 @@ def agreed(per_model) -> list:
             if what is None or s < LOW:
                 continue
             kind = what.split('_')[0]
-            same = next((o for o in out if o[0] == kind and alike(o[2], box) > 0.5), None)
+            same = next((o for o in out if o[0] == kind and (alike(o[2], box) > 0.5 or kind == 'flare' and within(o[2], box) > 0.8)), None)
             if same:
                 same[1][what] = same[1].get(what, 0.0) + s
                 same[2][:] = (same[2] * same[3] + box) / (same[3] + 1)
                 same[3] += 1
             else:
                 out.append([kind, {what: s}, np.array(box, float), 1])
-    return out
+    gates = [o[2] for o in out if o[0] == 'gate']
+    return [o for o in out if o[0] != 'flare' or not any(a_post_of(g, o[2]) for g in gates)]
+
+
+def within(a, b) -> float:
+    """How much of the smaller box lies in the other: a pole boxed twice, once with its foot, is one pole."""
+    inter = max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    return inter / max(min((x[2] - x[0]) * (x[3] - x[1]) for x in (a, b)), 1e-9)
+
+
+def a_post_of(gate, pole) -> bool:
+    """A gate's own post, close by, looks like a flare: 8 of the 13 wrong boxes in two unseen films were that (ledger 223)."""
+    wide, tall = gate[2] - gate[0], gate[3] - gate[1]
+    beside = min(abs((pole[0] + pole[2]) / 2 - side) for side in (gate[0], gate[2]))
+    along = min(gate[3], pole[3]) - max(gate[1], pole[1])
+    return beside < max(0.12 * wide, 0.7 * (pole[2] - pole[0])) and along > 0.6 * tall
 
 
 class Track:

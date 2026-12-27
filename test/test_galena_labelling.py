@@ -123,3 +123,27 @@ def test_the_cli_says_how_many_are_checked_and_waiting(tmp_path):
     r = subprocess.run([sys.executable, str(GALENA / 'prepare.py'), str(out), '--out', str(tmp_path / 'cli')], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     assert 'waiting' in r.stdout and 'left out' in r.stdout
+
+
+def test_a_gate_s_post_is_no_flare_and_a_pole_is_boxed_once():
+    """8 of the 13 wrong boxes in two unseen films were the gate's own red post, 3 were one pole boxed twice (ledger 223)."""
+    import numpy as np
+    label = pytest.importorskip('label')
+    gate = ('gate', .9, np.array([100, 100, 500, 500.]))
+    post, behind, foot = ('flare', .6, np.array([480, 90, 530, 505.])), ('flare', .6, np.array([290, 200, 305, 290.])), ('flare', .5, np.array([286, 198, 309, 296.]))
+    got = label.agreed([[gate, post, behind, foot]])
+    assert sorted(g[0] for g in got) == ['flare', 'gate']
+    assert abs(next(g for g in got if g[0] == 'flare')[2][0] - 288) < 5, 'the one behind the gate stays'
+    assert len(label.agreed([[post]])) == 1, 'with no gate in the picture it cannot be told'
+
+
+def test_a_film_s_rate_is_measured_when_its_header_lies(monkeypatch):
+    import cv2
+    common = pytest.importorskip('common')
+
+    class Film:                                       # 30 a second by its stamps, 1000 by its header
+        def __init__(self, _): self.k = -1
+        def grab(self): self.k += 1; return True
+        def get(self, what): return 1000.0 if what == cv2.CAP_PROP_FPS else self.k * 1000 / 30
+    monkeypatch.setattr(cv2, 'VideoCapture', Film)
+    assert abs(common.film_rate('x.mkv') - 30) < .1
