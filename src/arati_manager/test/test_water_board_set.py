@@ -75,3 +75,21 @@ def test_firmware_without_the_cascade_names_the_pull_request():
 
 def test_no_trial_setting_is_also_a_water_setting():
     assert not set(TRIAL_SET) & set(WATER_SET)
+
+
+def test_a_board_with_an_empty_flash_starts_on_what_swam():
+    """The firmware's own table of defaults (docs/parameter-table.md, made from its code) against WATER_SET: a board that is
+    erased, or a new one, must be the board of 18 December and not an older tune."""
+    import os
+    import pathlib
+    import re
+
+    import pytest
+    from arati_manager.water_board_set import WATER_SET
+    around = [pathlib.Path(os.environ['SROT_FW_DIR'])] if os.environ.get('SROT_FW_DIR') else [p / 'Arati_others/srot-control-board' for p in pathlib.Path(__file__).resolve().parents]
+    page = next((p / 'docs/parameter-table.md' for p in around if (p / 'docs/parameter-table.md').is_file()), None)
+    if page is None:
+        pytest.skip('the firmware is not checked out beside this repository')
+    has = {m[1]: float(m[2]) for m in re.finditer(r'^\| `(\w+)` \| (-?[\d.]+(?:e-?\d+)?) \|', page.read_text(encoding='utf-8'), re.M)}
+    assert len(has) > 100, 'the table was not read'
+    assert {k: has.get(k) for k in WATER_SET} == {k: pytest.approx(v, rel=1e-4) for k, v in WATER_SET.items()}
