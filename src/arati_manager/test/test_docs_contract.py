@@ -172,7 +172,7 @@ def test_the_shift_credits_the_firmware_lead_and_names_all_four_repositories():
         assert codename in text, f'{codename} is not named'
 
 
-_STATES = ('WATER', 'RIG', 'BENCH', 'BUILT', 'BLOCKED')
+_STATES = ('WATER', 'RIG', 'BENCH', 'SIM', 'BUILT', 'BLOCKED')
 
 
 def _state_cells(text: str) -> list:

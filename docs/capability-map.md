@@ -16,10 +16,11 @@ date — and a **state**. The states are not blurred:
 | **WATER** | verified with the vehicle in water |
 | **RIG** | rig tested: verified on the vehicle's own electronics (the SROT board, Kutum and its cameras) fixed together and moved by hand against a truth such as a tape, the last step before water |
 | **BENCH** | verified on the bench, on real recorded footage, or against the live board |
+| **SIM** | flown whole in [our simulator](https://github.com/Compasless/arati_sim): the board's own firmware, this repository's own missions and cameras, a referee with the rulebook. The next pool day has to show it |
 | **BUILT** | implemented and covered by tests, never flown |
 | **BLOCKED** | waiting on hardware or on a firmware merge |
 
-A capability map that hides the last two is marketing. The blocked rows are listed in full at
+A capability map that hides the last three is marketing. The blocked rows are listed in full at
 the bottom. **The WATER rows were earned on 2026-12-14, driving the vehicle by hand on ropes, and on
 2026-12-15, when Arati's own missions drove it untethered** on the board's depth and heading
 ([the record](evidence/lineage.md)). No vision, localization or position control has run in
@@ -34,7 +35,7 @@ water, and no row claims it.
   /* This page counts itself. Every table row below whose last cell carries a
      state is tallied, so the bar can never disagree with the tables -- there is
      no second copy of the numbers to drift. */
-  var states = [['WATER','water'],['RIG','rig'],['BENCH','bench'],['BUILT','built'],['BLOCKED','blocked']];
+  var states = [['WATER','water'],['RIG','rig'],['BENCH','bench'],['SIM','sim'],['BUILT','built'],['BLOCKED','blocked']];
   function run(){
     var n = {}, total = 0;
     document.querySelectorAll('main table tbody tr').forEach(function(tr){
@@ -171,7 +172,34 @@ IMU, the depth sensor and the downward camera. Without it, a distance move is a 
 
 ---
 
-## 6. What owning the stack actually gave us
+## 6. Since the water of 18 December 2026
+
+Everything here is newer than the last time the hull was wet, so no row says WATER. The next pool day counts them, ten runs each
+(`tools/pool/count_runs.py`). Numbers: [measured-bars](https://github.com/Compasless/arati_ws/blob/main/.claude/context/measured-bars.md) by §, and the [ledger](https://compasless.github.io/arati_ws/galena/?p=ledger) by entry. **Entry 207 matters for all of them:** until 27 December every
+simulated flight began with a wrong level, so numbers from before it are being flown again.
+
+| Capability | How it works | Evidence | See it | State |
+|---|---|---|---|---|
+| Speed and height over any floor, in any light | the bottom camera reads tiles, joints, creases, lane lines or bare noise, whichever the floor gives; moving sunlight is told from the floor | §158 to §164; entry 207: 0.009 m/s off, 1029 samples | `mission bottom_track` | SIM |
+| Measured legs in four directions, and curves | the board closes on metres, not on a clock, and a current does not bend them | §149, §157, §170 | `mission line_check` | SIM |
+| Seconds without the bottom camera | one filter of thrusters, accelerometer, gyro and the hull's own drag carries on: a drawn line ends within 13 cm, 95 times in 100, after ten blind seconds | entry 183 (its mark was 10 cm: open) | `mission line_check` | SIM |
+| A drawn line swum as one curve | `follow`: up to 32 points in the plane or in depth, from a mission, the command line or Batighor's map; as drawn, whatever stands on it, unless told to avoid | §182; [trajectories](https://github.com/Compasless/arati_ws/blob/main/.claude/context/missions/trajectories.md) | `mission line_check` | SIM |
+| Swimming to what was seen | the board keeps the place of each thing the cameras told it and closes on the place at 500 Hz, so a late or missing picture does not move the hull; it curves round what must not be touched | §171; entry 207: eight gates passed 0 to 5 cm off the middle | `mission sauvc_navigation` | SIM |
+| A memory of the run | every thing seen since the arm has a place, a doubt and a count; a mission asks `arati.where`, an operator sees it on the map | §167, §169, §175 | Batighor, the pool's map | SIM |
+| Looking for something, only as told | `arati.search` with one of five ways, `arati.until_seen` round any moves; nothing searches by itself | §152 | `mission sauvc_target_acquisition` | SIM |
+| The pool's map from what was seen | props seen on the way put the rest of the course right, and the tiles say which way the pool lies, to 0.2 degrees | entries 184, 199 | `mission sauvc_full` | SIM |
+| Into a flare, and knowing it was there | `vision.touch` goes through it in one move; it counts only when the pole filled the picture before the bow | §171; entry 206: 45 of 45 hits, neither of 2 false places | `mission sauvc_target_acquisition` | SIM |
+| Over a drum | the blue one is found from across the pool, the last metres are the bottom camera's | §156, §173 | `mission sauvc_full` | SIM |
+| Letting the ball go | the outlet is chosen and tested; the vehicle has no dropper yet | [finals](https://github.com/Compasless/arati_ws/blob/main/.claude/context/missions/finals.md) | none | BLOCKED |
+| Up inside the Surfacing Square | the camera puts the square right on the way, the rise is held in place | entry 205: ten flights in ten. Its model has never seen a real one | `mission sauvc_full` | SIM |
+| A colour camera below that detects while the mono one measures | two bottom cameras, each with one job | entry 205: on in every final since | `dwn_detect:=true` | SIM |
+| One detector for gate, flares, drums and ball | scored on real pools it never learnt from: the gate to about 12 m, a flare and a drum to about 6 | entries 185, 204 | Galena, *What Arati sees* | BENCH |
+| A whole final by itself | gate, three flares, the drums and the square, with nothing given that Arati does not have | entries 198, 205 | `mission sauvc_full` | SIM |
+| Galena | the workshop of the eyes: films, labels checked by a second person, training, one honest exam, the way to the Hailo chip, and the ledger | [its public pages](https://compasless.github.io/arati_ws/galena/) | `python3 galena/app/serve.py` | BENCH |
+
+---
+
+## 7. What owning the stack actually gave us
 
 Not the hardware — the *verbs*. Six things that follow from being able to read, measure or
 change every layer, including the one that keeps the vehicle level:
@@ -195,14 +223,14 @@ change every layer, including the one that keeps the vehicle level:
 
 ---
 
-## 7. The honest list: what is blocked, and on what
+## 8. The honest list: what is blocked, and on what
 
 | Blocked | Why | Unblocked by |
 |---|---|---|
 | Thruster health | presence is computed then dropped before the wire, so "eight healthy" and "none attached" look identical | a one-line firmware merge |
 | Flare order over the air | a LoRa antenna inside an aluminium hull is inside a Faraday cage | an external antenna feedthrough, plus firmware PR #24 |
 | Learned velocity estimation | needs thrusters fitted and spinning to gather data | thrusters on the hull |
-| Flare detection range | a 16 mm pole is detectable only very close, and the real number is unmeasured | a pool session with the actual prop |
+| Flare detection range in water | on real pictures from other pools the detector finds one to about 6 m; at the pool nobody has taped it | flares filmed at taped 2, 4, 6 and 8 m |
 | A mission that sees | the missions flown on 2026-12-15 ran on depth, heading and a clock; none has used a camera, the velocity estimate or a position | water time with vision on |
 
 Nothing here claims a pool result we have not taken. Where a row says BENCH, it means exactly
