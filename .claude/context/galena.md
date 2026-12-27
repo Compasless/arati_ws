@@ -10,7 +10,7 @@ there, and how to read, write and use it. It does not repeat the numbers. Each n
 
 ## What it is, in one sentence each
 
-- **The ledger** (`galena/ledger/`): 234 entries. Entries 1 to 182 are one line each in `first.yaml`, with their text in
+- **The ledger** (`galena/ledger/`): 204 entries so far. Entries 1 to 182 are indexed in `first.yaml` (224 rows), with their text in
   `measured-bars.md`. Entries from 183 on are files in `ledger/entries/`.
 - **The fronts** (`ledger/fronts.yaml`): fourteen fronts, in the order a run uses them, each with its question, how it works, why it
   is this way, how it moved, and what is still open.
@@ -130,7 +130,7 @@ These are in `galena/README.md`. Each cost a result in December 2026.
 | the "best" weights were judged on pictures they had learnt from | the last weights are judged |
 | a picture called empty held a prop | a set is gone through by `fill.py` before anything learns from it |
 
-The first trial by these rules (`trials/family.yaml`) found YOLO26s worse than YOLOv8s by 0.029 AP. Until then it had looked like a tie.
+The first trial by these rules (`trials/family.yaml`) found no gain for YOLO26s over YOLOv8s at the same size: AP 0.857 and 0.879 against 0.857 and 0.847, two seeds each, their ranges over one another.
 
 ## Where the models are
 
