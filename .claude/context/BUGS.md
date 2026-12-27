@@ -2357,6 +2357,14 @@ through the real manager. Each is now an if/else with one call per severity;
 Tests: `test_the_board_is_asked_again.py`, `test_lost_stream_rates_are_asked_for_again.py`.
 None of it has run on a board.
 
+### B-223: the detectors and both cameras died at the start of one flight in fifteen `REPRODUCED 2026-12-27` **FIXED**
+
+Signal 8, a division by zero inside OpenCV, in 4 of about 60 simulated flights, always while the model was loading. Importing `ultralytics` sets
+OpenCV's number of threads to 0 for the whole process; the bottom camera's flow computes in the same process, and a call that shares out its work at that
+instant divides by zero. The launch brought the process back after 2 s, and the mission had given up on its model. A loop that changes the number under a
+running blur dies within seconds, 3 times in 3. The import can no longer reach that switch (`detection/yolo.py`, `_ultralytics`). On the vehicle the Hailo
+detector does not import it; the processor's fallback does.
+
 ### B-222: the board's hull model was mixed in while the camera worked `REPRODUCED 2026-12-26` **FIXED**
 
 Every hold, measured leg and flight to a thing on a board that had learnt its hull (firmware 31, and since 21 whenever the model was trusted). `fused_distance.h` called the camera silent when its last sample was over 250 ms old. Arati's

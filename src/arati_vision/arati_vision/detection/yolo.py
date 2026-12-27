@@ -200,6 +200,22 @@ def _find_model_path(name: str) -> str:
     )
 
 
+def _ultralytics():
+    """The library's YOLO class, without what importing it does to OpenCV.
+
+    It sets OpenCV's number of threads to 0 for the whole process. The bottom camera's flow computes in this process, and an
+    OpenCV call that is dividing its work at that instant divides by zero: signal 8, the detectors and the cameras gone
+    (4 of about 60 simulated flights, all at the start; BUGS B-223).
+    """
+    import cv2
+    was, cv2.setNumThreads = cv2.setNumThreads, lambda _n: None
+    try:
+        from ultralytics import YOLO
+    finally:
+        cv2.setNumThreads = was
+    return YOLO
+
+
 class YoloDetector(Detector):
     name = 'yolo'
 
@@ -208,7 +224,7 @@ class YoloDetector(Detector):
                  class_allowlist: Optional[Iterable[str]] = None,
                  warmup=True, logger=None):
         import torch
-        from ultralytics import YOLO
+        YOLO = _ultralytics()
 
         self._log     = logger
         self._device  = select_device(device, logger=logger)
