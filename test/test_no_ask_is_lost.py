@@ -17,6 +17,10 @@ def desk(tmp_path):
     bd.write_text('#!/bin/sh\necho "$@" >> "$(dirname "$0")/said"\ncase $1 in create) echo "Created issue: arati-new1";; list) echo \'[{"id":"arati-old1","title":"Tight gates","priority":0}]\';; esac\n')
     bd.chmod(0o755)
 
+    gh = tmp_path / 'bin/gh'                     # GitHub: 945 is merged, everything else is open
+    gh.write_text('#!/bin/sh\n[ "$3" = 945 ] && echo MERGED || echo OPEN\n')
+    gh.chmod(0o755)
+
     def run(*args, event=None):
         return subprocess.run([sys.executable, str(HOOK), *args], input=json.dumps(event) if event is not None else None, text=True, capture_output=True, cwd=tmp_path,
                               env={'CLAUDE_PROJECT_DIR': str(tmp_path), 'PATH': f'{tmp_path}/bin:/usr/bin:/bin'})
@@ -74,6 +78,8 @@ def test_research_is_wide_or_the_ask_stays_open(desk):
 def test_a_task_closes_with_a_proof_one_can_open(desk):
     assert desk('close', 'arati-old1', '--proof', 'done, works great').returncode != 0
     assert desk('close', 'arati-old1', '--proof', 'ledger 999').returncode != 0
+    assert desk('close', 'arati-old1', '--proof', '#946').returncode != 0, 'open is not merged'
+    assert desk('close', 'arati-old1', '--proof', '/usr/bin').returncode != 0, 'a path is no proof'
     assert desk('close', 'arati-old1', '--proof', '#945').returncode == 0
     assert desk('close', 'arati-old1', '--not', 'measured, no better').returncode == 0
 
@@ -90,3 +96,27 @@ def test_a_broken_line_loses_no_words(desk):
     (desk.at / '.agent/asks.jsonl').write_text('not json\n')
     got = desk('prompt', event={'prompt': 'do the thing now'})
     assert got.returncode == 0 and 'asks.py' in got.stderr and 'do the thing now' in (desk.at / '.agent/asks.jsonl').read_text()
+
+
+def test_a_go_ahead_blocks_nothing_and_a_wish_behind_it_does(desk):
+    assert desk.told('okay thanks, go on please') == '' and desk('stop', event={}).stdout == ''
+    assert 'ask #2' in desk.told('okay go on and make the film')
+
+
+def test_the_owners_last_words_survive_a_cut_unchanged(desk):
+    desk.told('make 0.43 m tighter ' + 'and so on ' * 200 + 'also film it from two sides')
+    kept = desk('keep', event={}).stdout
+    started = json.loads(desk('start', event={}).stdout)['hookSpecificOutput']['additionalContext']
+    for said in (kept, started):
+        assert 'make 0.43 m tighter' in said and 'also film it from two sides' in said and len(said) < 4000
+
+
+def test_a_tracker_that_cannot_be_read_is_said_aloud(desk):
+    (desk.at / 'bin/bd').write_text('#!/bin/sh\necho broken >&2; exit 1\n')
+    assert 'WARNING' in json.loads(desk('start', event={}).stdout)['hookSpecificOutput']['additionalContext']
+
+
+def test_how_often_it_was_asked_again_is_counted(desk):
+    desk.told('fix the gate for good')
+    desk.told('I asked you to fix the gate')
+    assert '2 messages    1 ( 50%) say again' in desk('count').stdout
