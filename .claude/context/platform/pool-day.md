@@ -9,6 +9,19 @@ the reasons, and the long form with the cameras.
 
 ---
 
+## Dry, warm, and still dry
+
+What ended runs for others was a seal or heat more often than code
+(SUTD, Duke and NYCU say so in their own design reports; read on 27 December 2026). None of this has a water
+record here yet: write the numbers of the first day into the ledger.
+
+| when | what | it stops the day when |
+|---|---|---|
+| the evening before | the closed hull under vacuum for an hour, or a metre under water for an hour, dry paper inside | the gauge falls, or the paper is wet |
+| 5 minutes before the first arm | the hull held under water: what soaks up water does it now and not in the run, and the gyros warm up | bubbles that go on after the first minute |
+| after those 5 minutes | the depth zeroed, afloat and still (`calibrate_depth`) | it reads more than 5 cm at the surface |
+| through the first half hour | the Pi's temperature and clock (`vcgencmd measure_temp`), the hull's from the power board (`HULL_C`) | 80 C, or a clock that falls |
+
 ## Before the vehicle gets wet
 
 ```bash
@@ -197,6 +210,28 @@ tools/pool/pool_record.sh replay <bag-dir>
 - **Write the number down.** A measurement that stays in a terminal scrollback becomes an
   opinion by the next session. [`measured-bars.md`](../measured-bars.md) is where it goes, with
   its conditions.
+
+## Count it
+
+A run that "looked good" says nothing to the next one. The vehicle that came second at SAUVC 2026, with one webcam, counted ten runs a condition; no camera
+of ours has steered in water yet. So each step below is flown ten times and counted by whoever stands at the pool, with the mark written before the first:
+
+```bash
+python3 tools/pool/count_runs.py gate --mark 9 --note "sun, 0.4 m/s" -- mission sauvc_navigation --countdown 0
+python3 tools/pool/count_runs.py --table        # every condition so far, with how sure its number is
+```
+
+In this order, each on the shoulders of the one before. The simulated number is what it has to hold against:
+
+| count | command after `--` | what is seen from the side |
+|---|---|---|
+| hold | `mission bottom_track` | does it stay over its point for 30 s; how far off |
+| gate | `mission sauvc_navigation` | through without a touch; how far from the middle |
+| one flare | a copy of `sauvc_target_acquisition` for one colour | touched, and the ball fell |
+| the square | the last leg of `sauvc_full` | up inside it |
+| a whole final | `mission sauvc_full` | the referee's points, by hand |
+
+10 of 10 still allows a true rate of 72 percent. A condition changed (light, speed, model, firmware) is a new count.
 
 ## Change one thing at a time
 
