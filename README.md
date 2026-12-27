@@ -1302,6 +1302,10 @@ arati.follow([(3, 0), (5, 2), (8, 2, -1.5)])      # or its points: metres ahead,
 arati.vision.touch('flare_red')                   # or a thing: it knows where the red flare stands
 ```
 
+<img src="docs/films/drawn-and-swum.webp" alt="Simulated: a curve is drawn with the mouse on Batighor's pool map, Swim it is pressed twice, and the hull, a red arrow, swims along the drawn line to its end" width="100%">
+
+*Drawn on Batighor's map with the mouse, started from its button, swum in the simulated pool: 9 m, 8 cm off the line in the middle and 10 at the most. Not in water yet.*
+
 The board makes one smooth curve of the points and swims it, 500 decisions a second. [Everything about lines](.claude/context/missions/trajectories.md) · [every command](.claude/context/missions/client-and-dsl-api.md) · [the finals, step by step](.claude/context/missions/finals.md)
 
 When the floor vanishes under it, it does not stop. It goes on by what it feels, and by what it has learnt of its own thrust and drag. Twelve runs of one way, ten blind seconds in amber:

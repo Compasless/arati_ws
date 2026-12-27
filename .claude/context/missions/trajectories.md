@@ -85,6 +85,11 @@ Without `avoid` the line is swum as drawn, whatever stands on it. The SAUVC miss
 
 ## Drawing a way on the pool map (Batighor)
 
+![A curve is drawn on the pool map, Swim it is pressed, and the hull swims it, simulated](../../../docs/films/drawn-and-swum.webp)
+
+Tried in a real browser against the simulated pool on 27 December 2026: 9 m, 8 cm off the line in the middle, 10 at the most (ledger 225). The page must stay
+open while the hull swims: what a closed or silent page started is cancelled after 3 seconds.
+
 Open the **Map** view of Batighor. Under the map are the tools:
 
 1. **Draw the way** (or press it again to stop drawing). Draw from the start with one stroke. The first point is left out when
