@@ -104,8 +104,13 @@ Open the **Map** view of Batighor. Under the map are the tools:
 ![The way on the pool map and, under it, the same way from the side: six points with their depths, the depth stop in amber, the floor in grey](../../../docs/assets/diagrams/way-from-the-side.webp)
 
 The curve from the side is the one the board swims, so it can go deeper between two points than at either: the page says so when it passes the
-depth stop. A handle stops 0.1 m short of the stop or the floor, and the course file refuses a depth above the water or past them. Tried in a
-browser with a course file made up for it, and by tests down to the points the board is sent; not yet swum from the page.
+depth stop. A handle stops 0.1 m short of the stop or the floor, and the course file refuses a depth above the water or past them. 
+
+![A way drawn on the pool map, three of its points dragged to a depth, Swim it pressed twice, and the hull swims it, simulated](../../../docs/films/drawn-in-depth.webp)
+
+Swum from the page on 28 December 2026 in the simulated pool: 9 m in 35 s, at most 5 cm beside the line. In depth it was up to 42 cm late on the steep climb,
+0.63 m up over 1.2 m of way: the line asked for more than the depth loop goes at. The board slows on such a slope since (firmware docs/TRAJECTORY.md): 9 to 15 cm
+late there, measured on the firmware alone and not from the page again. The map says what became of a line under **the swim**: being swum, swum to its end, or not swum and why.
 
 A way is placed in the pool's own metres. It is only swum when the hull knows where it is: the board's line starts from where
 the hull is held, and the mission refuses a named way when the hull's place is not known yet ("where the hull is now is not
