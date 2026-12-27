@@ -5,6 +5,8 @@
 # There: 92 of 93 out to 9 m in arenas it had not seen; 37 boxes too many in 169 pictures, most of them a second one round the same square.
 # On real films of another floating pipe frame, RoboSub's octagon: found in 2 of 178 pictures. It invents none in 651 real pictures without one.
 # So in real water count on the map, not on this, until a real square has been filmed and learnt.
+# On the chip (27 December, Hailo's own 8-bit emulation, not yet the chip itself): exam 0.781 where the same graph in floating point has 0.821; gates found
+# 90 % for 94, thin flares lose most. The square is on no picture of that exam, so what 8 bits cost IT is not known: ask it of the simulated arenas, then a real one.
 names: {0: gate, 1: flare, 2: flare_orange, 3: drum, 4: ball, 5: surfacing_square}
 recommended_conf: 0.45          # at 0.43 it makes up one box in ten pictures of real pools; 95 of 100 squares found score above 0.54
 colours: gate_flare_drum_ball_v8s_dec26_hue.onnx
