@@ -603,6 +603,24 @@ and 7-day usage to every prompt.
 
 ## 12. Working rules
 
+**What the owner never has to say again.** Counted over 3 611 messages on 99 days (April to December 2026). Each has a mechanism; the words "best", "finish",
+"land", "research" or "verify" in a prompt add nothing to what is done by default.
+
+| said on so many days | what happens without being asked | what holds it |
+|---|---|---|
+| finish, continue: 88 | an ask is written down word for word, sorted into tasks before the turn ends, and stays open until it is merged or left out with a reason | `.claude/hooks/asks.py`, three hooks |
+| look, verify, end to end: 83 | seen with one's own eyes and run through the whole chain before it is called done | `/go`, steps 3 to 7 |
+| best, not shallow: 83; research: 82 | at least 20 searches over code, papers, winners, documents and communities whenever our way failed twice or a design is chosen; something always comes of it | `/research`; its note is counted |
+| docs, README, site: 76; looks: 71 | changed in the same pull request, and looked at on a desktop and a phone | §9, `/go` |
+| many wishes in one message: 73 | the hook counts them; each gets a task or an answer | `asks.py add`, `sort` |
+| land, merge, push: 73 | nothing is done until it is on main, in every repository | `tools/ci/landing.py`, `.agent/LANDING.md` |
+| you missed it, it is wrong: 71; I asked, again: 60 | the nearest earlier asks are put beside the new one | `asks.py` |
+| context, memory: 69; do not forget: 68 | a context is cut about seven times a day; what matters is on disk and comes back by itself | SessionStart hook, `.agent/HANDOFF.md` |
+| agents: 62 | a helper reads `.agent/HELPERS.md` first, keeps its subject, and its diff and numbers are read before they land | §12 below |
+| what is left: 57 | read off the machines, not from memory | `/where` |
+| use what we have: 54 | a thing built and not reachable is a defect; look at home before building | §9, orphan sweeps, `/research` step 2 |
+
+
 Set from a review of real sessions. Each one is a rule the sessions broke.
 
 - **Evidence over reasoning.** Do not say a change helps or hurts by argument alone. Run an
