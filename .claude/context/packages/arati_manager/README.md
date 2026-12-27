@@ -27,8 +27,8 @@ The node answers three questions for every goal:
 1. **Is this a verb at all?** A name that is not in the registry fails with
    `Unknown command` and puts nothing on the wire — a mission written for the old backend
    fails by name instead of silently doing nothing.
-2. **Can the board do it better than we can?** Eleven verbs — the moves, turns, `set_depth`,
-   `stop`, `pause`, `style_roll` — collapse into a single on-board primitive. The board runs
+2. **Can the board do it better than we can?** Fifteen verbs — the moves, turns, `set_depth`,
+   `stop`, `pause`, `style_roll`, `move_distance`, `move_arc`, `go_to_seen`, `follow` — collapse into a single on-board primitive. The board runs
    and brakes the motion itself at 500 Hz and reports when it is done.
 3. **Otherwise, run it here.** Vision alignment is the important case: a loop on this node
    streams axis demands while the board stabilises underneath.

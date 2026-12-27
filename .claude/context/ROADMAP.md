@@ -38,7 +38,7 @@ simulated or on the bench until a pool day says otherwise.
 
 **Platform (decided, built):** the SROT board runs every inner loop at 500 Hz with the BNO085 in
 hand; the Raspberry Pi + Hailo-8 does perception and estimation and feeds the board. `main` has
-one backend and 25 verbs, every one of which the board runs or the host runs; there is no
+one backend and 33 verbs (`arati_control/commands.py`), every one of which the board runs or the host runs; there is no
 refused set. The first pool session (2026-12-14) was driven by hand from Bondor, in STABILIZE,
 on ropes (measured-bars §122). **On 2026-12-15 missions ran in water, four of them untethered**:
 dive, forward legs, 180 degree turns and a held depth in `AUTO`, ended by the kill switch
