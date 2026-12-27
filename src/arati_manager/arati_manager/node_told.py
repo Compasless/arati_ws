@@ -69,7 +69,7 @@ class ToldMixin:
                              + (f'; it has {", ".join(sorted(ways))}' if ways else ', and nothing is drawn there'))
         path, yaw = getattr(self, '_flow_path', None), heading_at(self._yaw_history, time.time())
         if path is None or yaw is None or self._travel_now() is None:
-            raise ValueError('where the hull is now is not known yet: no speed from the downward camera, or no heading')
+            raise line.NotYet('where the hull is now is not known yet: no speed from the downward camera, or no heading')
         lies = self._pool_lies(path.run, yaw, self._around_map(path).things)
         held = self._held_yaw()
         bow = math.radians(held) if math.isfinite(held) else yaw            # the board starts from the way it holds, and the bow swings on it

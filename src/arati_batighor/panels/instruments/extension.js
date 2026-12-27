@@ -495,6 +495,14 @@ function propAt(course, at, reach) {
   return best;
 }
 
+// What became of the last line that was to be swum: the button only sends it, and the manager may turn it down. Exported for the test.
+function swimSaid(doing) {
+  const now = doing && doing.now, last = ((doing && doing.recent) || []).find((r) => r.verb === "follow");
+  if (now && now.verb === "follow") return ["being swum", "live"];
+  if (!last || last.state === "running") return null;
+  return last.state === "done" ? ["swum to its end", "live"] : [`not swum: ${String(last.message || last.state).replace(/^follow: /, "")}`, "warn"];
+}
+
 // The course as it is being changed: what a finger holds is drawn where the finger is.
 function beingEdited(s) {
   const c = s.course, hold = s.hold;
@@ -672,6 +680,7 @@ function drawMap(s, forLocalization) {
     ["sigma", loc ? `${num(loc.sigma_xy_m, 2)} m  yaw ${num(loc.sigma_yaw_deg, 1)} deg` : "--"],
     ["usable", !loc || silent ? "--" : loc.usable ? "yes" : `no: ${loc.reason || "--"}`, loc && !silent && loc.usable ? "live" : "warn"],
     ["aiding", loc ? loc.aiding || "--" : "--"],
+    ...(swimSaid(s.doing) ? [["the swim", ...swimSaid(s.doing)]] : []),
     ["going to", target ? `${num(target.x, 2)}, ${num(target.y, 2)} m within ${num(target.tol, 2, " m")}` : "--", target ? "live" : ""],
   ];
   if (forLocalization) {
@@ -3074,6 +3083,7 @@ module.exports = {
   sideView,
   sideDepth,
   pastTheStop,
+  swimSaid,
   withDepth,
   propAt,
   drawMap,

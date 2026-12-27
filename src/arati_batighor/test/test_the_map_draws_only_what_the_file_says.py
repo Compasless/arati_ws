@@ -278,6 +278,15 @@ def test_the_hull_stands_on_the_side_view_where_it_is_on_the_way():
     assert abs(float(hull['cx']) - (34 + (640 - 34 - 12) / 2)) < 30
 
 
+def test_a_line_the_manager_turned_down_says_so():
+    say = lambda doing: _js(f'module.exports.swimSaid({json.dumps(doing)})')                          # noqa: E731
+    down = {'verb': 'follow', 'state': 'failed', 'message': 'follow: where the hull is now is not known yet'}
+    assert say({'now': None, 'recent': [{'verb': 'stop', 'state': 'done'}, down]}) == ['not swum: where the hull is now is not known yet', 'warn']
+    assert say({'now': {'verb': 'follow'}, 'recent': [down]})[0] == 'being swum'
+    assert say({'now': None, 'recent': [{'verb': 'follow', 'state': 'done', 'message': ''}]})[0] == 'swum to its end'
+    assert say({'now': None, 'recent': []}) is None
+
+
 def test_a_finger_takes_the_nearest_prop_and_nothing_far_off():
     course = json.dumps({'props': [{'name': 'gate', 'x_m': 10, 'y_m': 0}, {'name': 'flare', 'x_m': 11, 'y_m': 0}]})
     assert _js(f'module.exports.propAt({course}, [10.6, 0], 1)') == 'flare'

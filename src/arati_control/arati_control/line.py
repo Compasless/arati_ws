@@ -20,6 +20,10 @@ NEAREST_M = 0.05        # two points nearer than this are one
 NONE = 999999           # a depth or a heading not given, in the line's check
 
 
+class NotYet(ValueError):
+    """Nothing is wrong with the line: where the hull is is not known at this moment, and may be at the next."""
+
+
 class Point(NamedTuple):
     ahead: float
     right: float
