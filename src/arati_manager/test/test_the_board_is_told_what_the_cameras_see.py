@@ -415,7 +415,7 @@ def test_the_board_does_not_hear_of_what_the_map_denies():
 def test_the_surfacing_square_is_placed_by_the_hulls_depth():
     """2 m of white pipe on the surface, 6 m ahead and 1 m to the right, with the lens 1 m under it. No range is read off its size."""
     n = _swimming(_Node(medium='air'), x=0.0)
-    n.fc.get_attitude = lambda: {'roll': 0.0, 'pitch': 0.0, 'depth': -1.0}
+    n.fc.get_attitude = lambda: {'roll': 0.0, 'pitch': 0.0, 'depth': -0.915}        # zeroed afloat, with the lens 8.5 cm under already
     k, corners = 2.05 / 2, []
     for a, b in ((k, k), (k, -k), (-k, -k), (-k, k)):
         x, y = 6.0 + a - 0.3, 1.0 + b

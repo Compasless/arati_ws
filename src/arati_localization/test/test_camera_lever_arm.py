@@ -201,7 +201,7 @@ def test_the_shipped_lever_arm_and_baro_are_the_ledgers_cad_numbers():
     o = frames.load()
     assert o.downward_cam == (0.010, 0.001, 0.119)
     assert o.baro == (0.010, 0.001, 0.119)
-    assert o.lens_under_m('downward') == 0.15
+    assert o.lens_under_m('downward') == pytest.approx(0.15)
     assert o.lens_under_m('forward') == pytest.approx(0.085)
     assert o.forward_cam == (0.308, 0.001, 0.054)       # measured-bars 153
     assert o.unmeasured() == []
