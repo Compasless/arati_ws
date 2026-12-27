@@ -3,6 +3,8 @@
 # Exam aceefad127 (real pools none of its pictures come from): AP 0.840 (0.810 to 0.872), 0.024 less than gate_flare_drum_ball_v8s_dec26,
 # most of it flares, so that one keeps the rest of the run. The square it knows from arati_sim's pictures ALONE: no real one has been seen.
 # There: 92 of 93 out to 9 m in arenas it had not seen; 37 boxes too many in 169 pictures, most of them a second one round the same square.
+# On real films of another floating pipe frame, RoboSub's octagon: found in 2 of 178 pictures. It invents none in 651 real pictures without one.
+# So in real water count on the map, not on this, until a real square has been filmed and learnt.
 names: {0: gate, 1: flare, 2: flare_orange, 3: drum, 4: ball, 5: surfacing_square}
 recommended_conf: 0.45          # at 0.43 it makes up one box in ten pictures of real pools; 95 of 100 squares found score above 0.54
 colours: gate_flare_drum_ball_v8s_dec26_hue.onnx

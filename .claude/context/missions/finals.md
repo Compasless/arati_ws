@@ -103,6 +103,9 @@ ros2 launch arati_manager bringup.launch.py vision:=true \
   fwd_models:=gate_flare_drum_ball_v8s_dec26,gate_flare_drum_ball_square_v8s_dec27 fwd_active:=gate_flare_drum_ball_v8s_dec26
 ```
 
+**Warning:** that model knows the square from simulated pictures alone, and found a real floating frame, RoboSub's octagon, in 2 of 178 pictures. Put the square on the map with care: in
+real water it may be all the hull has.
+
 The square's model has no `.hef` yet, so on Kutum it cannot run beside the other until it is compiled (`tools/bench/hailo_compile.sh`).
 
 Check on the day, in order, and write each result down: the gate's place from the deck (`SAUVC_GATE_SIDE`), the flares' place,
