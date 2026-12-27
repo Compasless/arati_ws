@@ -15,6 +15,22 @@ Read the ledger numbers before trusting any row: 215 to 216 measured the click, 
 | 7. judge | nothing | precision and recall on a held-out film (the study's own script; `galena/judge.py` gives the exam) and the exam (`galena/judge.py`) | held-out film about 1 min on the CPU; the exam about 12 min on the CPU |
 | 8. chip | nothing | the Hailo compile (`tools/bench/hailo_compile.sh`) | not measured in this run |
 
+## In the app, tried once (27 December 2026)
+The same four stages are the page "Click a scene" (`/clickscene`). One real gate clip from the library, 120 s, 970 pictures at 8 a
+second, 11 scenes. Measured on the laptop, whose card was training (so the follow ran on its processor, with the machine shared):
+
+| step | in the app | measured |
+|---|---|---|
+| cut | "Cut into scenes" | 45 s for the 120 s clip, 970 pictures written |
+| click | one box on the prop, its class by key, Enter to the next scene, `n` for no prop | the five scenes that had a prop were drawn by a script (about 40 s of presses, not a person's time); a person costs the cost model above |
+| follow | "Follow the clicks through the film", a job; progress and Stop on the page | not finished: 32 minutes on the processor for the 120 s clip, then stopped. A 28-picture clip with one click finished in 279 s |
+| make | "Make pictures of it": proposals, least sure first, flares left out with the note | 2 s for 28 pictures (21 with proposals) |
+| check and export | the existing Pictures page: second person, export | not timed in this run |
+| train, judge, chip | not in the page | not run |
+
+The GPU was not used: the card trains until evening, and Homie has no model library (its page says so before the button).
+So the follow's time on the card, which the 80 s above measured, is not repeated here.
+
 ## What it gives, and what it does not
 - Gates: one click a scene found 29 of 30 held-out gates, no false tracks (ledger 217).
 - Thin yellow flares: one click a scene found 1 of 8 (ledger 216). Do not train a flare model from these labels alone: click each flare on its own picture, and check every picture with a flare by eye.
@@ -22,7 +38,7 @@ Read the ledger numbers before trusting any row: 215 to 216 measured the click, 
 - Judging: always two seeds, and always the same recipe for every arm.
 
 ## Not there yet
-- The four stages run from the command line; Galena's app has no button for them, only its own bench for boxes, checks and export.
+- The four stages run in the app's "Click a scene" page as well as from the command line; the follow on the processor is too slow for a whole film.
 - The way from these labels to the Hailo chip in one go was never timed.
 
 ## Files

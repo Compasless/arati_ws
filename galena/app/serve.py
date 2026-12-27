@@ -34,6 +34,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import bench  # noqa: E402
+import scenes  # noqa: E402
 import store  # noqa: E402
 import ledger  # noqa: E402 -- it lies beside the app, where `store` has just made Python look
 
@@ -156,6 +157,8 @@ def get(path: str, q: dict):
         return store.who_log()
     if path == 'can':                       # what this machine can run, said before a button is pressed
         return can_run()
+    if path == 'scene':                     # a click-once job: its scenes, clicks and follow, settled if the follow has ended
+        return scenes.settle(one('id'))
     raise KeyError(path)
 
 
@@ -182,6 +185,16 @@ def post(path: str, d: dict):
         return bench.carry(str(d['src']), str(d['dst']), d['boxes'])
     if path == 'mark':                      # a check's verdict on one picture: ok or wrong
         return bench.mark(str(d['set']), str(d['at']), str(d['verdict']), str(d.get('who') or ''))
+    if path == 'scene/start':               # cut a film into scenes
+        return scenes.start(str(d['film']))
+    if path == 'scene/click':               # one scene's boxes (or none: no prop in it)
+        return scenes.click(str(d['id']), d['scene'], d['picture'], d.get('boxes') or [])
+    if path == 'scene/follow':              # SAM 2.1 carries the clicks, as a job
+        return scenes.follow(str(d['id']))
+    if path == 'scene/stop':
+        return scenes.stop(str(d['id']))
+    if path == 'scene/make':                # the followed clicks as a set, with the checks that exist for any set
+        return scenes.make(str(d['id']), str(d['name']), str(d.get('who') or ''))
     if path == 'export':                    # a pack of the set: who labelled and who checked each picture
         return bench.export(str(d['set']), str(d['name']), str(d.get('who') or ''))
     if path == 'film':

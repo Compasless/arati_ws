@@ -470,7 +470,8 @@ def look(at: str, kind='', offset=0, limit=60, order='') -> dict:
             out.append(dict(at=address(f), boxes=boxes(label_of(f)), labelled=label_of(f).exists(), proposed=pathlib.Path(f).name in waiting))
         if total > offset + 20 * limit:     # enough to turn pages by; a whole pack is 70 000 files
             break
-    return dict(names=names, total=total, more=total > offset + limit, pictures=out, waiting=len(waiting))
+    note = (folder / 'NOTE.txt').read_text().strip() if (folder / 'NOTE.txt').exists() else ''      # what a set's maker wants a checker to know
+    return dict(names=names, total=total, more=total > offset + limit, pictures=out, waiting=len(waiting), note=note)
 
 
 PEOPLE = re.compile(r'[A-Za-z][A-Za-z -]{1,30}')      # a person's name as the page sends it: letters, spaces, hyphens
