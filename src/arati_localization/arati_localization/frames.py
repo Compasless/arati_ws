@@ -50,13 +50,13 @@ class Offsets:
         return [k for k in ('downward_cam', 'forward_cam', 'baro')
                 if getattr(self, k) is None]
 
-    def lens_under_m(self, cam: str) -> Optional[float]:
+    def lens_under_m(self, cam: str, afloat: bool = True) -> Optional[float]:
         """What to add to the depth the board says (positive down, zeroed afloat) to have the lens of `cam` under the surface, level hull.
-        None while an offset is not measured."""
+        None while an offset is not measured. `afloat` False: on a bench in air, where depth 0 is the barometer itself."""
         lens = getattr(self, f'{cam}_cam')
         if lens is None or self.baro is None:
             return None
-        return (self.baro_afloat_m or 0.0) + float(lens[2]) - float(self.baro[2])
+        return (self.baro_afloat_m or 0.0 if afloat else 0.0) + float(lens[2]) - float(self.baro[2])
 
 
 def _vec(v, name: str) -> Optional[Vec3]:

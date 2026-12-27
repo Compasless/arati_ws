@@ -669,7 +669,6 @@ class TestRefusalTravelIsThePriceOfRefusing:
                   allow_uncalibrated=True,  # the math is on the focal params
                   estimate_time_offset=False,
                   gyro_gain_x=1.0, gyro_gain_y=1.0)
-        n._lens_below_baro = 0.0             # the floor is drawn H under the lens itself, not under a hull afloat
         try:
             _give_depth(n, 0.0)
             rng = np.random.default_rng(17)

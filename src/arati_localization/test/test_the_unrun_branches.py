@@ -133,6 +133,7 @@ def test_a_camera_with_no_focal_length_gives_no_range():
 def test_a_lens_is_under_the_surface_by_its_place_and_by_how_deep_the_hull_floats():
     o = frames.Offsets(downward_cam=(0.1, 0.0, 0.08), forward_cam=(0.3, 0.0, -0.05), baro=(0.0, 0.0, -0.02), baro_afloat_m=0.15)
     assert o.lens_under_m('downward') == pytest.approx(0.25) and o.lens_under_m('forward') == pytest.approx(0.12)
+    assert o.lens_under_m('downward', afloat=False) == pytest.approx(0.10), 'on a bench in air nobody floats it'
     assert frames.Offsets(downward_cam=(0.1, 0, 0.08), forward_cam=None, baro=(0.0, 0.0, -0.02)).lens_under_m('downward') == pytest.approx(0.10)
     assert frames.Offsets(downward_cam=(0.1, 0, 0.08), forward_cam=None, baro=None).lens_under_m('downward') is None
 

@@ -103,9 +103,10 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         # (issue #27; see `flow_math.height_above_floor`).
         from arati_localization import frames as _frames
         frames = _frames.load()
-        self._lens_below_baro = frames.lens_under_m('downward')      # and the barometer below the zero it was given afloat
         self._lens_below_gyro = 0.0 if frames.downward_cam is None else float(frames.downward_cam[2])
         self._medium = str(self.get_parameter('medium').value or 'water').lower()
+        # In water the barometer too is below the zero it was given afloat; on a bench in air it is not.
+        self._lens_below_baro = frames.lens_under_m('downward', afloat=self._medium == 'water')
         f_air = float(self.get_parameter('focal_air_px').value)
         f_water = float(self.get_parameter('focal_water_px').value)
         self._f_px = f_water if self._medium == 'water' else f_air

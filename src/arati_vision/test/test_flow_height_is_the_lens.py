@@ -38,5 +38,5 @@ def test_flow_node_reads_the_offset_from_the_one_frames_file():
     sys.path.insert(0, str(here.parents[3] / 'tools'))
     from code_text import source_of
     src = source_of(here.parents[1] / 'arati_vision' / 'flow' / 'flow_node.py')
-    assert "lens_under_m('downward')" in src
+    assert "lens_under_m('downward', afloat=self._medium == 'water')" in src
     assert 'self._lens_below_baro)' in src
