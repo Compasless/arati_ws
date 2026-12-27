@@ -113,3 +113,23 @@ def test_vision_move_fields():
     for f in ('camera', 'target_class', 'fwd_fill', 'mode',
               'maintain_px', 'hold_s', 'err_px', 'duration', 'gain'):
         assert f in spec['fields'], f'vision_move missing field {f!r}'
+
+
+def test_a_line_given_no_depth_has_none():
+    """Every line swum without a depth came up to the surface: what nobody gave arrived as 0.0, and 0 is a depth (B-225, 2026-12-27)."""
+    from types import SimpleNamespace
+    spec = COMMANDS['follow']
+    asked = SimpleNamespace(**{f: spec['defaults'].get(f, 0.0) for f in spec['fields']})
+    asked.way, asked.target, asked.set_fields = '3,0 5,2', 0.0, ['way']
+    assert 'target' not in fields_for('follow', asked)
+    asked.set_fields = ['way', 'target']
+    assert fields_for('follow', asked)['target'] == 0.0, 'a given 0.0 is still a depth'
+    asked.set_fields = []
+    assert 'target' not in fields_for('follow', asked), 'an older sender lists nothing: 0.0 is not given'
+
+
+def test_no_field_can_become_zero_in_silence():
+    """Each field has a default, must be given, or is left out when it is not. The fourth way was a zero nobody asked for."""
+    for verb, spec in COMMANDS.items():
+        loose = set(spec['fields']) - set(spec['defaults']) - set(spec.get('required', ())) - set(spec.get('optional', ()))
+        assert not loose, f'{verb}: {sorted(loose)} would be sent on as 0 or an empty word'
