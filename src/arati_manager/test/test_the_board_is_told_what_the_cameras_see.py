@@ -274,7 +274,7 @@ def test_what_was_seen_goes_before_what_was_told():
 
 def test_a_pole_and_a_gate_are_told_from_their_sizes_and_a_drum_is_neither():
     from arati_manager.node_seen import _shape
-    assert _shape('flare_blue')[0] == pytest.approx(0.84) and _shape('orange_flare')[0] == pytest.approx(1.24)
+    assert _shape('flare_blue')[0] == pytest.approx(0.84) and _shape('orange_flare')[0] == pytest.approx(1.37)
     assert _shape('final_gate') == (0.0, 0.75) and _shape('drum_blue') == (0.0, 0.0) and _shape('nobody_knows_it') == (0.0, 0.0)
 
 

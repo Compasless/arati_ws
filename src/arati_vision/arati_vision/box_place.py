@@ -34,7 +34,8 @@ class Place(NamedTuple):
     bearing: float          # radians right of the lens
 
 
-def box_place(rect, K_rect, box, width_m: float, height_m: float = math.nan, image_height: float = 0.0):
+def box_place(rect, K_rect, box, width_m: float, height_m: float = math.nan, image_height: float = 0.0,
+              shares=(math.nan, math.nan)):
     """The `Place` of an upright thing of a known size in a box `(cx, cy, w, h)` px, or None.
 
     Its width and its height each give a range; they are weighted by how well a box of that many
@@ -43,7 +44,10 @@ def box_place(rect, K_rect, box, width_m: float, height_m: float = math.nan, ima
 
     The EDGES go through the port, then the pinhole at K_rect: a box shrinks by the refraction at
     ITS field angle.
+
+    `shares`: by how much this thing's own width and height may be wrong (`target_geometry.shares_for`), where that is more than a box's own error.
     """
+    wide_sd, tall_sd = (mine if mine > 0.0 else any_s for mine, any_s in zip(shares, (WIDE_SD, TALL_SD)))
     cx, cy, w_px, h_px = (float(v) for v in box)
     if w_px <= 0.0:
         return None
@@ -52,9 +56,9 @@ def box_place(rect, K_rect, box, width_m: float, height_m: float = math.nan, ima
     f_px, wide, tall = float(K_rect[0][0]), abs(float(e[1][0] - e[0][0])), abs(float(e[3][1] - e[2][1]))
     says = []
     if width_m > 0.0 and wide > 0.0:
-        says.append((f_px * width_m / wide, math.hypot(EDGE_SD_PX / wide, WIDE_SD)))
+        says.append((f_px * width_m / wide, math.hypot(EDGE_SD_PX / wide, wide_sd)))
     if height_m > 0.0 and tall > 0.0 and whole_height(cy, h_px, image_height):
-        says.append((float(K_rect[1][1]) * height_m / tall, math.hypot(EDGE_SD_PX / tall, TALL_SD)))
+        says.append((float(K_rect[1][1]) * height_m / tall, math.hypot(EDGE_SD_PX / tall, tall_sd)))
     if not says:
         return None
     weights = [1.0 / share ** 2 for _, share in says]

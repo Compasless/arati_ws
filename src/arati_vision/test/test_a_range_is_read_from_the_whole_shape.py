@@ -57,3 +57,15 @@ def test_the_things_that_stand_upright_have_a_height():
     for name in ('final_gate', 'flare_red', 'flare_yellow', 'flare_blue', 'orange_flare'):
         assert height_for(name) >= .8 and width_for(name) > 0.0
     assert math.isnan(height_for('drum_red'))       # seen from above its rim: a box round it is no height
+
+
+def test_the_orange_flare_is_where_it_is_whoever_drew_its_box():
+    """Its box holds the cloth alone, or the black weight as well: 1.24 m by 0.15, or 1.50 by 0.31. Read a third short, the hull went round empty water
+    and through the flare, which ends the attempt (B-226, simulated arena 135: 97 by 474 px at 3.77 m of the lens)."""
+    from arati_vision.target_geometry import height_for, shares_for, width_for
+    size = width_for('orange_flare'), height_for('orange_flare')
+    for tall, wide in ((1.24, .15), (1.50, .31)):
+        for far in (3.0, 4.0, 5.5):
+            got = box_place(None, K, _box(far, wide, tall), *size[:1], size[1], 720.0, shares_for('orange_flare'))
+            assert abs(got.range_m - far) < .13 * far, f'{tall} m by {wide} at {far} m reads {got.range_m:.2f}'
+            assert got.sd_m > .08 * far, 'and it says how little it knows'

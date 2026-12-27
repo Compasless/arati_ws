@@ -18,7 +18,7 @@ from arati_control.motion_vision.control import EDGE_MARGIN
 from arati_vision.box_place import afloat_above, box_bearing, box_place, cut_off, place_below, round_below, whole_height
 from arati_vision.optics import rectifier_for
 from arati_vision.stamps import capture_monotonic
-from arati_vision.target_geometry import afloat_for, height_for, mouth_for, width_for
+from arati_vision.target_geometry import afloat_for, height_for, mouth_for, shares_for, width_for
 
 
 FLOOR_KEPT_S = 60.0                 # 24 m at the speed a mission swims, 9 cm of SAUVC's slope at the worst
@@ -321,7 +321,7 @@ class SeenMixin:
         if (side := afloat_for(name)) > 0.0:
             return self._afloat(cam, optics, number, box, side)
         height = self._vision_state_for(cam, preflight=False).image_size()[1]
-        got = box_place(*optics, box[1:5], width_for(name), height_for(name), float(height))
+        got = box_place(*optics, box[1:5], width_for(name), height_for(name), float(height), shares_for(name))
         far, sd = both(got and (got.range_m, got.sd_m), self._by_two_eyes(box, self._seen_stamps[cam]) if cam == 'forward' else None)
         return seen.by_bearing(number, got.bearing if got else box_bearing(*optics, cx, cy), far, self._lens(cam), range_sd=sd)
 

@@ -328,6 +328,11 @@ def height_for(class_name: str, competition: str = '') -> float:
     return _size_for('height_m', class_name, competition)
 
 
+def shares_for(class_name: str, competition: str = '') -> tuple:
+    """By what share the width and the height above may be wrong of this very thing (1 sigma); NaN where a box says it as well as of any other."""
+    return _size_for('width_sd', class_name, competition), _size_for('height_sd', class_name, competition)
+
+
 def mouth_for(class_name: str, competition: str = '') -> float:
     """How far over the floor the rim of a round thing is, metres: what a camera above it boxes. NaN when it is none."""
     return _size_for('mouth_m', class_name, competition)
