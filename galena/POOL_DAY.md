@@ -24,7 +24,7 @@ second, 11 scenes. Measured on the laptop, whose card was training (so the follo
 | cut | "Cut into scenes" | 45 s for the 120 s clip, 970 pictures written |
 | click | one box on the prop, its class by key, Enter to the next scene, `n` for no prop | the five scenes that had a prop were drawn by a script (about 40 s of presses, not a person's time); a person costs the cost model above |
 | follow | "Follow the clicks through the film", a job; progress and Stop on the page | not finished: 32 minutes on the processor for the 120 s clip, then stopped. A 28-picture clip with one click finished in 279 s |
-| make | "Make pictures of it": proposals, least sure first, flares left out with the note | 2 s for 28 pictures (21 with proposals) |
+| make | "Make pictures of it": proposals, least sure first | 2 s for 28 pictures (21 with proposals) |
 | check and export | the existing Pictures page: second person, export | not timed in this run |
 | train, judge, chip | not in the page | not run |
 
@@ -33,7 +33,7 @@ So the follow's time on the card, which the 80 s above measured, is not repeated
 
 ## What it gives, and what it does not
 - Gates: one click a scene found 29 of 30 held-out gates, no false tracks (ledger 217).
-- Thin yellow flares: one click a scene found 1 of 8 (ledger 216). Do not train a flare model from these labels alone: click each flare on its own picture, and check every picture with a flare by eye.
+- Thin flares: one box, followed, was right in 259 of 259 pictures of two clips no model had seen, 40 of them missed by our detector (ledger 228). The older 1 of 8 (ledger 216) came from a film whose header lied about its rate. Look at the pictures where it leaves.
 - Training from one-click labels on the simulated film: on the other simulated arena, mean precision 0.36 against 0.38 for perfect labels (two seeds each; the gap is 0.021), and recall 0.14 against 0.22. The seeds of one arm differ by as much as the arms do. Ledger 218 holds the numbers.
 - Judging: always two seeds, and always the same recipe for every arm.
 
