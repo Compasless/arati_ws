@@ -122,6 +122,8 @@ It finds a flare, swims into it, and the golf ball falls: 20 points in Singapore
 
 *Arena 120, the whole final from outside and from its forward camera, at twelve times the speed: [the film](docs/films/arena120-final.mp4), 29 seconds.*
 
+*The navigation course on arena 122 (`sauvc_navigation`), from outside and from the forward camera, four times as fast: [the film](docs/films/sauvc-navigation-arena122.mp4), 31 seconds. The referee gave it 20 points: the gate and the surfacing.*
+
 A whole final, on arena 120, which nobody had flown before: no radio, no dropper, and a map only as good as somebody's eye from the deck. The referee gave it 117.2 points: the gate, the three flares touched, no order bonus, and up inside the square. **Simulated.** Finding a gate with its cameras has not been tried in water yet.
 
 ---
