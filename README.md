@@ -213,7 +213,7 @@ git clone https://github.com/Compasless/arati_ws && cd arati_ws
 ./build_arati.sh                      # colcon build, eight packages
 source install/setup.bash
 
-# the tests (8 suites, 7 815 collected, 7 805 passed, ~5 minutes)
+# the tests (8 suites, 7 815 of them, ~5 minutes)
 python3 -m pytest -q                   # every suite; a full run rewrites docs/stats.json
 ```
 </details>
@@ -1625,10 +1625,10 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **182 entries, 1,734 rows of numbers**, each with the method, the conditions and the bar it had
+on: **224 entries, 1,734 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
-**16 of those 182 entries say in their own title that they took an earlier result back or withdrew it.** 10
+**21 of those 224 entries say in their own title that they took an earlier result back or withdrew it.** 10
 more measured an idea and concluded it should stay switched off. The retractions live in the
 same file as the results that stand, in the middle rather than in an appendix:
 

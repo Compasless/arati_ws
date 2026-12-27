@@ -10,7 +10,7 @@ there, and how to read, write and use it. It does not repeat the numbers. Each n
 
 ## What it is, in one sentence each
 
-- **The ledger** (`galena/ledger/`): 204 entries so far. Entries 1 to 182 are indexed in `first.yaml` (224 rows), with their text in
+- **The ledger** (`galena/ledger/`): 224 entries, as `ledger.py` counts them. Entries 1 to 182 are indexed in `first.yaml` (224 rows), with their text in
   `measured-bars.md`. Entries from 183 on are files in `ledger/entries/`.
 - **The fronts** (`ledger/fronts.yaml`): fourteen fronts, in the order a run uses them, each with its question, how it works, why it
   is this way, how it moved, and what is still open.
