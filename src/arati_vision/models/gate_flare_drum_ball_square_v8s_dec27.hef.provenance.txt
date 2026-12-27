@@ -1,0 +1,13 @@
+checkpoint_sha256: b9572dc2110238bd0438c52848dcc9d5350f2901417826e87cbc82c5c49f6bc5
+onnx_sha256: a31a8e6629af67e40d2ed8e531bf53b560d13c954ef53168e5f1be3c446c1fb4
+imgsz: 640
+export: opset=11 simplify=True nms=False dynamic=False
+calibration_frames: 1024
+gpu_visible: True
+reduced_optimization: False
+reasons: []
+finetune: off
+int8_shift_median: 0.0068 (n=219, p90 0.1755)
+int8_shift_reasons: []
+nms_score_th: 0.05
+hef_md5: 34c03e7d0aee2e57b9a6c3f23589c082
