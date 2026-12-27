@@ -167,7 +167,8 @@ arati.move_distance(target=2.0, turn_deg=90)     # 2 m along the arc, ending 1.2
 and keeps the hull on it with the downward camera, so it ends where it was asked in a current too. A
 positive turn is to the right; a negative `target` flies the arc astern. Surge only, at most 360
 degrees and 45 deg/s, and a board at rev 26 or later: an older one is refused. `move_arc` is the same shape on a clock, for when there
-is no floor to see: it ends where the current leaves it.
+is no floor to see: it turns by `duration` x `target` degrees (within 3, simulated; before srot #292 it fell 10 to 27 short of 45), and ends where
+the current leaves it.
 
 ### Into a pole: `arati.vision.touch`
 
@@ -366,7 +367,8 @@ arati.move_forward(3.0, gain=40)
 travelled = arati.calc_distance(phase='stop').final_value
 ```
 
-The downward camera accumulates distance over the floor while the move runs. Bench-measured
+The downward camera accumulates distance over the floor while the move runs, along the axis the move took. A picture it cannot use is bridged by
+the path driven (`travel`), and the answer says for how long it was blind. Bench-measured
 worst error **1.09 cm over 30 cm**. It works with the detectors paused, because it needs the
 floor's texture rather than any detection.
 

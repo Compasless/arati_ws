@@ -170,9 +170,9 @@ COMMANDS = {
         'required': ['duration'],
     },
     'calc_distance': {
-        'help':     "Downward optical-flow distance bracket: phase='start' latches "
-                    "the axis + resets, 'stop' returns accumulated metres in "
-                    "final_value.",
+        'help':     "How far a leg went, by the downward camera: phase='start' before it, "
+                    "'stop' after it; metres along the leg's own axis in final_value. "
+                    "A picture it could not use is bridged by the path driven, and said.",
         'fields':   ['phase'],
         'defaults': {'phase': 'start'},
     },
@@ -223,9 +223,9 @@ COMMANDS = {
     },
 
     'move_arc': {
-        'help':     'Drive a native SROT forward arc: `duration` in seconds, '
-                    '`target` signed yaw rate in deg/s (+right), `gain` percent, '
-                    '`timeout` in seconds.',
+        'help':     'Drive a forward arc on the board: `duration` in seconds, '
+                    '`target` signed yaw rate in deg/s (+right), `gain` percent. '
+                    'It ends on duration x target degrees (srot #292).',
         'fields':   ['duration', 'target', 'gain', 'timeout'],
         'defaults': {'gain': 25.0, 'timeout': 30.0},
         'required': ['duration', 'target'],
