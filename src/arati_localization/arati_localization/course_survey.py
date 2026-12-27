@@ -107,16 +107,25 @@ DRAWN = 'drawn'         # what the way drawn last is called, until it is given a
 
 
 def draw_path(course: str, points, *, name: str = '', out_dir: pathlib.Path | None = None) -> pathlib.Path:
-    """The way somebody drew on the map, [(x, y)] in the pool's metres; [] takes it off. With a `name` it is kept under it
+    """The way somebody drew on the map, [(x, y)] in the pool's metres, or (x, y, depth), negative below the surface; [] takes it off. With a `name` it is kept under it
     (`ways:`), for `follow`."""
     name = str(name).strip().lower()
     if name and (not name.replace('_', '').replace('-', '').isalnum() or name[0].isdigit() or name == DRAWN):
         raise ValueError(f'{name!r} is no name for a way: letters, digits, - and _, a letter first, and not {DRAWN!r}')
-    points = [[round(float(x), 2), round(float(y), 2)] for x, y in points]
+    points = [[round(float(v), 2) for v in p if v is not None] for p in points]
+    if any(len(p) not in (2, 3) for p in points):
+        raise ValueError('a point of a path is x, y and when wanted a depth')
     if not all(math.isfinite(c) for p in points for c in p):
         raise ValueError('a path has a point that is not a number')
+    deepest, highest = min((p[2] for p in points if len(p) == 3), default=0.0), max((p[2] for p in points if len(p) == 3), default=0.0)
+    if highest > 0:
+        raise ValueError(f'a point {highest:g} m above the water: depths are negative below the surface')
 
     def change(raw):
+        pool = raw.get('pool') or {}
+        for key, what in (('shield_max_depth_m', 'the depth at which the hull is brought up'), ('depth_m', 'the floor')):
+            if pool.get(key) and -deepest >= float(pool[key]):
+                raise ValueError(f'a point at {-deepest:g} m is not above {what}, {float(pool[key]):g} m')
         if not name:
             raw['path'] = points
             return

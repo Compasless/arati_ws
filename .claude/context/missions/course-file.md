@@ -177,6 +177,8 @@ Batighor's Map (its own tab, and the second tab on the touchscreen under the mai
 2. **Draw the way**: one stroke from the start. It is kept as the few points that say the same, and drawn as the curve the board will swim.
    `arati.follow('drawn')` swims it. **Keep it as** gives it a name (`ways:` in the file): `arati.follow('warmup')`. **Swim it**, pressed twice, does the same
    from the map. From somewhere else than its first point the hull swims there first.
+3. **Set its depth**: drag the way's points in the view from the side. In the file a point is then `[x, y, depth]`, negative below the surface; a point
+   without one is as deep as the point before.
 
 Type your name first; the log says who moved what. A **measured** prop cannot be dragged: `course_survey` changes it.
 

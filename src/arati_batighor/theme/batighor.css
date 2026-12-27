@@ -356,6 +356,9 @@ body:has(.mb.vitals) .LichtblickPanelRoot-root > div > header{display:none!impor
   .mb.map > .body > svg.map{position:absolute;left:0;top:0;width:74%;height:100%;min-height:0}
 }
 .mb.map svg.map.edit{touch-action:none;cursor:crosshair;border-color:var(--mb-teal)}
+.mb svg.side{width:100%;flex:none;margin-top:8px;background:var(--mb-sunk);border:1px solid var(--mb-rule);border-radius:3px;font-family:inherit}
+.mb svg.side.edit{border-color:var(--mb-teal)}
+.mb svg.side [data-deep]{touch-action:none;cursor:ns-resize}
 .mb button.tool{min-height:40px;padding:0 16px}
 .mb button.tool.on{border-color:var(--mb-teal);color:var(--mb-teal)}
 .mb .maptools{margin-top:6px}

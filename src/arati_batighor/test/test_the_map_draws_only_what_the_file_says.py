@@ -229,6 +229,55 @@ def test_the_way_is_drawn_as_the_curve_the_board_swims():
     assert len(here) == len(there) and all(abs(a - b) < 1e-6 for p, q in zip(here, there) for a, b in zip(p, q))
 
 
+def test_a_way_with_depths_is_drawn_as_the_board_swims_it_too():
+    from arati_control import line
+    way = [[0, 0, -0.5], [3, 0], [5, 2, -1.4], [5, 5, -1.4]]
+    here = _js(f'module.exports.swumCurve({json.dumps(way)})')
+    there = line.curve([line.Point(*p) for p in way[1:]])
+    assert len(here[0]) == 3 and here[36][2] == -1.4 and min(p[2] for p in here) < -1.4, 'it goes deeper than its points, and shows it'
+    flat = line.curve([line.Point(*p[:2]) for p in way[1:]])
+    assert len(there[0]) == 3 and len(flat[0]) == 2
+
+
+def test_the_first_depth_is_the_whole_ways_and_the_next_one_points():
+    flat = [[0, 0], [3, 0], [5, 2]]
+    all_of_it = _js(f'module.exports.withDepth({json.dumps(flat)}, 1, 0.804)')
+    assert all_of_it == [[0, 0, -.8], [3, 0, -.8], [5, 2, -.8]]
+    assert _js(f'module.exports.withDepth({json.dumps(all_of_it)}, 1, 1.2)') == [[0, 0, -.8], [3, 0, -1.2], [5, 2, -.8]]
+
+
+def test_a_finger_cannot_draw_into_the_floor_nor_past_the_depth_stop():
+    pool = lambda **p: json.dumps({'pool': p})                                  # noqa: E731
+    assert _js(f'module.exports.sideDepth({pool(depth_m=2.0)}, 500)') == 1.9
+    assert abs(_js(f'module.exports.sideDepth({pool(depth_m=2.0, shield_max_depth_m=1.3)}, 500)') - 1.2) < 1e-9
+    assert _js(f'module.exports.sideDepth({pool(depth_m=2.0)}, -50)') == 0
+
+
+def test_the_way_from_the_side_has_a_handle_for_every_point_only_while_it_is_set():
+    way = [[0, 0, -.5], [10, 0, -.5], [10, 4, -1.2]]
+    handles = lambda edit: _js(f'(module.exports.sideView({json.dumps(COURSE)}, {json.dumps(way)}, {edit}, null), '      # noqa: E731
+                               'drawn.filter((n) => "data-deep" in n.attrs).map((n) => n.attrs["data-deep"]))')
+    assert handles('true') == ['0', '1', '2'] and handles('false') == []
+
+
+def test_a_curve_that_swings_past_the_depth_stop_between_its_points_is_said():
+    pool = {'pool': {'depth_m': 1.6, 'shield_max_depth_m': 1.3}}
+    say = lambda way: _js(f'module.exports.pastTheStop({json.dumps(pool)}, {json.dumps(way)})')         # noqa: E731
+    assert say([[0, 0, -.4], [4, 0, -.4], [8, 0, -1.2], [11, 0, -.4]]) == ''
+    assert 'past the depth stop at 1.30 m' in say([[0, 0, -.4], [4, 0, -1.29], [5, 0, -1.29], [9, 0, -.4]])
+    assert say([[0, 0], [4, 0]]) == ''
+
+
+def test_the_hull_stands_on_the_side_view_where_it_is_on_the_way():
+    way = [[0, 0, -1], [10, 0, -1]]
+    said = _js(f'(module.exports.sideView({json.dumps({**COURSE, "pool": {"depth_m": 2.0}})}, {json.dumps(way)}, false, {{x: 5, y: 0.3, down: 1.0}}), '
+               'drawn.filter((n) => n.attrs.fill === "var(--mb-red)" || n.tag === "polyline").map((n) => n.attrs))')
+    line, hull = said
+    ys = {q.split(',')[1] for q in line['points'].split()}
+    assert ys == {f'{float(hull["cy"]):.1f}'}, 'as deep as the line, on the line'
+    assert abs(float(hull['cx']) - (34 + (640 - 34 - 12) / 2)) < 30
+
+
 def test_a_finger_takes_the_nearest_prop_and_nothing_far_off():
     course = json.dumps({'props': [{'name': 'gate', 'x_m': 10, 'y_m': 0}, {'name': 'flare', 'x_m': 11, 'y_m': 0}]})
     assert _js(f'module.exports.propAt({course}, [10.6, 0], 1)') == 'flare'
