@@ -118,11 +118,18 @@ the film's story is from the [Criterion essay](https://www.criterion.com/current
 
 It finds a flare, swims into it, and the golf ball falls: 20 points in Singapore. Our firmware swims here, in our own simulated pool.
 
-<a href="docs/films/arena120-final.mp4"><img src="docs/films/arena120-still.png" alt="A whole simulated final, arena 120, seen from outside with the forward camera in the corner: the hull level in the pool, the flares, the gate and the surfacing square" width="100%"></a>
+<a href="docs/films/arena120-final.mp4"><img src="docs/films/arena120-map.png" alt="Simulated final, arena 120, from above: the hull's true path from the start, past the gate and the three flares, to the surfacing square" width="100%"></a>
 
-*Arena 120, the whole final from outside and from its forward camera, at twelve times the speed: [the film](docs/films/arena120-final.mp4), 29 seconds.*
+*Simulated final, arena 120: 117.2 points by the simulated referee. The hull's true path from above; the line below is its depth. [The film of the whole final](docs/films/arena120-final.mp4), from outside and from the forward camera, 29 seconds at twelve times the speed.*
 
-*The navigation course on arena 122 (`sauvc_navigation`), from outside and from the forward camera, four times as fast: [the film](docs/films/sauvc-navigation-arena122.mp4), 31 seconds. The referee gave it 20 points: the gate and the surfacing.*
+*Simulated `sauvc_navigation`, arena 122: 20 points by the simulated referee. From outside and from the forward camera, four times as fast: [the film](docs/films/sauvc-navigation-arena122.mp4), 31 seconds.*
+
+*Simulated `out_and_back`, arena 123: 0 points by the simulated referee; the hull touched the orange flare. [The film](docs/films/out-and-back-arena123.mp4), three times as fast.*
+
+*Simulated `line_check`, arena 124: 5 points by the simulated referee; the hull surfaced. [The film](docs/films/line-check-arena124.mp4), three times as fast.*
+
+*Simulated `bottom_track`, arena 125: -10 points by the simulated referee; three touches of the wall, then surfaced. [The film](docs/films/bottom-track-arena125.mp4), three times as fast.*
+
 
 A whole final, on arena 120, which nobody had flown before: no radio, no dropper, and a map only as good as somebody's eye from the deck. The referee gave it 117.2 points: the gate, the three flares touched, no order bonus, and up inside the square. **Simulated.** Finding a gate with its cameras has not been tried in water yet.
 
