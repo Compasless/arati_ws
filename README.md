@@ -118,9 +118,11 @@ the film's story is from the [Criterion essay](https://www.criterion.com/current
 
 It finds a flare, swims into it, and the golf ball falls: 20 points in Singapore. Our firmware swims here, in our own simulated pool.
 
-<img src="docs/imgs/readme/sim-final.webp" alt="A whole simulated final from above: from the start round the orange flare, through the gate, into the red, yellow and blue flares, and up three metres beside the surfacing square" width="100%">
+<a href="docs/films/arena120-final.mp4"><img src="docs/films/arena120-still.png" alt="A whole simulated final, arena 120, seen from outside with the forward camera in the corner: the hull level in the pool, the flares, the gate and the surfacing square" width="100%"></a>
 
-A whole final, on an arena nobody had flown before: no radio, no dropper, and a map only as good as somebody's eye from the deck. It came up beside the square: 95 points, not 115. **Simulated.** Finding a gate with its cameras has not been tried in water yet.
+*Arena 120, the whole final from outside and from its forward camera, at twelve times the speed: [the film](docs/films/arena120-final.mp4), 29 seconds.*
+
+A whole final, on arena 120, which nobody had flown before: no radio, no dropper, and a map only as good as somebody's eye from the deck. The referee gave it 117.2 points: the gate, the three flares touched, no order bonus, and up inside the square. **Simulated.** Finding a gate with its cameras has not been tried in water yet.
 
 ---
 
