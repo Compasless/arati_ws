@@ -6,8 +6,7 @@ row of a table near the bottom. They are the two documents that actually answer
 "why is it built this way" and "what is proven", so they get a card each -- and
 the cards are GENERATED from the documents, not written beside them:
 
-  * the capability card counts every table row of each state (green/purple/
-    yellow/red) in capability-map.md, so the tally on the front page and the
+  * the capability card counts every table row of each state in capability-map.md, so the tally on the front page and the
     tally that page computes for itself come from the same rows;
   * the shift card reads the board's timetable table and reports what runs on
     each core, at the rate the document states.
@@ -34,6 +33,7 @@ DOCS = ROOT / 'docs'
 STATES = [('WATER', 'water', 'verified in water'),
           ('RIG', 'rig', 'rig tested: the vehicle\'s own electronics, moved by hand against a truth'),
           ('BENCH', 'bench', 'verified on the bench or on real footage'),
+          ('SIM', 'sim', 'flown whole in our simulator, the pool still to come'),
           ('BUILT', 'built', 'built and tested, never flown'),
           ('BLOCKED', 'blocked', 'waiting on hardware or a firmware merge')]
 

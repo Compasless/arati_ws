@@ -1376,7 +1376,7 @@ body > footer p+p{opacity:.78;max-width:88ch;line-height:1.6}
    front page's state tokens -- a bar that disagrees with the key printed
    three lines above it is worse than no bar */
 .t--water{--c:var(--state-water)} .t--rig{--c:var(--state-rig)} .t--bench{--c:var(--state-soft)}
-.t--built{--c:var(--cad-amber)} .t--blocked{--c:var(--state-blocked)}
+.t--sim{--c:#5a8dff} .t--built{--c:var(--cad-amber)} .t--blocked{--c:var(--state-blocked)}
 .tally__bar i{background:var(--c)}
 .tally__key span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;
   margin-right:7px;background:var(--c)}
@@ -1693,7 +1693,7 @@ body > footer p+p{opacity:.78;max-width:88ch;line-height:1.6}
 .pages__tally em{grid-column:2/-1;font-style:normal;font-family:var(--data);font-size:10.5px;
   color:var(--ink-3);margin-top:-3px}
 .pages__tally .t--water{--c:#2fbf6a} .pages__tally .t--rig{--c:var(--state-rig)} .pages__tally .t--bench{--c:#8b7cff}
-.pages__tally .t--built{--c:#e0b341} .pages__tally .t--blocked{--c:var(--signal)}
+.pages__tally .t--sim{--c:#5a8dff} .pages__tally .t--built{--c:#e0b341} .pages__tally .t--blocked{--c:var(--signal)}
 /* a count of zero is the most important row on the card: it stays visible */
 .pages__tally li:has(b:empty),.pages__tally .t--water b{color:var(--ink-3)}
 @media (max-width:520px){ .pages__cores{grid-template-columns:1fr} }
