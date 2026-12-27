@@ -44,18 +44,32 @@ def test_what_is_not_above_the_lens_is_no_frame_on_the_surface():
     assert afloat_above(RECT, K, (640.0, 200.0, 200.0, 60.0), 0.0, 0.0, 0.0, 2.05) is None
 
 
-@pytest.mark.parametrize('depth', [0.6, 1.0, 1.3])
-def test_a_box_cut_by_the_top_of_the_picture_is_refused_or_still_right(depth):
-    """From about 4 m its near side is above the picture, and the box ends at the picture's edge and not at the frame's."""
-    cut = 0
-    for ahead in np.arange(2.0, 8.0, 0.25):
+def _seen(ahead, right, turned, depth, size=(1280, 720), side=2.05):
+    """The box round what is left of it in the picture."""
+    c, s, h, t = math.cos(turned), math.sin(turned), side / 2, np.linspace(-1.0, 1.0, 400)
+    a, b = np.concatenate([np.stack([t, 1 + 0 * t]), np.stack([t, -1 + 0 * t]), np.stack([1 + 0 * t, t]), np.stack([-1 + 0 * t, t])], 1) * h
+    x, y = ahead + a * c - b * s, right + a * s + b * c
+    u, v = (CX + F * y / x)[x > 0.2], (CY - F * depth / x)[x > 0.2]
+    in_it = (u >= 0) & (u <= size[0]) & (v >= 0) & (v <= size[1])
+    if not in_it.any():
+        return None
+    u, v = u[in_it], v[in_it]
+    return (u.min() + u.max()) / 2, (v.min() + v.max()) / 2, u.max() - u.min(), v.max() - v.min()
+
+
+@pytest.mark.parametrize('depth', [0.6, 0.7, 1.0, 1.3])
+def test_a_frame_cut_off_by_the_picture_is_placed_by_what_is_left_of_it(depth):
+    """From about 4 m its near side is above the picture. The box's top is the picture's then: taken for the frame's, it put the square 1 m too
+    far (simulated, 2026-12-27)."""
+    cut = placed = 0
+    for ahead in np.arange(2.5, 8.0, 0.25):
         for right in (0.0, 0.8):
             for turned in (0.0, 0.3, math.pi / 4):
-                cx, cy, w, h = _box(ahead, right, turned, depth)
-                top, foot = max(0.0, cy - h / 2), cy + h / 2
-                if foot < 5.0 or cx + w / 2 > 1270.0:
+                box = _seen(ahead, right, turned, depth)
+                if box is None or box[3] < 5.0:
                     continue
-                cut += cy - h / 2 < 0.0
-                got = afloat_above(RECT, K, (cx, (top + foot) / 2, w, foot - top), depth, 0.0, 0.0, 2.05)
-                assert got is None or math.dist(got[:2], (ahead, right)) < 0.15 + 2.0 * math.hypot(got[2], got[3]), (ahead, right, turned, got)
-    assert cut > 3
+                got = afloat_above(RECT, K, box, depth, 0.0, 0.0, 2.05, (1280, 720))
+                cut += box[1] - box[3] / 2 < 1.0
+                placed += got is not None and box[1] - box[3] / 2 < 1.0
+                assert got is None or (abs(got[0] - ahead) < 2.0 * got[2] and abs(got[1] - right) < 2.0 * got[3]), (ahead, right, turned, got)
+    assert cut > 10 and placed > 0.9 * cut, (cut, placed)

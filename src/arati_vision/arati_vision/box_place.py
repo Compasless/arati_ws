@@ -115,50 +115,78 @@ def round_below(rect, K_rect, box, height_m: float, roll: float, pitch: float, r
     return ahead, aside, sd_ahead, sd_aside
 
 
-def afloat_above(rect, K_rect, box, depth_m: float, roll: float, pitch: float, side_m: float):
+BOX_SD = 0.008          # slope: what an edge of a found box is off by, 6 px of a 1280 px picture
+
+
+def afloat_above(rect, K_rect, box, depth_m: float, roll: float, pitch: float, side_m: float, size=None):
     """`(ahead, right, sd_ahead, sd_right)` of the middle of a square frame that floats, seen from below and before it, or None.
 
-    The surface is flat and the board knows its depth, so a frame on it is known by three numbers: where its middle is, and how it is turned. They are
-    those whose picture has the box's four edges. `depth_m`: the lens under the surface. The box holds all of the frame; from under 3 m its near side
-    is out of the picture.
+    The surface is flat and the board knows its depth, so a frame on it is known by three numbers: where its middle is, and how it is turned. For
+    every turn it is laid where its outline, cut off where the picture (`size`) ends, has the box's edges; what they leave open is in the answer's
+    doubt. An edge of the picture taken for the frame's own put the square 1 m too far (simulated, 2026-12-27). `depth_m`: the lens under the surface.
     """
     cx, cy, w, h = (float(v) for v in box)
-    edge = _through(rect, [[cx - w / 2, cy], [cx + w / 2, cy], [cx, cy - h / 2], [cx, cy + h / 2]])
-    f = (float(K_rect[0][0]), float(K_rect[1][1]))
-    seen = np.array([(edge[0][0] - K_rect[0][2]) / f[0], (edge[1][0] - K_rect[0][2]) / f[0], (edge[2][1] - K_rect[1][2]) / f[1], (edge[3][1] - K_rect[1][2]) / f[1]], float)
-    cr, sr, cp, sp = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch)
-
-    def looks(p):
-        """The box's edges, as slopes, of a frame at `p` = (ahead, right, turned)."""
-        c, s, k = math.cos(p[2]), math.sin(p[2]), side_m / 2
-        x, y = p[0] + k * np.array([c - s, c + s, s - c, -c - s]), p[1] + k * np.array([s + c, s - c, -s - c, c - s])
-        a, d = x * cp + depth_m * sp, x * sp - depth_m * cp                # nose up by `pitch`, then down to starboard by `roll`
-        if a.min() < 0.3:
-            return None
-        u, v = (y * cr + d * sr) / a, (d * cr - y * sr) / a
-        return np.array([u.min(), u.max(), v.min(), v.max()])
     if not (depth_m > 0.0 and w > 0.0 and h > 0.0):
         return None
-    # The top edge first: the near side of it, a side's half before the middle.
-    d = seen[2] * cp * cr - sp
-    if d > -0.05:
+    wide, high = size or (0.0, 0.0)
+    ends = [[cx - w / 2, cy], [cx + w / 2, cy], [cx, cy - h / 2], [cx, cy + h / 2]]
+    if size:
+        ends = np.clip(ends, 0.0, size)
+    slope = lambda points: (np.asarray(_through(rect, points), float) - [K_rect[0][2], K_rect[1][2]]) / [K_rect[0][0], K_rect[1][1]]  # noqa: E731
+    seen = slope(ends)[[0, 1, 2, 3], [0, 0, 1, 1]]
+    ends = slope([[0.0, cy], [wide, cy], [cx, 0.0], [cx, high]])[[0, 1, 2, 3], [0, 0, 1, 1]] if size else (-9.0, 9.0, -9.0, 9.0)
+    planes = np.array([[1.0, 0, 0], [-ends[0], 1, 0], [ends[1], -1, 0], [-ends[2], 0, 1], [ends[3], 0, -1]])      # what the lens sees is on the good side of all
+    cr, sr, cp, sp = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch)
+    turned, k = np.radians(np.arange(0.0, 90.0, 10.0)), side_m / 2                                                 # it looks the same after a quarter turn
+    c, s = np.cos(turned), np.sin(turned)
+    corner = k * np.stack([[c - s, s + c], [c + s, s - c], [s - c, -s - c], [-c - s, c - s]]).transpose(2, 0, 1)      # turn, corner, (ahead, right)
+
+    def looks(p):
+        """The box's edges, as slopes, of the frame at `p` (one place a turn), nan where none of it is in the picture."""
+        x, y = (corner + p[:, None]).transpose(2, 0, 1)
+        a, d = x * cp + depth_m * sp, x * sp - depth_m * cp                # nose up by `pitch`, then down to starboard by `roll`
+        one = np.stack([a, y * cr + d * sr, d * cr - y * sr], -1)
+        way = np.roll(one, -1, 1) - one
+        here, there = one @ planes.T - [0.2, 0, 0, 0, 0], way @ planes.T
+        with np.errstate(divide='ignore', invalid='ignore'):
+            cross = -here / there
+            start = np.where(there > 0, cross, np.where((there == 0) & (here < 0), np.inf, -np.inf)).max(-1).clip(0.0)
+            stop = np.where(there < 0, cross, np.inf).min(-1).clip(None, 1.0)
+            q = one[:, :, None] + way[:, :, None] * np.stack([start, stop], -1)[..., None]
+            u, v = q[..., 1] / q[..., 0], q[..., 2] / q[..., 0]
+        out = ~(start < stop)
+        lo, hi = (lambda e: np.where(out[..., None], np.inf, e).min((1, 2))), (lambda e: np.where(out[..., None], -np.inf, e).max((1, 2)))
+        got = np.stack([lo(u), hi(u), lo(v), hi(v)], -1)
+        return np.where(np.isfinite(got), got, np.nan)
+
+    # The far side first: it is the last to leave the picture.
+    low = seen[3] * cp * cr - sp
+    if low > -0.03:
         return None                                         # not above the lens, or too flat to say how far
-    near, line, best = depth_m / -d, (seen[0] + seen[1]) / 2, None
-    for turned in (0.1, 0.8, 1.4):                          # it looks the same after a quarter turn
-        p = np.array([near + 0.6 * side_m, line * (near + 0.6 * side_m), turned])
-        for _ in range(8):
-            now = looks(p)
-            if now is None:
-                break
-            J = np.array([(q - now) / 1e-4 if (q := looks(p + np.eye(3)[k] * 1e-4)) is not None else np.zeros(4) for k in range(3)]).T
-            p = p + np.clip(np.linalg.lstsq(J.T @ J + 1e-7 * np.eye(3), J.T @ (seen - now), rcond=None)[0], -1.0, 1.0)
+    far = max(depth_m / -low - 0.6 * side_m, 0.5)
+    p = np.tile([far, (seen[0] + seen[1]) / 2 * far], (len(turned), 1))
+    for _ in range(10):
         now = looks(p)
-        if now is not None and (best is None or np.abs(now - seen).max() < best[0]):
-            best = np.abs(now - seen).max(), p
-    if best is None or best[0] > 0.03:                      # no frame of this size looks so: the box is of something else, or cuts it
+        J = np.stack([(looks(p + d) - now) / 1e-4 for d in np.eye(2) * 1e-4], -1)
+        J, off = np.nan_to_num(J), np.nan_to_num(seen - now)
+        A = J.transpose(0, 2, 1) @ J + 1e-7 * np.eye(2)
+        step = np.linalg.solve(A, J.transpose(0, 2, 1) @ off[..., None])[..., 0].clip(-1.0, 1.0)
+        p = p + step
+        if np.abs(step).max() < 0.02:
+            break
+    off = seen - looks(p)
+    worst = np.where(np.isfinite(off).all(1), np.abs(off).max(1), np.inf)
+    if worst.min() > 0.03:                                  # no frame of this size looks so: the box is of something else
         return None
-    ahead, right = float(best[1][0]), float(best[1][1])
-    far = math.hypot(ahead, right)
-    along, across = 0.05 + math.radians(0.7) * (far ** 2 + depth_m ** 2) / depth_m, 0.05 + 0.02 * far     # 0.7 degrees of lean nobody told us of
-    c, s = ahead / far, right / far
-    return ahead, right, math.hypot(along * c, across * s), math.hypot(along * s, across * c)
+    chi = np.where(np.isfinite(worst), (np.nan_to_num(off) ** 2).sum(1), np.inf) / BOX_SD ** 2
+    sure = np.exp(-(chi - chi.min()) / 2)
+    sure /= sure.sum()
+    ahead, right = sure @ p
+    if ahead < 0.5:
+        return None
+    spread = ((p - [ahead, right]).T * sure) @ (p - [ahead, right]) + np.tensordot(sure, np.linalg.inv(A) * BOX_SD ** 2, 1)
+    r = math.hypot(ahead, right)
+    along, across = 0.05 + math.radians(0.7) * (r ** 2 + depth_m ** 2) / depth_m, 0.05 + 0.02 * r     # 0.7 degrees of lean nobody told us of
+    c, s = ahead / r, right / r
+    sd = math.sqrt(spread[0, 0] + (along * c) ** 2 + (across * s) ** 2), math.sqrt(spread[1, 1] + (along * s) ** 2 + (across * c) ** 2)
+    return (float(ahead), float(right), *sd) if max(sd) < 0.5 * max(r, 2.0) else None

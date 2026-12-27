@@ -327,7 +327,8 @@ class SeenMixin:
             return 'the board says no attitude'
         lens, pitch = self._lens(cam), math.radians(lean['pitch'])
         under = -float(lean.get('depth', math.nan)) - math.sin(pitch) * lens[0]
-        at = afloat_above(*optics, box[1:5], under, math.radians(lean['roll']), pitch, side) if under > 0.3 else None
+        size = self._vision_state_for(cam, preflight=False).image_size()
+        at = afloat_above(*optics, box[1:5], under, math.radians(lean['roll']), pitch, side, size) if under > 0.3 else None
         if at is None:
             return f'{box[0]} is not in the picture as a frame on the surface would be'
         return seen.by_place(number, lens[0] + at[0], lens[1] + at[1], *at[2:])
