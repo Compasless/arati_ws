@@ -1,4 +1,4 @@
-// The two pages only the public copy has: the scorecard (numbers, no pictures) and the bench on simulated pictures.
+// The three pages only the public copy has: the scorecard (numbers, no pictures), the bench on simulated pictures, and whose pictures taught the models.
 // The team's own copy reads the same numbers from its server, and does not show these pages.
 import { $, ask, num, pct, count, file, S, plainName, propInk } from "./kit.js";
 import { head } from "./app.js";
@@ -63,4 +63,18 @@ export async function demo(box) {
     $("h2", {}, "What the team's copy has more"),
     $("p", { style: "max-width:70ch;line-height:1.6" }, "Jobs given to named people with progress, a second person's check of every picture, a log of who labelled, trained and checked what, an export into a training pack that records both names, and training from the same bench. This page shows none of the team's films or pictures."));
   paint();
+}
+
+// Whose pictures: every set by others that a model learnt from or was tested on, by the account that published it, each with its own page.
+export async function thanks(box) {
+  const sets = await ask("credits"), by = new Map();
+  for (const s of sets) by.set(s.team, [...(by.get(s.team) || []), s]);
+  const rows = [...by].sort((a, b) => a[0].localeCompare(b[0], "en", { sensitivity: "base" }));
+  box.append(...head("Whose pictures", "Other teams filmed pools before us and gave their pictures away. Arati's eyes learnt from them, or were tested on them."),
+    $("p", { style: "max-width:70ch;line-height:1.6" }, `${sets.length} sets from ${rows.length} accounts, each under the licence its own page states. We put some boxes right and left some pictures out; the pictures themselves stay on their owners' pages. Thank you.`),
+    $("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px;margin-top:16px" },
+      rows.map(([team, own]) => $("div", { class: "card", style: "padding:14px 16px" }, $("b", { style: "overflow-wrap:anywhere" }, team), $("div", { class: "note", style: "margin:2px 0 8px" }, own[0].on),
+        own.map((s) => $("div", { class: "row", style: "justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--rule)" },
+          $("a", { href: s.link, target: "_blank", rel: "noopener noreferrer", style: "color:#5a8dff;overflow-wrap:anywhere;min-width:0" }, s.name), $("span", { class: "note", style: "white-space:nowrap" }, s.licence)))))),
+    $("p", { class: "note", style: "margin-top:16px" }, "Yours, and something is wrong or you want it out? Open an issue on ", $("a", { href: "https://github.com/Compasless/arati_ws/issues", target: "_blank", rel: "noopener noreferrer" }, "our repository"), "."));
 }
