@@ -1302,9 +1302,9 @@ arati.follow([(3, 0), (5, 2), (8, 2, -1.5)])      # or its points: metres ahead,
 arati.vision.touch('flare_red')                   # or a thing: it knows where the red flare stands
 ```
 
-<img src="docs/films/drawn-and-swum.webp" alt="Simulated: a curve is drawn with the mouse on Batighor's pool map, Swim it is pressed twice, and the hull, a red arrow, swims along the drawn line to its end" width="100%">
+<img src="docs/films/drawn-in-depth.webp" alt="Simulated: a way is drawn on Batighor's pool map, three of its points are dragged to a depth in the view from the side, Swim it is pressed twice, and the hull, a red arrow on the map and a red dot from the side, swims it to its end" width="100%">
 
-*Drawn on Batighor's map with the mouse, started from its button, swum in the simulated pool: 9 m, 8 cm off the line in the middle and 10 at the most. Not in water yet.*
+*Drawn on Batighor's map, three points dragged to their depth, started from its button, swum in the simulated pool: 9 m, 2 cm off the line in the middle and 9 at the most. On the steep climb its depth is up to 21 cm late. Not in water yet.*
 
 The board makes one smooth curve of the points and swims it, 500 decisions a second. [Everything about lines](.claude/context/missions/trajectories.md) · [every command](.claude/context/missions/client-and-dsl-api.md) · [the finals, step by step](.claude/context/missions/finals.md)
 
