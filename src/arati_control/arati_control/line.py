@@ -94,10 +94,27 @@ def from_here(points, x: float, y: float, bow: float) -> list:
             for p in points]
 
 
+def carried(points) -> list:
+    """The points with every depth said: one left out is as deep as the point before. Before the first one given it stays unsaid,
+    because that is how deep the hull is when it starts."""
+    z, out = math.nan, []
+    for p in points:
+        z = z if math.isnan(p.depth) else p.depth
+        out.append(p._replace(depth=z))
+    return out
+
+
+def _places(points) -> list:
+    """(ahead, right) of each, and its depth too when any has one; unsaid before the first given, it is taken as that one."""
+    points = carried(points)
+    first = next((p.depth for p in points if not math.isnan(p.depth)), None)
+    return [(p.ahead, p.right) if first is None else (p.ahead, p.right, first if math.isnan(p.depth) else p.depth) for p in points]
+
+
 def thinned(points, most: int = MOST, off_m: float = 0.03) -> tuple:
     """`(points, off)`: what a finger drew, with only the points that make its shape: the straight pieces between those left are no
-    further than `off` from every point left out (Douglas and Peucker). `off` grows until `most` are left."""
-    points = list(points)
+    further than `off` from every point left out, in depth too (Douglas and Peucker). `off` grows until `most` are left."""
+    points = carried(points)
     while True:
         kept = _shape(points, off_m)
         if len(kept) <= most:
@@ -108,22 +125,25 @@ def thinned(points, most: int = MOST, off_m: float = 0.03) -> tuple:
 def _shape(points, off_m):
     if len(points) < 3:
         return points
-    a, b = points[0], points[-1]
-    dx, dy = b.ahead - a.ahead, b.right - a.right
-    long2 = dx * dx + dy * dy
+    at = _places(points)
+    a, way = at[0], [q - p for p, q in zip(at[0], at[-1])]
+    long2 = sum(d * d for d in way)
 
-    def off(p):
-        u = 0.0 if long2 == 0 else max(0.0, min(1.0, ((p.ahead - a.ahead) * dx + (p.right - a.right) * dy) / long2))
-        return math.hypot(p.ahead - a.ahead - u * dx, p.right - a.right - u * dy)
-    k = max(range(1, len(points) - 1), key=lambda i: off(points[i]))
-    if off(points[k]) <= off_m:
-        return [a, b]
+    def off(i):
+        from_a = [q - p for p, q in zip(a, at[i])]
+        u = 0.0 if long2 == 0 else max(0.0, min(1.0, sum(m * d for m, d in zip(from_a, way)) / long2))
+        return math.hypot(*(m - u * d for m, d in zip(from_a, way)))
+    k = max(range(1, len(points) - 1), key=off)
+    if off(k) <= off_m:
+        return [points[0], points[-1]]
     return _shape(points[:k + 1], off_m)[:-1] + _shape(points[k:], off_m)
 
 
 def curve(points, step: int = 12) -> list:
-    """[(ahead, right)] of the curve the board swims, from the hull on: centripetal Catmull-Rom (firmware control/path_leg.h)."""
-    p = [(0.0, 0.0), *((q.ahead, q.right) for q in points)]
+    """[(ahead, right)] of the curve the board swims, from the hull on: centripetal Catmull-Rom (firmware control/path_leg.h). With a
+    depth on any point (ahead, right, depth): between two points it can go deeper than both. The hull is taken as deep as the first."""
+    p = _places(points)
+    p = [(0.0, 0.0, *p[0][2:]), *p]
     p = [tuple(2 * a - b for a, b in zip(p[0], p[1])), *p, tuple(2 * a - b for a, b in zip(p[-1], p[-2]))]
     out = []
     for a, b, c, d in zip(p, p[1:], p[2:], p[3:]):

@@ -342,9 +342,9 @@ def _path_points(raw, path):
     if not raw:
         return []
     try:
-        out = [(float(x), float(y)) for x, y in raw]
+        out = [tuple(float(v) for v in ((x, y) if not z or z[0] is None else (x, y, z[0]))) for x, y, *z in raw]
     except (TypeError, ValueError) as exc:
-        raise ValueError(f'{path}: path must be a list of [x, y] in metres') from exc
+        raise ValueError(f'{path}: path must be a list of [x, y] in metres, or [x, y, depth], negative below the surface') from exc
     if not all(math.isfinite(c) for p in out for c in p):
         raise ValueError(f'{path}: path has a point that is not a number')
     return out

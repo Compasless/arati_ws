@@ -94,10 +94,18 @@ Open the **Map** view of Batighor. Under the map are the tools:
 
 1. **Draw the way** (or press it again to stop drawing). Draw from the start with one stroke. The first point is left out when
    the hull is already there; the rest is thinned to the points that make the shape.
-2. **Clear the way** takes the drawn way off.
-3. **Keep it as**: write a name in the box beside it (letters, digits, `-` and `_`, a letter first, not `drawn`), then press it.
+2. **Set its depth**: under the map the way is drawn from the side, and each of its points is a handle. Drag one up or down; the first
+   depth you give is the whole way's, and after that each point has its own. Never given, the way is swum as deep as the hull is when it starts.
+3. **Clear the way** takes the drawn way off.
+4. **Keep it as**: write a name in the box beside it (letters, digits, `-` and `_`, a letter first, not `drawn`), then press it.
    The way is written into the course file under `ways:`, so `follow('name')` finds it. Until it is kept, it is `'drawn'`.
-4. **Swim it**: press it once, and again within 4 seconds to confirm. It sends the same `follow` a mission would.
+5. **Swim it**: press it once, and again within 4 seconds to confirm. It sends the same `follow` a mission would.
+
+![The way on the pool map and, under it, the same way from the side: six points with their depths, the depth stop in amber, the floor in grey](../../../docs/assets/diagrams/way-from-the-side.webp)
+
+The curve from the side is the one the board swims, so it can go deeper between two points than at either: the page says so when it passes the
+depth stop. A handle stops 0.1 m short of the stop or the floor, and the course file refuses a depth above the water or past them. Tried in a
+browser with a course file made up for it, and by tests down to the points the board is sent; not yet swum from the page.
 
 A way is placed in the pool's own metres. It is only swum when the hull knows where it is: the board's line starts from where
 the hull is held, and the mission refuses a named way when the hull's place is not known yet ("where the hull is now is not

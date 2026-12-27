@@ -73,8 +73,8 @@ class ToldMixin:
         lies = self._pool_lies(path.run, yaw, self._around_map(path).things)
         held = self._held_yaw()
         bow = math.radians(held) if math.isfinite(held) else yaw            # the board starts from the way it holds, and the bow swings on it
-        on_path = [line.Point(*lies(x, y)) for x, y in ways[key]]
-        points = line.from_here(on_path, path.x, path.y, bow)
+        on_path = [line.Point(*lies(x, y), *deep) for x, y, *deep in ways[key]]
+        points = line.carried(line.from_here(on_path, path.x, path.y, bow))        # the first may go, and its depth is the next one's too
         while len(points) > 1 and math.hypot(points[0].ahead, points[0].right) < AT_IT_M:
             points = points[1:]
         points, off = line.thinned(points)

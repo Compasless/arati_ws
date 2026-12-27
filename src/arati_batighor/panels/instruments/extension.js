@@ -329,13 +329,14 @@ function poolMap(course, pose, track, fixes, target, opts) {
 
 // The Map instruments' shared state: the course, the filter, where Arati
 // started (for drawing it before the anchor), its track and its fixes.
-const MAP_TOPICS = ["/arati/around", "/arati/batighor/course", "/arati/localization/state", "/arati/localization/fix", "/arati/doing"];
+const MAP_TOPICS = ["/arati/state", "/arati/around", "/arati/batighor/course", "/arati/localization/state", "/arati/localization/fix", "/arati/doing"];
 const rad = (d) => (fin(d) ? (d * Math.PI) / 180 : null);
 
 const FLOW_CAL = "/arati/vision/downward/flow_calibration";
 function foldMap(s, topic, m) {
   s.track = s.track || []; s.fixes = s.fixes || [];
-  if (topic === "/arati/batighor/course") { try { s.course = JSON.parse(m.data); } catch { /* keep */ } }
+  if (topic === "/arati/state") { s.v = m; s.vAt = heard(); }
+  else if (topic === "/arati/batighor/course") { try { s.course = JSON.parse(m.data); } catch { /* keep */ } }
   else if (topic === "/arati/around") { try { s.around = JSON.parse(m.data); s.aroundAt = heard(); } catch { /* keep */ } }
   // The flow's scale, whole: 'calibrated' or 'uncalibrated: <why>'. The flow
   // view's state panel clips it after a few words.
@@ -405,18 +406,27 @@ function fewPoints(line, off) {
   return [...fewPoints(line.slice(0, at + 1), off).slice(0, -1), ...fewPoints(line.slice(at), off)];
 }
 
+// A way with every depth said: one left out is as deep as the point before, and before the first one given as deep as that. Flat ways stay flat.
+function deepWay(way) {
+  const first = way.find((p) => fin(p[2]));
+  if (!first) return way.map((p) => [p[0], p[1]]);
+  let z = first[2];
+  return way.map((p) => { if (fin(p[2])) z = p[2]; return [p[0], p[1], z]; });
+}
+
 // The curve the board swims through the points: centripetal Catmull-Rom, as firmware control/path_leg.h and arati_control/line.py
-// have it. Exported for the test.
-function swumCurve(way, step = 12) {
+// have it, in depth too when the way has one. Exported for the test.
+function swumCurve(drawn, step = 12) {
+  const way = deepWay(drawn);
   if (way.length < 2) return way;
-  const mirror = (a, b) => [2 * a[0] - b[0], 2 * a[1] - b[1]], n = way.length;
+  const mirror = (a, b) => a.map((v, k) => 2 * v - b[k]), n = way.length;
   const p = [mirror(way[0], way[1]), ...way, mirror(way[n - 1], way[n - 2])], out = [];
   for (let i = 0; i + 3 < p.length; i++) {
     const q = p.slice(i, i + 4), t = [0];
-    for (let k = 0; k < 3; k++) t.push(t[k] + Math.max(Math.sqrt(Math.hypot(q[k + 1][0] - q[k][0], q[k + 1][1] - q[k][1])), 1e-3));
+    for (let k = 0; k < 3; k++) t.push(t[k] + Math.max(Math.sqrt(apart(q[k + 1], q[k])), 1e-3));
     for (let k = 0; k < step; k++) {
       const u = t[1] + ((t[2] - t[1]) * k) / step;
-      const mix = (a, b, l, r) => { const w = (u - t[l]) / (t[r] - t[l]); return [(1 - w) * a[0] + w * b[0], (1 - w) * a[1] + w * b[1]]; };
+      const mix = (a, b, l, r) => { const w = (u - t[l]) / (t[r] - t[l]); return a.map((v, m) => (1 - w) * v + w * b[m]); };
       const ab = mix(q[0], q[1], 0, 1), bc = mix(q[1], q[2], 1, 2), cd = mix(q[2], q[3], 2, 3);
       out.push(mix(mix(ab, bc, 0, 2), mix(bc, cd, 1, 3), 1, 2));
     }
@@ -424,7 +434,56 @@ function swumCurve(way, step = 12) {
   return [...out, way[n - 1]];
 }
 
-const lineLength = (way) => { const c = swumCurve(way); return c.slice(1).reduce((sum, q, i) => sum + Math.hypot(q[0] - c[i][0], q[1] - c[i][1]), 0); };
+const apart = (a, b) => Math.hypot(...a.map((v, k) => v - b[k]));
+const lineLength = (way) => { const c = swumCurve(way); return c.slice(1).reduce((sum, q, i) => sum + apart(q, c[i]), 0); };
+
+// The same way from the side: metres swum to the right, metres down. The curve is the board's own, so where it goes deeper than the
+// points on either side is seen before it is swum. In "Set its depth" each point is a handle.
+const SIDE = { w: 640, h: 150, left: 34, right: 22, top: 16, bottom: 26 };         // `w` until the page has said how wide it is
+const sideFloor = (c) => { const p = c.pool || {}, d = p.depth_m || Math.max(0, ...(p.floor || []).map((f) => f.depth_m || 0)); return d > 0 ? d : 2; };
+const sideDepth = (c, py) => {              // metres below the surface at a height of the drawing, kept clear of the floor and of the depth stop
+  const p = c.pool || {}, floor = sideFloor(c), most = Math.min(floor, p.shield_max_depth_m > 0 ? p.shield_max_depth_m : floor) - 0.1;
+  return Math.max(0, Math.min(most, ((py - SIDE.top) / (SIDE.h - SIDE.top - SIDE.bottom)) * floor));
+};
+// One point set to `down` metres. The first depth a flat way gets is the whole way's.
+const withDepth = (way, i, down) => {
+  const z = -Math.round(down * 100) / 100, flat = !way.some((p) => fin(p[2]));
+  return (flat ? way : deepWay(way)).map((p, k) => (flat || k === i ? [p[0], p[1], z] : p));
+};
+// What is wrong with how deep the curve goes, or "": it swings past its own points, and past the depth stop the hull is brought up.
+const pastTheStop = (c, way) => {
+  if (!way.some((p) => fin(p[2]))) return "";
+  const p = c.pool || {}, stop = p.shield_max_depth_m > 0 ? p.shield_max_depth_m : sideFloor(c), down = -Math.min(...swumCurve(way).map((q) => q[2]));
+  return down < stop ? "" : `between two points it goes to ${num(down, 2)} m, past the ${p.shield_max_depth_m > 0 ? "depth stop" : "floor"} at ${num(stop, 2)} m: set the deepest point higher`;
+};
+function sideView(c, way, edit, hull, wide) {
+  const curve = swumCurve(way), floor = sideFloor(c), deep = way.some((p) => fin(p[2])), step = (curve.length - 1) / (way.length - 1);
+  const far = [0];
+  for (let i = 1; i < curve.length; i++) far.push(far[i - 1] + apart(curve[i], curve[i - 1]));
+  const all = far[far.length - 1] || 1, { h, left, right, top, bottom } = SIDE, w = wide > 0 ? wide : SIDE.w;
+  const X = (m) => left + (m / all) * (w - left - right), Y = (z) => top + (-z / floor) * (h - top - bottom);
+  const label = (x, y, t, ink, anchor = "middle") => svg("text", { x, y, fill: ink, "font-size": 11, "text-anchor": anchor }, t);
+  const level = (z, ink, dash, t) => [svg("line", { x1: left, x2: w - right, y1: Y(z), y2: Y(z), stroke: ink, "stroke-width": 1.2, "stroke-dasharray": dash }), label(left - 4, Y(z) + 4, t, ink, "end")];
+  const kids = [...level(0, "var(--mb-sea)", "", "0"), ...level(-floor, "var(--mb-ink-3)", "", num(floor, 1))];
+  const stop = c.pool && c.pool.shield_max_depth_m;
+  if (stop > 0 && stop < floor) kids.push(...level(-stop, "var(--mb-amber)", "5 4", num(stop, 1)));
+  const at = (i) => far[Math.round(i * step)], z = (i) => (deep ? curve[Math.round(i * step)][2] : -floor / 2);
+  kids.push(svg("polyline", { points: curve.map((q, i) => `${X(far[i]).toFixed(1)},${Y(deep ? q[2] : -floor / 2).toFixed(1)}`).join(" "),
+    fill: "none", stroke: "var(--mb-teal)", "stroke-width": deep ? 2.5 : 1.5, "stroke-dasharray": deep ? "" : "4 5" }));
+  way.forEach((p, i) => {
+    kids.push(svg("circle", { cx: X(at(i)), cy: Y(z(i)), r: edit ? 8 : 3.5, fill: edit ? "var(--mb-sunk)" : "var(--mb-teal)", stroke: "var(--mb-teal)", "stroke-width": 2.5 }));
+    if (deep && way.length <= 12) kids.push(label(X(at(i)), Y(z(i)) + (edit ? 22 : 16), num(-z(i), 2), "var(--mb-ink)"));
+    // What a finger takes is bigger than what is seen.
+    if (edit) kids.push(svg("circle", { cx: X(at(i)), cy: Y(z(i)), r: 22, fill: "transparent", "data-deep": i }));
+  });
+  if (!deep) kids.push(label((left + w - right) / 2, Y(-floor / 2) - 8, edit ? "drag a point: the first sets the whole way" : "as deep as it is when it starts", "var(--mb-ink-3)"));
+  if (hull && fin(hull.down)) {               // where it is now, beside the place on the way nearest to it
+    let k = 0;
+    curve.forEach((q, i) => { if (Math.hypot(q[0] - hull.x, q[1] - hull.y) < Math.hypot(curve[k][0] - hull.x, curve[k][1] - hull.y)) k = i; });
+    kids.push(svg("circle", { cx: X(far[k]), cy: Y(-hull.down), r: 5, fill: "var(--mb-red)" }));
+  }
+  return svg("svg", { class: edit ? "side edit" : "side", viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": "the way from the side" }, ...kids);
+}
 
 // Which prop a finger means: the nearest one within `reach` metres. Exported for the test.
 function propAt(course, at, reach) {
@@ -461,11 +520,12 @@ function mapTools(s, redraw) {
       return res.ok;
     } catch (e) { say.textContent = `not done: ${e.message || e}`; return false; }
   };
-  const buttons = [["props", "Move props", "drag a prop to where it stands"], ["way", "Draw the way", "draw from the start with one stroke"]]
+  const buttons = [["props", "Move props", "drag a prop to where it stands"], ["way", "Draw the way", "draw from the start with one stroke"],
+    ["deep", "Set its depth", "drag its points up and down, in the view from the side"]]
     .map(([mode, words, hint]) => el("button", { class: "tool", onclick: () => {
       s.mode = s.mode === mode ? "" : mode; s.view = null; s.pick = null;
       say.textContent = s.mode ? hint : "";
-      buttons.forEach((b, i) => b.classList.toggle("on", s.mode === ["props", "way"][i]));
+      buttons.forEach((b, i) => b.classList.toggle("on", s.mode === ["props", "way", "deep"][i]));
       redraw();
     } }, words));
   const clear = el("button", { class: "tool", onclick: () => send("path", { points: [] }) }, "Clear the way");
@@ -501,8 +561,21 @@ function mapPointer(s, box, redraw) {
     const v = box.querySelector("svg.map").viewBox.baseVal;
     s.view = { e0: v.x, e1: v.x + v.width, n0: -(v.y + v.height), n1: -v.y };
   };
+  // Metres down where the finger is in the view from the side.
+  const downAt = (ev) => {
+    const side = box.querySelector("svg.side"), M = side && side.getScreenCTM();
+    return M ? sideDepth(s.course, new DOMPoint(ev.clientX, ev.clientY).matrixTransform(M.inverse()).y) : NaN;
+  };
   box.addEventListener("pointerdown", (ev) => {
-    if (!s.mode || !ev.target.closest || !ev.target.closest("svg.map")) return;
+    const point = s.mode === "deep" && ev.target.closest && ev.target.closest("[data-deep]");
+    if (point) {
+      ev.preventDefault();
+      box.setPointerCapture(ev.pointerId);
+      s.deep = { i: +point.getAttribute("data-deep"), from: s.course.path, way: s.course.path };
+      s.finger = ev.pointerId;
+      return;
+    }
+    if (s.mode === "deep" || !s.mode || !ev.target.closest || !ev.target.closest("svg.map")) return;
     const p = spot(ev);
     if (!p) return;
     const name = s.mode === "props" ? s.pick || propAt(s.course, p.at, REACH_PX * p.m) : null;
@@ -516,6 +589,7 @@ function mapPointer(s, box, redraw) {
   });
   box.addEventListener("pointermove", (ev) => {
     if (s.finger !== ev.pointerId) return;
+    if (s.deep) { const down = downAt(ev); if (fin(down)) { s.deep.way = withDepth(s.deep.from, s.deep.i, down); redraw(); } return; }
     const p = spot(ev);
     if (!p) return;
     if (s.hold) s.hold.at = p.at;
@@ -525,11 +599,12 @@ function mapPointer(s, box, redraw) {
   const end = async (ev, keep) => {
     if (s.finger !== ev.pointerId) return;
     s.finger = null;
-    const { hold, stroke } = s;
+    const { hold, stroke, deep } = s;
     if (keep && hold) { s.pick = null; await s.send("place", { prop: hold.name, x: +hold.at[0].toFixed(2), y: +hold.at[1].toFixed(2) }); }
+    else if (keep && deep && deep.way !== deep.from) await s.send("path", { points: deep.way });
     else if (keep && stroke) await s.send("path", { points: fewPoints(stroke, OFF_LINE_M).map((q) => q.map((v) => +v.toFixed(2))) });
     // Until the course comes back changed, a second at most, the finger's own picture stays.
-    setTimeout(() => { if (s.hold === hold) s.hold = null; if (s.stroke === stroke) s.stroke = null; s.view = null; redraw(); }, keep ? 1500 : 0);
+    setTimeout(() => { if (s.hold === hold) s.hold = null; if (s.stroke === stroke) s.stroke = null; if (s.deep === deep) s.deep = null; s.view = null; redraw(); }, keep ? 1500 : 0);
   };
   box.addEventListener("pointerup", (ev) => end(ev, true));
   box.addEventListener("pointercancel", (ev) => end(ev, false));
@@ -574,12 +649,19 @@ function drawMap(s, forLocalization) {
   }
   const map = poolMap(c, run ? { ...run.here, sigma: null, placed: false } : pose, run ? run.track : s.track || [], run ? [] : s.fixes || [], target,
     { rays: forLocalization, vel, px: s.mapPx, view: s.view, way: s.stroke && fewPoints(s.stroke, OFF_LINE_M), seen: run ? run.seen : [] });
-  if (map && s.mode) map.classList.add("edit");
+  if (map && s.mode && s.mode !== "deep") map.classList.add("edit");
   if (s.mode === "props" && (c.unplaced || []).length) {
     out.push(el("div", { class: "row" }, el("span", { class: "note" }, "no place yet:"),
       ...c.unplaced.map((p) => el("button", { class: s.pick === p.name ? "tool on" : "tool", "data-prop": p.name }, p.name.replace(/_/g, " ")))));
   }
+  const onSide = s.deep ? s.deep.way : s.stroke ? [] : c.path || [];
   out.push(map || el("div", { class: "note" }, "nothing placed yet: survey the pool (course_survey --corner, --prop, --floor)"));
+  if (!forLocalization && onSide.length > 1) {
+    const fresh = run && s.v && ageS(s.vAt) <= FRESH_S && fin(s.v.depth_m);
+    out.push(sideView(c, onSide, s.mode === "deep", fresh ? { x: run.here.x, y: run.here.y, down: -s.v.depth_m } : null, s.sidePx));
+    const past = pastTheStop(c, onSide);
+    if (past) out.push(el("div", { class: "note warn" }, past));
+  }
   const un = c.unplaced || [];
   const at = run ? { ...run.here } : pose;
   const where = at ? `${num(at.x, 2)}, ${num(at.y, 2)} m  heading ${num(fin(at.yaw) ? (((at.yaw * 180) / Math.PI) + 360) % 360 : NaN, 0)} deg` : "--";
@@ -2527,6 +2609,8 @@ function makePanel(spec) {
       // box, read before it is replaced (one redraw late on a resize).
       const was = box.querySelector("svg.map");
       if (was) { const r = was.getBoundingClientRect(); s.mapPx = { w: r.width, h: r.height }; }
+      const side = box.querySelector("svg.side");
+      if (side) s.sidePx = Math.round(side.getBoundingClientRect().width);
       box.replaceChildren(...spec.draw(s).filter(Boolean));
     };
     // Ages move with no message, and a silent node is what an operator must see.
@@ -2987,6 +3071,10 @@ module.exports = {
   runInPool,
   fewPoints,
   swumCurve,
+  sideView,
+  sideDepth,
+  pastTheStop,
+  withDepth,
   propAt,
   drawMap,
   statusOf,

@@ -76,3 +76,22 @@ def test_a_name_must_be_one_a_command_can_say(pool):
     course_survey.draw_path('sauvc_olympic', [], name='warmup', out_dir=pool)
     with pytest.raises(ValueError, match='no way'):
         Hull('sauvc_olympic')._way_from_here('warmup')
+
+
+def test_a_dive_drawn_on_a_straight_stretch_is_swum(pool):
+    """The points of a straight line are thinned away; one that is deeper is no point of a straight line."""
+    course_survey.draw_path('sauvc_olympic', [(0, 0, -.5), (2, 0, -.5), (4, 0, -1.2), (6, 0, -.5), (8, 0)], name='dive', out_dir=pool)
+    points, _ = Hull('sauvc_olympic')._way_from_here('dive')
+    assert [p.depth for p in points] == [-.5, -1.2, -.5, -.5], points
+    # The hull stands on the first point: that one goes, and its depth is said by the next.
+    course_survey.draw_path('sauvc_olympic', [(0, 0, -.8), (5, 0), (5, 3)], name='level', out_dir=pool)
+    assert [p.depth for p in Hull('sauvc_olympic')._way_from_here('level')[0]] == [-.8, -.8]
+
+
+def test_no_way_is_kept_above_the_water_or_into_the_floor(pool):
+    with pytest.raises(ValueError, match='above the water'):
+        course_survey.draw_path('sauvc_olympic', [(0, 0, .5), (1, 0)], out_dir=pool)
+    course_survey.survey_pool('sauvc_olympic', shield_m=1.3, out_dir=pool)
+    with pytest.raises(ValueError, match='brought up'):
+        course_survey.draw_path('sauvc_olympic', [(0, 0, -1.4), (1, 0)], out_dir=pool)
+    course_survey.draw_path('sauvc_olympic', [(0, 0, -1.2), (1, 0)], out_dir=pool)
