@@ -114,11 +114,11 @@ class DetectorSetupMixin:
         # above are an offline approach simulated on one dataset, and while
         # active it halves the field of view a search needs.
         self.declare_parameter('range_crop',          False)
-        # SAUVC's bump flares are 16 mm wide, so a model has a box on one within
-        # about 0.9 m. While `classes` names a flare, the forward camera's picture is
-        # also searched for thin upright poles, which finds one at 3 m and more
-        # (detection/flares.py, measured-bars section 159).
-        self.declare_parameter('find_flares',         True)
+        # A search of the forward picture for thin upright poles, while `classes` names a flare
+        # (detection/flares.py, measured-bars section 159): from the days when no model had a box on
+        # one beyond 0.9 m. Off: on real water without a flare it cries one in 65 of 100 pictures, at a
+        # score of 0.95, where the model does in 6 with 89 % of the real ones found (ledger 229).
+        self.declare_parameter('find_flares',         False)
         self.declare_parameter('medium',              'water')     # what the lens looks into: it places a flare's foot
 
     # ------------------------------------------------------------------ #
