@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import pathlib
 import re
 import time
@@ -34,11 +35,13 @@ def child(folder, name) -> pathlib.Path:
     """
     if not isinstance(name, str) or not NAME.fullmatch(name):
         raise ValueError('a name of letters, digits, _ and -, at most 60 characters')
-    root = pathlib.Path(folder).resolve()
-    target = (root / name).resolve()
-    if target.parent != root or not target.is_relative_to(root):
+    root = os.path.realpath(folder)
+    full = os.path.normpath(os.path.join(root, name))       # by its letters alone: nothing on the disk is asked before it is known to be inside
+    if not full.startswith(root + os.sep):
         raise ValueError('a name that stays inside its folder')
-    return target
+    if os.path.realpath(full) != full:                      # and a link out of it is no way in
+        raise ValueError('a name that stays inside its folder')
+    return pathlib.Path(full)
 
 
 def _gray(path: pathlib.Path):
