@@ -5,13 +5,15 @@ typed into this file would be a guess the mission then drives to. The
 loader's refusal of an unmeasured prop is what keeps a guess off the vehicle;
 these pin the file to that shape.
 """
+import pathlib
+
+import yaml
 from arati_localization import course_map as cm
 
 
 def _olympic():
     # Read the PACKAGE copy: a deck copy surveyed at the venue is correct
     # there and must not decide what the repository ships.
-    import yaml
     body = yaml.safe_load((cm._PKG_COURSES / 'sauvc_olympic.yaml').read_text())
     return body['props']
 
@@ -45,13 +47,13 @@ def test_one_populated_coordinate_is_caught():
 def test_the_two_venues_name_the_same_model_classes():
     """One detection model serves both venues; a class only one file names is a
     typo or a class no model emits."""
-    import yaml
     old = yaml.safe_load((cm._PKG_COURSES / 'sauvc26.yaml').read_text())['props']
     new = {b['detect_class'] for b in _olympic().values() if b['detect_class']}
-    assert new == {b['detect_class'] for b in old.values() if b.get('detect_class')}
+    assert new - {'surfacing_square'} == {b['detect_class'] for b in old.values() if b.get('detect_class')}      # afloat since the 2027 rules
 
 
-def test_the_surfacing_square_claims_no_class():
-    """No shipped model emits it. Naming one here would let a mission steer on a
-    class that never arrives -- the silent `[]` this repo has shipped before."""
-    assert _olympic()['surfacing_square']['detect_class'] == ''
+def test_the_surfacing_square_is_a_class_the_last_legs_model_emits():
+    """Naming one that no model emits would let a mission steer on a class that never arrives."""
+    from arati_planner.missions.competition_config import SAUVC_SQUARE_MODEL
+    side = pathlib.Path(__file__).resolve().parents[2] / f'arati_vision/models/{SAUVC_SQUARE_MODEL}.yaml'
+    assert _olympic()['surfacing_square']['detect_class'] in yaml.safe_load(side.read_text())['names'].values()

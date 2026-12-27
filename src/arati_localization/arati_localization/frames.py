@@ -44,19 +44,19 @@ class Offsets:
     downward_cam: Optional[Vec3]
     forward_cam: Optional[Vec3]
     baro: Optional[Vec3]
+    baro_afloat_m: Optional[float] = None      # the barometer under the waterline of the floating hull, where depth is zeroed
 
     def unmeasured(self) -> list:
         return [k for k in ('downward_cam', 'forward_cam', 'baro')
                 if getattr(self, k) is None]
 
-    def baro_to_downward_cam_z(self) -> Optional[float]:
-        """How far BELOW the baro port the downward lens sits, metres (FRD z).
-
-        Needs both offsets. A partial measurement is not a measurement.
-        """
-        if self.baro is None or self.downward_cam is None:
+    def lens_under_m(self, cam: str, afloat: bool = True) -> Optional[float]:
+        """What to add to the depth the board says (positive down, zeroed afloat) to have the lens of `cam` under the surface, level hull.
+        None while an offset is not measured. `afloat` False: on a bench in air, where depth 0 is the barometer itself."""
+        lens = getattr(self, f'{cam}_cam')
+        if lens is None or self.baro is None:
             return None
-        return float(self.downward_cam[2]) - float(self.baro[2])
+        return (self.baro_afloat_m or 0.0 if afloat else 0.0) + float(lens[2]) - float(self.baro[2])
 
 
 def _vec(v, name: str) -> Optional[Vec3]:
@@ -92,13 +92,17 @@ def load(path: Optional[pathlib.Path] = None) -> Offsets:
     names = ('downward_cam', 'forward_cam', 'baro')
     # A misspelt name would load as "not measured", and the offset someone
     # taped would be silently unused.
-    for where, have, allowed in (('the top level', data, ('imu_to',)),
+    afloat = data.get('afloat') or {}
+    for where, have, allowed in (('the top level', data, ('imu_to', 'afloat')), ('afloat', afloat, ('baro_depth_m',)),
                                  ('imu_to', imu_to, names)):
         unknown = sorted(set(have) - set(allowed))
         if unknown:
             raise ValueError(f'frames.yaml: {where} has {unknown}, which nothing '
                              f'reads. Known: {", ".join(allowed)}')
-    return Offsets(**{k: _vec(imu_to.get(k), k) for k in names})
+    deep = afloat.get('baro_depth_m')
+    if deep is not None and not (isinstance(deep, (int, float)) and 0.0 <= deep <= 0.5):
+        raise ValueError(f'frames.yaml: afloat.baro_depth_m = {deep!r}: metres under the waterline of a hull 0.17 m tall, 0 to 0.5, or null')
+    return Offsets(**{k: _vec(imu_to.get(k), k) for k in names}, baro_afloat_m=None if deep is None else float(deep))
 
 
 # ── the depth sign: the one place it flips ────────────────────────────────

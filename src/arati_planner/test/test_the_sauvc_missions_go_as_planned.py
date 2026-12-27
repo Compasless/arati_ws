@@ -228,22 +228,50 @@ def test_a_surveyed_gate_is_gone_to_by_the_map_and_said_to_be_seen_only_when_it_
     assert [ok for n, _, ok in pool.notes if n == 'gate'] == [seen and goes]
 
 
-@pytest.mark.parametrize('told, sure_m, misses, does', [
-    (False, 0.3, 0, []), (True, 1.5, 0, ['over']),                                  # not on the map: no way for it; put there by hand: two points of time for a chance of 20
-    (True, 0.3, 0, ['over']), (True, 0.3, 1, ['over', ('yaw_left', 40.0), ('on', 3.8)])])
-def test_the_square_is_gone_to_by_the_map_to_its_end(monkeypatch, told, sure_m, misses, does):
-    """The board gave it up 3.8 m short, as nothing sees it: coming up there is worth nothing, the rest of the way 20 points."""
+TURNED, SWUM = ('yaw_left', 40.0), ('on', 3.8)
+
+
+@pytest.mark.parametrize('told, seen, found, misses, does, says', [
+    (False, False, False, 0, [], None),                                              # not on the map: no way for it
+    (True, False, False, 0, ['over'], 'under it, by the map'),
+    (False, True, False, 0, ['over'], 'under it, as it was seen'),                   # seen before anybody asked for it
+    (True, True, False, 0, ['over'], 'under it, as it was seen'),                    # the camera put the place right on the way
+    (True, False, True, 1, ['over', 'search', 'over'], 'under it, as it was seen'),
+    (True, False, False, 1, ['over', 'search', TURNED, SWUM], 'by the map'),         # given up 3.8 m short, where coming up is worth nothing
+    (True, True, False, 1, ['over', TURNED, SWUM], 'as it was seen')])               # seen and lost under it: its place is known, no look round
+def test_the_square_is_gone_to_and_looked_for_only_when_it_was_not_seen(monkeypatch, told, seen, found, misses, does, says):
     pool = Pool(ALL, misses={'surfacing_square': misses})
-    where = pool.where
+    where, know = pool.where, [seen]
 
     def stands(name, **k):
         at = where(name, **k)
         if name == 'surfacing_square':
-            pool.known.add(name) if told else None           # so that the pool's `over` finds it
-            at.told, at.sure_m, at.range_m, at.bearing_deg = told, sure_m, 3.8, -40.0
+            pool.known.add(name) if told or seen else None           # so that the pool's `over` finds it
+            at.told, at.known, at.sure_m, at.range_m, at.bearing_deg = told, know[0], 0.3, 3.8, -40.0
         return at
-    pool.where = stands
+
+    def look(name, **k):
+        pool.calls.append(('search', (name,), k))
+        know[0] = found
+        return found
+    pool.where, pool.search = stands, look
     monkeypatch.setattr(sauvc_full, 'go_on', lambda _a, m: pool.calls.append(('on', (m,), {})))
     sauvc_full.to_the_square(pool)
-    assert [c[0] if c[0] == 'over' else (c[0], round(c[1][0], 1)) for c in pool.calls if c[0] in ('over', 'yaw_left', 'yaw_right', 'on')] == does
-    assert [ok for n, _, ok in pool.notes if n == 'surfacing_square'] == [True] * bool(does)
+    assert [c[0] if c[0] in ('over', 'search') else (c[0], round(c[1][0], 1)) for c in pool.calls if c[0] in ('over', 'search', 'yaw_left', 'yaw_right', 'on')] == does
+    said = [(what, ok) for n, what, ok in pool.notes if n == 'surfacing_square']
+    assert said == [] if says is None else len(said) == 1 and says in said[0][0] and said[0][1]
+    assert not does or 'surfacing_square' in pool.did('set_classes')[-1][1][0]
+    assert not does or pool.did('set_model')[-1][1][0] == CFG.SAUVC_SQUARE_MODEL
+    assert not does or [c[1][0] for c in pool.did('set_depth')] == [CFG.SAUVC_SQUARE_DEPTH_M, CFG.SAUVC_UNDER_FRAME_M], 'it rises with its place held'
+
+
+def test_a_final_started_without_the_squares_model_still_goes_there_by_the_map():
+    """Somebody forgot it in the launch: the switch is refused, and that is said, not raised through the last leg."""
+    pool = Pool(ALL)
+    pool.known.add('surfacing_square')
+
+    def refused(name, **_):
+        raise RuntimeError(f'{name}: not in the registry')
+    pool.set_model = refused
+    sauvc_full.to_the_square(pool)
+    assert 'over' in pool.sent and any('no model' in what for n, what, _ in pool.notes if n == 'surfacing_square')

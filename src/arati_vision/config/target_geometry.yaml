@@ -145,6 +145,12 @@ sauvc:
     mouth_m: 0.30         # over the floor. From above a round thing: placed by one edge of it (box_place.round_below)
     source: "SAUVC rulebook, target acquisition task"
   drum_blue:       *drum
+  surfacing_square:
+    # "200x200cm PVC pipe frame floating on the water surface". The box holds the frame, not the blue markers that hang 30 cm under it.
+    width_m: 2.05
+    afloat_m: 2.05        # its side, outside to outside. Placed by the hull's depth (box_place.afloat_above)
+    boxes: frame
+    source: "SAUVC rulebook 2027, Surfacing Square"
   drum:            *drum          # one whose colour has not been read yet (detection/named.py)
   drum_red_pinger: *drum
   # `drum_red_pinger` is not a visual class. Verified against the rulebook

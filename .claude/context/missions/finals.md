@@ -42,9 +42,9 @@ The numbers are from `competition_config.py`.
 | 1 | `start` | `use_camera('forward')`, `set_model('gate_flare_drum_ball_v8s_dec26')`, the classes, a 10 s countdown (the tether is pulled), arm, set depth to **-1.0 m** (the gate's pass depth), hold still 3 s, set up the keep-clear list (orange flare, 0.15 m) | arm refused: the run stops. The `finally` surfaces and disarms |
 | 2 | `gate` | taped on the map, it is swum to by the map. Seen from the deck only, the hull goes there first, looking on the way (40 s). Then it searches in turn: forward (25 s), look (40 s), forward (10 s). A first search to the left or right for 10 s is run only when `SAUVC_GATE_SIDE` names a side. When the gate is found it gets in front of it (`in_front`), then `vision.through('final_gate', beyond=1.5)`. It counts as passed only when the gate was seen to stand somewhere; a gate glimpsed and lost is looked for again | if the cameras never see it, it swims on blind until it is about 14 m from the start, and notes "never passed by sight" |
 | 3 | `travel()` | takes the place the hull is at, for later steps | `None` when no camera publishes travel: the later steps still run |
-| 4 | `flares`, inside a task of **480 s** | sets depth to **-1.23 m** (the tops of the poles are 1.1 to 1.2 m down) and the three flare classes. Then, three times, it turns to the course and swims 0, 3 and 3 m, searching for each flare not yet known (`last_seen` if it was seen before, else `look`). Then it takes the order from the radio (`flare_order`, one second), or uses the fixed order red, yellow, blue. The next flare in that order is touched with `vision.touch`, `search='last_seen'`, and with `search='look'` when that fails. After the order, each flare not yet touched is tried with `look`, 20 points each, in any order | a flare not touched is noted with its reason. The task's deadline ends the step with the time it has left, and the mission goes on to the next step |
+| 4 | `flares`, inside a task of **480 s** | sets depth to **-1.23 m** (the tops of the poles are 1.1 to 1.2 m down) and the three flare classes. Then, three times, it turns to the course and swims 0, 3 and 3 m, searching for each flare not yet known (`last_seen` if it was seen before, else `look`). Then it takes the order from the radio (`flare_order`, one second), or uses the fixed order red, yellow, blue. The next flare in that order is touched with `vision.touch`, `search='last_seen'`, and with `search='look'` when that fails. After the order, each flare not yet touched is tried with `look`, 20 points each, in any order. **A flare counts only when it filled the picture from top to bottom just before the bow** (0.8 of its height): else nothing stood there, the place is given up, and it is looked for again | a flare not touched is noted with its reason. The task's deadline ends the step with the time it has left, and the mission goes on to the next step |
 | 5 | `sauvc_target_acquisition`, only when `possible()` | drops a ball into the blue drum. It needs a dropper on a payload channel and the downward camera | **skipped.** `DROPPER_1_CHANNEL` is 0 (unassigned), so `possible()` is false, and the step is not run |
-| 6 | `to_the_square` | when the Surfacing Square is on the pool's map, taped or only seen from the deck, `vision.over('surfacing_square')`. When `over` fails, it turns to the square and swims the measured way to it. When it is not on the map it does nothing | the reason is noted; the mission still surfaces |
+| 6 | `to_the_square` | when the Surfacing Square is on the pool's map, taped or only seen from the deck: switches the forward camera to the model that knows it (`SAUVC_SQUARE_MODEL`), rises to **-0.7 m**, and goes with `vision.over('surfacing_square')`, the camera putting its place right from about 20 to 3 m. Then up to **-0.15 m** with its place held over the floor | the model was not started: noted, and it goes by the map alone. `over` failed and it was never seen: one look round (20 s) and once more. Else it turns to the square and swims the measured way. When it is not on the map it does nothing |
 | 7 | `surface`, then `disarm` in a `finally` | comes up inside the square where it could, and disarms even if surfacing raises | surfacing raises: the disarm still runs |
 
 **Warning:** every depth above is shallower than the mission's floor guard, `SAUVC_MAX_DEPTH_M` (-1.35 m). The pool's
@@ -95,6 +95,18 @@ These are simulated, one run per arena, by a detector that learnt partly from th
   the gate. Its place on the day is unsurveyed (`SAUVC_DRUM_RIGHT_M` is 0).
 
 ## Before the run
+
+Start the vision with both detectors, or the last leg goes by the map alone:
+
+```bash
+ros2 launch arati_manager bringup.launch.py vision:=true \
+  fwd_models:=gate_flare_drum_ball_v8s_dec26,gate_flare_drum_ball_square_v8s_dec27 fwd_active:=gate_flare_drum_ball_v8s_dec26
+```
+
+**Warning:** that model knows the square from simulated pictures alone, and found a real floating frame, RoboSub's octagon, in 2 of 178 pictures. Put the square on the map with care: in
+real water it may be all the hull has.
+
+The square's model has no `.hef` yet, so on Kutum it cannot run beside the other until it is compiled (`tools/bench/hailo_compile.sh`).
 
 Check on the day, in order, and write each result down: the gate's place from the deck (`SAUVC_GATE_SIDE`), the flares' place,
 the square on the pool's map, the shield limit, and the board's revision (32 or later for `follow` and `go_to_seen`). The mission

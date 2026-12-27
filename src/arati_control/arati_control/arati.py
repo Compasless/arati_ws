@@ -67,6 +67,7 @@ def _wrap_deg(d):
     return (d + 180.0) % 360.0 - 180.0
 
 
+ARRIVAL_S = 8.0            # the last metres to a thing, the push past it and the braking: what filled the picture then was before the bow
 START_AGAIN_S = 3.0        # how long a measured leg is asked for again while the board waits for a camera speed
 HOLD_REPORT_GAP_S = 0.35   # PH_V comes at 10 Hz; a longer silence is a hold not reported
 
@@ -378,6 +379,7 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, AroundVerb, DriveVerb):
         if not res.success and SEEN_NO_MORE in res.message:
             res.message += f'; {self.seen.last_told(target_class)}'
         res.message += self._where_seen(target_class, number)
+        res.fill_frac = self.seen.tallest(target_class, time.monotonic() - ARRIVAL_S)
         return res
 
     def follow(self, way, speed_mps=0.3, timeout=120.0, target=None, bow='along', avoid=False, on_progress=None):

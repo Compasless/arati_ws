@@ -163,6 +163,12 @@ OVER_FILL = 15.0        # % of the picture a 0.6 m drum is wide 3 m away: as nea
 SEEN_BELOW_S = 4.0      # right under the lens a big thing fills the picture, and is not always known then
 SLOW_MPS = 0.2          # right above a thing: half a metre, with the floor near
 
+# A pole of 0.8 m, 1 m before the lens, fills 0.82 of the picture's height (741 px of focal length under water, 720 px tall). Of 45 flares
+# truly hit, in 16 simulated finals, every one had filled 0.90 or more in the last 5 s; of the two that were not there one 0.65, one nothing.
+BEFORE_THE_BOW = 0.8
+HERE_M = 1.5            # gone past by 0.4 m, and braked
+
+
 class _VisionDSL:
     """arati.vision.* -- the closed-loop sub-namespace (align + move, and through, made of them).
 
@@ -174,6 +180,7 @@ class _VisionDSL:
 
     def __init__(self, mission: 'AratiMission'):
         self._dsl = mission
+        self._tall = math.nan            # how much of the picture's height the thing of the last move filled on the way in; nan: not said
         self._gone_into = set()          # what `touch` went into on this run
 
     # ---- target / camera resolution (unchanged mechanism) ------------- #
@@ -521,9 +528,9 @@ class _VisionDSL:
         """Run the bow into a pole: one move of the board's, the bow kept on it, `push` metres past it, then `back` off.
 
         Be at a depth where the bow meets the pole. It does not search unless told to: `search='look'`.
-        True when the hull went past where the pole stands and it is not in front of the bow any more. `touched` says the
-        board felt a jolt on the way: a pole on a light foot topples without one, so False proves nothing. Whether a ball
-        fell is not measured.
+        True when the pole filled the picture from top to bottom just before the bow got there, and is not in front of it any more:
+        the one sure sign that it was there to be hit. Else the place is given up as empty, and it is looked for again when `search`
+        says so. `touched` says the board felt a jolt: a pole on a light foot topples without one, so False proves nothing.
         """
         res = self._past(target, 'touch', 'turn,ahead', float(push), speed, duration, search, camera)
         if res and back:
@@ -583,6 +590,14 @@ class _VisionDSL:
                 return self.move(name, fwd=None, maintain=0, camera=cam, duration=max(1.0, rest()))
             if felt is False:
                 continue
+            if verb == 'touch' and self._tall < BEFORE_THE_BOW:
+                # Never go on as if it had been hit: 9.6 m from the red flare nothing stood where the map had it, and 20 points were given up
+                # for a hit that was none (simulated, 2026-12-26).
+                why = f'nothing stood there: it filled {self._tall:.0%} of the picture on the way in, and a pole before the bow fills it'
+                for place in self._dsl.around(name, marked=None):
+                    if math.hypot(place.ahead_m, place.right_m) < HERE_M:
+                        self._dsl.mark(place, 'empty')
+                continue
             if verb == 'touch' and still_ahead(self._dsl, name, cam):
                 why = 'it still stands in front of the bow'
                 continue
@@ -614,6 +629,7 @@ class _VisionDSL:
                     return None, str(exc)
                 self._dsl.pause(0.5)                        # the hull stands, and the floor comes back into view
                 continue
+            self._tall = float(getattr(got, 'fill_frac', math.nan))
             return ('touched' if 'touched' in str(getattr(got, 'message', '')) else 'past'), ''
 
     # How long to look for it: 14 looks that found it took 2.0 to 3.6 s (measured-bars 156).

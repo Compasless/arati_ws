@@ -136,6 +136,9 @@ SEARCH_YAW_STEP_DEG   = 20      # yaw step per sweep look
 # (red and green, on the floor), qual_gate (orange, hanging), orange_flare, flare_red, flare_yellow, flare_blue,
 # drum_red, drum_blue, ball.
 SAUVC_MODEL             = 'gate_flare_drum_ball_v8s_dec26'
+# For the last leg only: it knows the Surfacing Square as well, and flares a little worse (its own file says how much).
+# It is there when the vision was started with both: `fwd_models:=<SAUVC_MODEL>,<this>`. Without it the square is gone to by the map.
+SAUVC_SQUARE_MODEL      = 'gate_flare_drum_ball_square_v8s_dec27'
 SAUVC_RUN_BUDGET_S      = 900.0
 # ── Depths (negative = below surface) ─────────────────────────────────────────
 # The floor SLOPES: 1.28 m for the first 1.8 m off the qualification wall,
@@ -230,6 +233,12 @@ SAUVC_FLARE_ORDER        = ['flare_red', 'flare_yellow', 'flare_blue']   # what 
 SAUVC_FLARE_DEPTH_M      = -1.23  # the poles are 0.8 m tall, so their tops are 1.1 to 1.2 m down
                                   # and the bow, 0.17 m tall, has to be under them. As deep as
                                   # SAUVC_MAX_DEPTH_M allows with a dive's overshoot (0.12 m)
+
+# Under the Surfacing Square: the floor there is 1.64 to 1.68 m down. Two joints of its tiles (0.27 m) fit the bottom camera's view from 0.6 m
+# up, so no deeper than 0.9 m; the frame's markers hang to 0.3 m, so no shallower than 0.5 m. At flare depth the flow read 0.39 m to a floor
+# that was 0.29 m away, and the hull came up 0.8 m short (simulated, 2026-12-27).
+SAUVC_SQUARE_DEPTH_M     = -0.7
+SAUVC_UNDER_FRAME_M      = -0.15   # its back 0.15 m under: the pipe is 5 cm at most
 
 # Task 3 (Target Reacquisition, 60 pts) is NOT implemented and has no config
 # here. "The AUV has to hold on to the ball till the end of attempt" -- that needs
