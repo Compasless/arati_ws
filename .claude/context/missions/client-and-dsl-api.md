@@ -127,7 +127,7 @@ keeps, so a late or missing picture does not move the hull.
 
 | option | meaning |
 |---|---|
-| `stop` | metres left before it, from the middle of the hull. 0 is at it |
+| `stop` | metres left before it, from the middle of the hull. 0 is at it. A gate no longer fits the picture nearer than 2.5 m, and a hull that stood there was told it is lost: to pass it, `arati.vision.through` |
 | `speed` | metres a second |
 | `seconds` | the time allowed; then it gives up |
 | `tries` | how often it sets off again, when it loses it on the way |
