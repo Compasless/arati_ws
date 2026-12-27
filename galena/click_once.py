@@ -19,7 +19,10 @@ CH = 120          # pictures per SAM run: the predictor keeps every picture of a
 
 
 def pictures(film):
-    cap = cv2.VideoCapture(str(film)); src = cap.get(cv2.CAP_PROP_FPS) or 30.0; step = max(1, round(src / FPS))
+    cap = cv2.VideoCapture(str(film)); src = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    if not 1 <= src <= 120:       # some containers report a rate of 1000 for a film that runs at about 30: take 30 then
+        src = 30.0
+    step = max(1, round(src / FPS))
     out, k = [], 0
     while True:
         ok, f = cap.read()
