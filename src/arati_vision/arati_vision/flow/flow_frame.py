@@ -30,7 +30,7 @@ from arati_vision.flow.flow_features import (
 from arati_vision.flow.flow_velocity import flow_velocity
 from .flow_still import FlowStillMixin
 from .flow_constants import (_FEATURE_PARAMS, _LK_PARAMS, _MIN_TRACKS, HEADING_MAX_AGE_S,
-                             HEIGHT_STALE_S)
+                             HEIGHT_STALE_S, LAID_MAX_AGE_S)
 # One bound for "is this position current": the localiser's own (B-126).
 from arati_localization.localization_publish import ODOM_MAX_AGE_S
 
@@ -377,11 +377,19 @@ class FlowFrameMixin(FlowStillMixin):
             return dive[0]
         return known
 
+    def _pool_place(self, now: float):
+        """`(x, y, sigma)` of the hull in the pool, or None: from localization once it is anchored, else as the manager lays the pool on the
+        hull's own way by its tiles and the props it saw. Localization had no place in any final to 2026-12-27, and the survey was never read."""
+        for at, age in ((getattr(self, '_odom_xy', None), ODOM_MAX_AGE_S), (getattr(self, '_laid_xy', None), LAID_MAX_AGE_S)):
+            if at is not None and 0.0 <= now - at[3] <= age:
+                return at[:3]
+        return None
+
     def _floor_known(self, now: float):
         """The floor depth known without a dive, and its sigma.
 
-        The surveyed floor under the hull when localization gives a fresh
-        pool position (anchored, with a position fix; ODOM_MAX_AGE_S); its
+        The surveyed floor under the hull when its place in the pool is known
+        (`_pool_place`); its
         sigma is the survey's fit
         plus the slope times the position's sigma. Otherwise the typed pool
         depth with the range's sigma (`_set_pool`); with only a survey and no
@@ -389,8 +397,8 @@ class FlowFrameMixin(FlowStillMixin):
         Sets `_floor_sigma_m`, which the velocity covariance reads.
         """
         pts = getattr(self, '_floor_pts', [])
-        odom = getattr(self, '_odom_xy', None)
-        if pts and odom is not None and 0.0 <= now - odom[3] <= ODOM_MAX_AGE_S:
+        odom = self._pool_place(now) if pts else None
+        if pts and odom is not None:
             got = floor_depth_at(pts, odom[0], odom[1])
             if got is not None:
                 d, fit, grad = got

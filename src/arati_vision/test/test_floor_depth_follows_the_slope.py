@@ -46,6 +46,52 @@ def test_the_slope_is_followed_within_the_bar():
     assert math.isclose(grad, 0.72 / 17.5, rel_tol=1e-6)
 
 
+# The pool of SAUVC, sounded on both sides at its four breaks, each a few centimetres off (arati_sim, arena 116).
+SAUVC = [(0.8, -31.6, 1.28), (21.8, -31.5, 1.29), (0.8, -30.0, 1.26), (21.7, -29.9, 1.29), (0.8, -12.6, 2.02), (21.8, -12.5, 1.93), (0.8, 17.8, 2.06), (21.9, 17.8, 2.01)]
+
+
+def test_a_pool_that_is_flat_slopes_and_is_flat_again():
+    """One plane through these was 0.30 m off at the bend."""
+    for y in (-31.0, -29.0, -26.0, -23.0, -20.3, -17.4, -14.0, -10.0, 0.0, 10.0):
+        true = 1.28 + 0.72 * min(max((y + 30.0) / 17.5, 0.0), 1.0)
+        for x in (1.0, 6.0, 20.0):
+            d, sig, grad = floor_depth_at(SAUVC, x, y)
+            assert abs(d - true) < 0.07 and sig == 0.03, (x, y, d, true)
+            assert grad < 0.05
+
+
+def test_the_last_tiles_carry_over_by_what_the_survey_says_the_floor_did_since(monkeypatch):
+    """0.3 m over the floor no two joints of a tile are in the picture. The last read, from deeper water, made the hull stop 0.8 m short of the
+    Surfacing Square (simulated, 2026-12-27)."""
+    import json
+    import types
+    from arati_vision.flow.flow_floor import FlowFloorMixin
+    from arati_vision.flow.flow_frame import FlowFrameMixin
+    from arati_vision.flow.flow_setup import FlowSetupMixin
+    now = [100.0]
+    for m in ('flow_floor', 'flow_setup'):
+        monkeypatch.setattr(f'arati_vision.flow.{m}.time', types.SimpleNamespace(monotonic=lambda: now[0]))
+
+    class Hull(FlowFloorMixin):
+        _pool_place, _on_around = FlowFrameMixin._pool_place, FlowSetupMixin._on_around
+    n = Hull()
+    n.__dict__.update(_depth_m=-1.3, _depth_t=100.0, _lens_below_baro=0.0, _vz_down=lambda: 0.0, _floor_pts=SAUVC, _odom_xy=None, _laid_xy=None)
+
+    def at(x, y, turn=30.0, dx=1.0, dy=-2.0):                 # the pool lies turned and shifted on the hull's own way
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        n._on_around(types.SimpleNamespace(data=json.dumps({'here': [c * x - s * y + dx, s * x + c * y + dy, 0.0], 'pool': [turn, dx, dy, 1.0, 3]})))
+    at(8.0, -13.0)
+    assert math.dist(n._laid_xy[:2], (8.0, -13.0)) < 1e-6
+    n._keep_the_floor(0.68)                                    # the floor is 1.98 m down here
+    n._gone += 7.5
+    at(5.9, -20.3)
+    floor, sigma = n._floor_by_tiles()
+    assert abs(floor - 1.68) < 0.05 and sigma < 0.08
+    n._laid_xy = None                                          # and without a place it is as unsure as it was
+    floor, sigma = n._floor_by_tiles() or (1.98, 1.0)
+    assert floor == 1.98 and sigma > 0.14
+
+
 def test_a_flat_floor_reads_the_same_either_way():
     flat = [(0, 0, 1.5), (10, 0, 1.5), (0, 5, 1.5)]
     d, sig, grad = floor_depth_at(flat, 3.0, 2.0)
@@ -85,6 +131,7 @@ def _node_stub():
         _floor_depth_now = FlowVelocityNode._floor_depth_now
         _floor_known = FlowVelocityNode._floor_known
         _floor_by_tiles = lambda self: None
+        _pool_place = FlowVelocityNode._pool_place
         _dive_floor = FlowVelocityNode._dive_floor
         _dive_on = False
     return _S(), time

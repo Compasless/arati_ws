@@ -9,6 +9,7 @@ from sensor_msgs.msg import Range
 from arati_interfaces.msg import FloorHeading
 
 from .flow_constants import HEIGHT_STALE_S
+from .flow_math import floor_depth_at
 from .joints import Joints
 
 NEAREST_FLOOR_M = 0.1          # nearer than this a "tile" is a mosaic's moire, not a joint
@@ -167,14 +168,25 @@ class FlowFloorMixin:
                 or (vz is not None and abs(vz) >= DIVING_MS)):
             return
         self._tiles_floor = (height + abs(self._depth_m) + (self._lens_below_baro or 0.0),
-                             TILE_SIGMA_FRAC * height, self._gone)
+                             TILE_SIGMA_FRAC * height, self._gone, self._surveyed_here(now))
+
+    def _surveyed_here(self, now: float):
+        """`(floor depth, sigma of a sounding, slope, sigma of the place)` of the survey under the hull, or None without either."""
+        pts, at = getattr(self, '_floor_pts', None), self._pool_place(now) if hasattr(self, '_pool_place') else None
+        got = floor_depth_at(pts, at[0], at[1]) if pts and len(pts) > 3 and at is not None else None
+        return None if got is None else (*got, at[2])
 
     def _floor_by_tiles(self):
         """(floor depth, sigma) from the last tiles read, or None once the hull has gone too far from them."""
         if self._tiles_floor is None or self._depth_m is None:
             return None
-        floor, sigma, at = self._tiles_floor
-        sigma = math.hypot(sigma, SLOPE_SIGMA * (self._gone - at))
+        floor, sigma, at, then = self._tiles_floor
+        here = self._surveyed_here(time.monotonic()) if then is not None else None
+        if here is None:
+            sigma = math.hypot(sigma, SLOPE_SIGMA * (self._gone - at))
+        else:                                   # the survey says what the floor did since. Its soundings are off alike on one slope, and not the slope
+            floor += here[0] - then[0]
+            sigma = math.hypot(sigma, min(SLOPE_SIGMA * (self._gone - at), math.hypot(here[1], here[2] * here[3])))
         return (floor, sigma) if sigma <= TILES_WORTH_FRAC * (floor - abs(self._depth_m)) else None
 
     def _read_the_lane(self, gray, t: float) -> None:

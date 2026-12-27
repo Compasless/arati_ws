@@ -102,16 +102,17 @@ bench, and it is printed by `bringup_check` and at every mission start until it 
 ### The floor model on a slope
 
 `flow_math.floor_depth_at` turns the soundings into the floor under the hull: one point is a
-flat floor, two (or a line of them) a slope along that line, three or more a least-squares
-plane. It never extrapolates past the deepest or shallowest sounding. Its uncertainty is
-the plane's fit residual plus the slope times the position's sigma, so a steep floor under a
-poorly known position is honestly uncertain.
+flat floor, a line of them is straight from each to the next, and more are the triangles between
+them. **Sound where the floor bends**, on both sides: a pool is flat, slopes and is flat again, and one
+plane through SAUVC's was 0.30 m off at the bend. Past the surveyed ground it is the depth at the
+nearest edge. Its uncertainty is a sounding's 3 cm plus the slope times the position's sigma.
 
-The survey is used only once localization gives a real pool position: the heading anchored
-**and** at least one prop position fix fused (`LocalizationState.anchored` and `fixes > 0`).
-An anchor alone turns the axes but leaves the origin where the filter started; reading the
-survey there would be a confident wrong floor. Before that, flow scales on the middle of the
-soundings with their spread as its uncertainty (`survey, no position`).
+Where the hull is comes from localization, once its heading is anchored **and** at least one prop
+position fix is fused (`LocalizationState.anchored` and `fixes > 0`). Until then it comes from the
+manager, which lays the pool on the hull's own way by the floor's tiles and every prop seen
+(`/arati/around`). With neither, flow scales on the middle of the soundings with their spread as its
+uncertainty (`survey, no position`). When the tiles cannot be read (nearer than about 0.6 m to 27 cm
+tiles, or in hard sun), the last read stands, moved by what the survey says the floor did since.
 
 **Measure `tile_m` carefully: every height scales with it.** Grout centre to grout centre,
 across ten tiles with a tape and divided by ten, on both axes. If the two differ the tiles
@@ -184,3 +185,6 @@ measured), on the axes the hull was armed on, bow towards the gate, or as `start
 right: they lie square to the walls, so draw +x along them (`arati_control/pool_direction.py`; the log says `by its tiles the pool lies ... deg`). `arati.where(name).told` says so, `arati.search(name, how='last_seen')`
 turns and swims to it, and the board is given it for a flight to that thing. The first sighting takes its place.
 SAUVC's missions swim through a **measured** gate by the map when it is not in sight, and say so when it never came into sight; one placed by hand is looked for.
+
+**Over the shallow end swim higher.** Less than 0.6 m over the floor the bottom camera refuses two pictures in three, and a measured leg of 4 m ends 0.4 m off
+(ledger 219, simulated). A leg that has to go there is swum at the depth that leaves 0.6 m under the hull, and the flare's depth is taken at the flare.
