@@ -46,6 +46,7 @@ GUARDS = (
     'test/test_router_waits_for_an_armed_board.py',
     'test/test_deploy_ships_what_packages_install.py',
     'test/test_every_tool_is_indexed.py',
+    'test/test_no_ask_is_lost.py',
     'test/test_every_camera_matrix_reader_removes_the_lens.py',
     'test/test_published_test_counts_are_the_last_run.py',
     'test/test_dependabot_respects_numpy_one.py',

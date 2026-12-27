@@ -32,7 +32,11 @@ yourself.
    **rerun from step 4**. Do not proceed on a fix you have not re-verified.
 6. Pass → fresh-eyes review, `/simplify`, read the final diff end to end, rerun the
    oracle once more.
-7. State what is still uncertain. There is almost always something.
+7. **Look at it yourself**, at full size, as the owner will see it: the film of the run from two sides, the page on a desktop and a phone, the picture.
+   Every simulated final before 27 December 2026 was withdrawn because nobody had looked: the hull swam through the flares.
+8. **Land it.** Nothing is done on a branch: pull request, every check green, merged; `python3 tools/ci/landing.py` no longer lists it. Then
+   `python3 .claude/hooks/asks.py close BEAD --proof "#945, ledger 205"`: a task that was asked for closes only with its proof.
+9. State what is still uncertain. There is almost always something.
 
 Completion claims go through `superpowers:verification-before-completion`. Do not
 restate its rules here — invoke it.
