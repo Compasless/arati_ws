@@ -11,6 +11,7 @@ hull's own heading and way, so nothing here is smoothed, coasted or held.
 """
 from __future__ import annotations
 
+import collections
 import math
 import time
 from typing import NamedTuple, Optional
@@ -69,6 +70,7 @@ class Teller:
         self.wanted: str = ''
         self.numbers: dict[str, int] = {}
         self._last: dict[str, tuple] = {}       # name -> (when, middle x, middle y)
+        self._tall: dict[str, collections.deque] = {}      # name -> (when, share of the picture's height), the last pictures
         self._given = 0
 
     def number(self, name) -> int:
@@ -105,6 +107,16 @@ class Teller:
 
     def names(self) -> dict:
         return {n: name for name, n in self.numbers.items()}
+
+    def looked(self, boxes, tall: float, when: float) -> None:
+        """How tall each name stood in this picture, told to the board or not. `tall`: the picture's height, px."""
+        if tall > 0.0:
+            for name, _, _, _, h, *_ in boxes:
+                self._tall.setdefault(str(name).strip().lower(), collections.deque(maxlen=600)).append((when, min(1.0, h / tall)))
+
+    def tallest(self, name, since: float) -> float:
+        """The most of the picture's height that `name` filled since then, 0 when no picture had it."""
+        return max((share for when, share in list(self._tall.get(str(name).strip().lower(), ())) if when >= since), default=0.0)
 
     def last_told(self, name) -> str:
         """When this thing was last told, in words, for a move that did not find it."""

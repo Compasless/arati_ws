@@ -80,7 +80,7 @@ class AroundMixin:
         """Where `name` stands by the best there is, nearest first: the map of the run; else the place the board keeps, for a thing seen from
         so far that the map is not sure of it yet; else the surer of where it was glimpsed and let go of, and the pool's map, where nobody has seen it. A flare 12.1 m off was looked for
         for 90 s, and another run over on the way, while the board had it at 12.2 (simulated, 2026-12-26)."""
-        known = self.around(name, marked=None)
+        known = [s for s in self.around(name, marked=None) if s.mark != 'empty']
         if known:
             return known
         name, got, here = str(name).strip().lower(), self.around_now(), self.travel()

@@ -126,6 +126,8 @@ class SeenMixin:
         if optics is None:
             return 'no calibration (CameraInfo.k)'
         wide, tall = state.image_size()
+        if cam == 'forward':
+            self.arati.seen.looked(boxes, float(tall), taken)
         # From above a round thing of a known size is placed by any edge of it.
         whole = [b for b in boxes if (cam == 'downward' and mouth_for(b[0]) > 0.0) or not cut_off(b[1], b[3], wide, EDGE_MARGIN)]
         make = self._from_above if cam == 'downward' else self._from_behind
@@ -256,7 +258,7 @@ class SeenMixin:
             most = max((k.hits for k in of), default=0)
             # Of several the nearest, but not one seen far less often, nor one where the hull is: a gate's post read as the red flare
             # had been put 0.1 m off, and the board was there at once, 7 m from the flare (simulated, 2026-12-26).
-            of = [k for k in of if k.hits >= OFTEN * most and (one != key or k.mark not in ('done', 'avoid')
+            of = [k for k in of if k.hits >= OFTEN * most and (one != key or k.mark not in ('done', 'avoid', 'empty')
                                                                and math.hypot(k.x - path.x, k.y - path.y) > HULL_M)]
             has = kept.get(one)
             if of:
@@ -310,6 +312,8 @@ class SeenMixin:
         around = self._around_map(self._flow_path)
         if run == around.run and around.mark(number, mark):
             thing = next(k for k in around.things if k.number == number)
+            if mark == 'empty':                     # the board forgets the place as well, and begins again with what is seen next
+                self.arati.seen.renew(thing.name)
             self.get_logger().info(f'[SEEN ] {thing.name} at {thing.x:.1f}, {thing.y:+.1f} m on the path: {mark or "no mark"}')
 
     def _from_behind(self, cam, optics, number, box):

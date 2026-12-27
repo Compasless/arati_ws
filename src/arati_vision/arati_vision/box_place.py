@@ -115,7 +115,11 @@ def round_below(rect, K_rect, box, height_m: float, roll: float, pitch: float, r
     return ahead, aside, sd_ahead, sd_aside
 
 
-BOX_SD = 0.008          # slope: what an edge of a found box is off by, 6 px of a 1280 px picture
+# Slope: what an edge of a found frame is off by, from 13 000 boxes of 17 simulated flights. Its foot is exact. Its sides are, too, until the frame's
+# near side leaves the picture: the box then goes by the blue markers under the corners, and is up to 0.1 off.
+FOOT_SD, SIDE_SD, SIDE_CUT_SD = 0.004, 0.015, 0.08
+PIPE_M = 0.03           # a floating pipe is seen by its lowest line, 1 to 5 cm under the surface by how fat it is and what hangs on it
+AFLOAT_SD_M = 0.036     # that, and a depth zeroed 3 cm off: afloat, the hull read 0.10 to 0.17 m (2026-12-15)
 
 
 def afloat_above(rect, K_rect, box, depth_m: float, roll: float, pitch: float, side_m: float, size=None):
@@ -126,9 +130,12 @@ def afloat_above(rect, K_rect, box, depth_m: float, roll: float, pitch: float, s
     doubt. An edge of the picture taken for the frame's own put the square 1 m too far (simulated, 2026-12-27). `depth_m`: the lens under the surface.
     """
     cx, cy, w, h = (float(v) for v in box)
+    depth_m -= PIPE_M
     if not (depth_m > 0.0 and w > 0.0 and h > 0.0):
         return None
     wide, high = size or (0.0, 0.0)
+    side = SIDE_CUT_SD if size and cy - h / 2 < 4.0 else SIDE_SD
+    sd_edge = np.array([side, side, FOOT_SD, FOOT_SD])
     ends = [[cx - w / 2, cy], [cx + w / 2, cy], [cx, cy - h / 2], [cx, cy + h / 2]]
     if size:
         ends = np.clip(ends, 0.0, size)
@@ -168,26 +175,26 @@ def afloat_above(rect, K_rect, box, depth_m: float, roll: float, pitch: float, s
     for _ in range(10):
         now = looks(p)
         J = np.stack([(looks(p + d) - now) / 1e-4 for d in np.eye(2) * 1e-4], -1)
-        J, off = np.nan_to_num(J), np.nan_to_num(seen - now)
+        J, off = np.nan_to_num(J) / sd_edge[:, None], np.nan_to_num(seen - now) / sd_edge
         A = J.transpose(0, 2, 1) @ J + 1e-7 * np.eye(2)
         step = np.linalg.solve(A, J.transpose(0, 2, 1) @ off[..., None])[..., 0].clip(-1.0, 1.0)
         p = p + step
         if np.abs(step).max() < 0.02:
             break
-    off = seen - looks(p)
+    off = (seen - looks(p)) / sd_edge
     worst = np.where(np.isfinite(off).all(1), np.abs(off).max(1), np.inf)
-    if worst.min() > 0.03:                                  # no frame of this size looks so: the box is of something else
+    if worst.min() > 5.0:                                   # no frame of this size looks so: the box is of something else
         return None
-    chi = np.where(np.isfinite(worst), (np.nan_to_num(off) ** 2).sum(1), np.inf) / BOX_SD ** 2
+    chi = np.where(np.isfinite(worst), (np.nan_to_num(off) ** 2).sum(1), np.inf)
     sure = np.exp(-(chi - chi.min()) / 2)
     sure /= sure.sum()
     ahead, right = sure @ p
     if ahead < 0.5:
         return None
-    spread = ((p - [ahead, right]).T * sure) @ (p - [ahead, right]) + np.tensordot(sure, np.linalg.inv(A) * BOX_SD ** 2, 1)
+    spread = ((p - [ahead, right]).T * sure) @ (p - [ahead, right]) + np.tensordot(sure, np.linalg.inv(A), 1)
     r = math.hypot(ahead, right)
-    # 0.7 degrees of lean nobody told us of, and a depth zeroed 3 cm off: afloat, the hull read 0.10 to 0.17 m (2026-12-15).
-    along, across = 0.05 + math.hypot(math.radians(0.7) * (r ** 2 + depth_m ** 2) / depth_m, 0.03 * r / depth_m), 0.05 + 0.02 * r
+    # 0.7 degrees of lean nobody told us of, and the depth's own doubt.
+    along, across = 0.05 + math.hypot(math.radians(0.7) * (r ** 2 + depth_m ** 2) / depth_m, AFLOAT_SD_M * r / depth_m), 0.05 + 0.02 * r
     c, s = ahead / r, right / r
     sd = math.sqrt(spread[0, 0] + (along * c) ** 2 + (across * s) ** 2), math.sqrt(spread[1, 1] + (along * s) ** 2 + (across * c) ** 2)
     return (float(ahead), float(right), *sd) if max(sd) < 0.5 * max(r, 2.0) else None

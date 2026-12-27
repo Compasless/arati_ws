@@ -34,7 +34,7 @@ class Hull:
 
     def __init__(self, ends=('past',), sees=True, known=False, finds=False, clear=None):
         self.ends, self.sees, self.known, self.finds, self.clear = list(ends), sees, known, finds, clear
-        self.sent, self.rows, self.log = [], [], Log()
+        self.sent, self.rows, self.log, self.fills, self.marks = [], [], Log(), [], []
 
     def _detector_node(self, **_k):
         return 'node'
@@ -80,7 +80,10 @@ class Hull:
             raise MoveFailed('denied (TARGET needs DEPTH_HOLD and fresh velocity)', R.DENIED)
         if not isinstance(end, str):
             raise MoveFailed('the board said no', end)
-        return type('G', (), {'message': f'go_to_seen: completed{", touched" if end == "touched" else ""}'})()
+        return type('G', (), {'message': f'go_to_seen: completed{", touched" if end == "touched" else ""}', 'fill_frac': self.fills.pop(0) if self.fills else 1.0})()
+
+    def mark(self, place, what):
+        self.marks.append((place, what))
 
     def move_distance(self, target, speed_mps, timeout):
         self.sent.append(('back', target))
@@ -246,3 +249,26 @@ def test_what_the_picture_cuts_off_is_turned_to_before_the_board_is_sent_to_it()
     assert moves[0] == 'turn until whole' and len(moves) == 2
     hull = Hull()
     assert _VisionDSL(hull).over('drum_blue') and 'turn until whole' not in hull.sent
+
+
+def _place(ahead):
+    from arati_planner.dsl_around import Stands
+    return Stands('flare_red', ahead, 0.0, 0.3, 2.0, 8, '', 5, 0.0, 0.0)
+
+
+def test_a_place_with_no_pole_is_no_hit(vision):
+    """9.6 m from the red flare nothing stood where the map had it, and the mission went on as if it had been gone into (simulated, 2026-12-26)."""
+    hull = Hull(['past', 'past'])
+    hull.fills, hull.around = [0.65, 1.0], lambda name, marked=None: [_place(-0.4), _place(9.0)]
+    assert vision(hull).touch('flare_red'), 'the pole filled the picture the second time'
+    assert hull.marks == [(_place(-0.4), 'empty')], 'the place it is at is given up, and no other'
+    hull = Hull(['past', 'touched'])
+    hull.fills, hull.around = [0.0, 0.0], lambda name, marked=None: []
+    res = vision(hull).touch('flare_red')
+    assert not res and ('back', -0.8) not in hull.sent, 'and a jolt alone does not make it one: a gate is a pole too'
+
+
+def test_a_gate_or_a_drum_is_not_asked_to_fill_the_picture(vision):
+    hull = Hull()
+    hull.fills = [0.1]
+    assert vision(hull).through('final_gate')
