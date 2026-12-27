@@ -34,3 +34,10 @@ imu_to:
   downward_cam: [0.010, 0.001, 0.119]   # CAD: lens over the 70 mm window, 119 mm below the board
   forward_cam: [0.308, 0.001, 0.054]    # CAD: behind the 65 mm window at the bow tip, 30 mm deep housing
   baro: [0.010, 0.001, 0.119]           # owner: beside the lens in its pane, at its height
+
+# Every mission zeroes its depth with the hull afloat, and the barometer is under water then: "0.72 m" is 0.87 m for it. The hull floating
+# untouched after a run read 0.10 to 0.17 m (first untethered day, 2026-12-15, srot-integration.md), and it is a hand's width above the lowest
+# point of a hull that floats with its back awash. A lens is then where `lens_under_m` says. Without it the Surfacing Square was placed 9 % too
+# near, and a sounded floor 0.15 m too far down (simulated, 2026-12-27). To close it: float the hull still, zero it dry beside it, read it.
+afloat:
+  baro_depth_m: 0.15

@@ -322,11 +322,12 @@ class SeenMixin:
         return seen.by_bearing(number, got.bearing if got else box_bearing(*optics, cx, cy), far, self._lens(cam), range_sd=sd)
 
     def _afloat(self, cam, optics, number, box, side):
+        from arati_localization import frames
         lean = self.fc.get_attitude()
         if lean is None:
             return 'the board says no attitude'
         lens, pitch = self._lens(cam), math.radians(lean['pitch'])
-        under = -float(lean.get('depth', math.nan)) - math.sin(pitch) * lens[0]
+        under = -float(lean.get('depth', math.nan)) + (frames.load().lens_under_m(cam) or 0.0) - math.sin(pitch) * lens[0]
         size = self._vision_state_for(cam, preflight=False).image_size()
         at = afloat_above(*optics, box[1:5], under, math.radians(lean['roll']), pitch, side, size) if under > 0.3 else None
         if at is None:

@@ -39,7 +39,7 @@ def height_above_floor(pool_depth_m: float, depth_m: float,
     the lens is a fixed SCALE error on every velocity and every distance: a lens
     10 cm below the port at 0.7 m reads 14 % long. `lens_below_baro_m` is that
     gap, body FRD (positive = lens LOWER, i.e. nearer the floor), from
-    `frames.Offsets.baro_to_downward_cam_z()`. None = NOT MEASURED, and the
+    `frames.Offsets.lens_under_m()`, with the barometer's own depth when it was zeroed afloat. None = NOT MEASURED, and the
     baro height is returned unchanged -- the old behaviour, which the manager's
     `sensor_offsets` health line reports as DEGRADED. It is not a zero.
 

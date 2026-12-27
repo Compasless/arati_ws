@@ -186,7 +186,8 @@ def afloat_above(rect, K_rect, box, depth_m: float, roll: float, pitch: float, s
         return None
     spread = ((p - [ahead, right]).T * sure) @ (p - [ahead, right]) + np.tensordot(sure, np.linalg.inv(A) * BOX_SD ** 2, 1)
     r = math.hypot(ahead, right)
-    along, across = 0.05 + math.radians(0.7) * (r ** 2 + depth_m ** 2) / depth_m, 0.05 + 0.02 * r     # 0.7 degrees of lean nobody told us of
+    # 0.7 degrees of lean nobody told us of, and a depth zeroed 3 cm off: afloat, the hull read 0.10 to 0.17 m (2026-12-15).
+    along, across = 0.05 + math.hypot(math.radians(0.7) * (r ** 2 + depth_m ** 2) / depth_m, 0.03 * r / depth_m), 0.05 + 0.02 * r
     c, s = ahead / r, right / r
     sd = math.sqrt(spread[0, 0] + (along * c) ** 2 + (across * s) ** 2), math.sqrt(spread[1, 1] + (along * s) ** 2 + (across * c) ** 2)
     return (float(ahead), float(right), *sd) if max(sd) < 0.5 * max(r, 2.0) else None

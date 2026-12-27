@@ -196,12 +196,13 @@ def test_the_shipped_frames_file_loads_and_says_what_is_missing():
 
 def test_the_shipped_lever_arm_and_baro_are_the_ledgers_cad_numbers():
     """measured-bars 130: the lens 119 mm below the board's IMU, the Bar30 at its
-    height, so the flow scale carries no baro-to-lens gap."""
+    height; both 0.15 m under when depth is zeroed afloat (0.10 to 0.17 m read in water, 2026-12-15)."""
     from arati_localization import frames
     o = frames.load()
     assert o.downward_cam == (0.010, 0.001, 0.119)
     assert o.baro == (0.010, 0.001, 0.119)
-    assert o.baro_to_downward_cam_z() == 0.0
+    assert o.lens_under_m('downward') == 0.15
+    assert o.lens_under_m('forward') == pytest.approx(0.085)
     assert o.forward_cam == (0.308, 0.001, 0.054)       # measured-bars 153
     assert o.unmeasured() == []
 
