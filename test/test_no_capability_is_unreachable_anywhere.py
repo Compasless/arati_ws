@@ -86,6 +86,11 @@ WIRED: dict = {}
 # NOT wired, ON PURPOSE, each with the consumer it needs. A row here is a debt
 # with a name, not a silent gap. Same contract as the vision register.
 DEFERRED = {
+    'arati_planner/arati_planner/flare_verdict.py': (
+        'The camera verdict on a flare pass (hit, missed, not sure), from the last forward-camera box before the nose '
+        'reached the flare. Its consumer is the sauvc_full mission flares() and touch(), which need a per-flare sighting '
+        'history that the vision DSL does not expose yet. Simulated finals: it says not sure on nearly every pass, so it '
+        'cannot replace the board estimate by itself. Waits for that history.'),
     'arati_control/arati_control/hydrodynamics.py': (
         'computes the added-mass coefficients and the 8.0-13.6 kg mass band that '
         '`hull_geometry.yaml` cites, from the hull shape alone. No control '
