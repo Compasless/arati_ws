@@ -1,0 +1,9 @@
+# The same props and the Surfacing Square (a white frame afloat, its blue markers under it), for the last leg of the final only:
+# missions/sauvc_full.py switches to it there. YOLOv8s, the shipped detector taught 5 passes more on pack v5, the last weights.
+# Exam aceefad127 (real pools none of its pictures come from): AP 0.840 (0.810 to 0.872), 0.024 less than gate_flare_drum_ball_v8s_dec26,
+# most of it flares, so that one keeps the rest of the run. The square it knows from arati_sim's pictures ALONE: no real one has been seen.
+# There: 92 of 93 out to 9 m in arenas it had not seen; 37 boxes too many in 169 pictures, most of them a second one round the same square.
+names: {0: gate, 1: flare, 2: flare_orange, 3: drum, 4: ball, 5: surfacing_square}
+recommended_conf: 0.45          # at 0.43 it makes up one box in ten pictures of real pools; 95 of 100 squares found score above 0.54
+colours: gate_flare_drum_ball_v8s_dec26_hue.onnx
+calls: {gate: [final_gate, qual_gate], flare_orange: orange_flare}

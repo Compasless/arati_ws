@@ -261,3 +261,16 @@ def test_the_square_is_gone_to_and_looked_for_only_when_it_was_not_seen(monkeypa
     said = [(what, ok) for n, what, ok in pool.notes if n == 'surfacing_square']
     assert said == [] if says is None else len(said) == 1 and says in said[0][0] and said[0][1]
     assert not does or 'surfacing_square' in pool.did('set_classes')[-1][1][0]
+    assert not does or pool.did('set_model')[-1][1][0] == CFG.SAUVC_SQUARE_MODEL
+
+
+def test_a_final_started_without_the_squares_model_still_goes_there_by_the_map():
+    """Somebody forgot it in the launch: the switch is refused, and that is said, not raised through the last leg."""
+    pool = Pool(ALL)
+    pool.known.add('surfacing_square')
+
+    def refused(name, **_):
+        raise RuntimeError(f'{name}: not in the registry')
+    pool.set_model = refused
+    sauvc_full.to_the_square(pool)
+    assert 'over' in pool.sent and any('no model' in what for n, what, _ in pool.notes if n == 'surfacing_square')

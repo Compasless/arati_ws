@@ -17,6 +17,7 @@ from arati_planner.missions.competition_config import (
     SAUVC_MAX_DEPTH_M,
     SAUVC_RESERVE_S,
     SAUVC_RUN_BUDGET_S,
+    SAUVC_SQUARE_MODEL,
 )
 from arati_planner.missions.sauvc_navigation import gate, start
 from arati_planner.swim import go_on, turn_by
@@ -54,6 +55,10 @@ def to_the_square(arati) -> None:
     at = arati.where(SQUARE)
     if not (at.told or at.known):
         return
+    try:
+        arati.set_model(SAUVC_SQUARE_MODEL)
+    except RuntimeError as why:              # not started with it: the map alone then, as before there was one
+        arati.note(SQUARE, f'by the map alone, the camera has no model for it: {why}')
     arati.set_classes([SQUARE, *SAUVC_KEEP_CLEAR])
     res = arati.vision.over(SQUARE, duration=120)
     if not res and not arati.where(SQUARE).known and arati.search(SQUARE, how='look', seconds=20):

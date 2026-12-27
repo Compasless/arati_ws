@@ -127,14 +127,15 @@ props:
            answer."
 
   surfacing_square:
-    detect_class: ""
+    detect_class: surfacing_square
     measured: false
     note: "200 x 200 cm PVC frame floating on the surface, held by a line, blue
            markers hanging ~30 cm below it. Next to the qualification gates, at
            the main arena's shallow edge (floor ~1.66 m). +20 for surfacing
-           inside it without touching any side, after Navigation. NO model
-           emits a class for it: reachable only from this position until one
-           does."
+           inside it without touching any side, after Navigation.
+           The final's last leg switches to a model that knows it, from
+           simulated pictures alone; without that model it is reached only
+           from this position."
 
 # Where the rulebook says each prop MAY be, for an operator's map: zones, not
 # positions, so nothing that steers reads them (course_map.ZONE_KEYS); the
