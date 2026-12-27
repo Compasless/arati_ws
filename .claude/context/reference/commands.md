@@ -359,6 +359,7 @@ Run with `ros2 run arati_planner mission <name>`. A model marked *not shipped* i
 | `demo_move_see` | minimal open-loop + vision demo (two-verb). | — | `move_back`, `move_forward`, `set_depth`, `yaw_left` |
 | `demo_pursue` | torpedo-style approach using align() then move(). | — | `move_back`, `move_forward`, `set_depth`, `stop`, `yaw_right` |
 | `demo_square` | the classic shakedown mission. | — | `move_forward`, `pause`, `set_depth`, `yaw_right` |
+| `go_to_check` | each way of going to a thing by its name, once, and how far from it the hull stopped. | `gate_flare_drum_ball_v8s_dec26` | `pause`, `set_depth` |
 | `line_check` | how true a line is swum: a loop back to the start by points, then a way drawn on the pool map. | — | `follow`, `pause`, `set_depth` |
 | `localization_check` | is localization working, stage by stage, in water. | — | `pause`, `set_depth` |
 | `out_and_back` | dive, swim straight, turn clockwise, swim back. Control only. | — | `move_forward`, `set_depth`, `yaw_right` |
