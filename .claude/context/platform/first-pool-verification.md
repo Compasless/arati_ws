@@ -104,11 +104,11 @@ mission ends on `surface()`, and `test_surface_is_the_last_motion_of_every_missi
 holds that for every mission in the package. Rakibul's timed JSON files
 (`docs/timed-water-test.md`) are the same verbs from Bondor.
 
-## The finals mission, step by step (firmware revision 30)
+## The finals mission, step by step
 
-All of it has flown in the simulator, to every line of the scoresheet (208 points, arena 2), and none of it in water (measured-bars 171 to 177). One step a dive, tether on, someone at the kill switch, the outside
+The simulator has flown all of it, but every simulated score before 27 December is withdrawn (Galena 197), and none of it has run in water (measured-bars 171 to 177). One step a dive, tether on, someone at the kill switch, the outside
 camera running. **A step that fails ends the ladder there**: the next one stands on it. Before the first: `connect --params-out`, flash the latest
-`esp32-icm-arati`, and `bringup_check` says 30.
+`esp32-icm-arati`, and `bringup_check` reads the revision the board reports; the host is built for 33 (`FW_BEHAVIOUR_REV` in `srot_protocol.py`).
 
 | step | do | passes when | if not |
 |---|---|---|---|
