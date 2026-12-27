@@ -454,6 +454,7 @@ function mapTools(s, redraw) {
   const send = async (cmd, fields, op = "map") => {
     const who = readName();
     if (!who) { say.textContent = "type your name first (Keys, or the Control Center)"; return false; }
+    hereIs(who);                                        // at the page: what is started here goes on while it is open
     try {
       const res = await callAny("/arati/batighor/operate", { who, op, cmd, fields_json: JSON.stringify(fields), mission: "", confirms: [] });
       say.textContent = res.message;

@@ -24,20 +24,6 @@ const ANYONE = ["stop", "surface", "disarm"];
 // commands.py; stop is the board's brake, which older firmware coasts.
 const DOES = { stop: "brake", surface: "brake, then surface", disarm: "motors off" };
 
-// The heartbeat belongs to this browser, not to one panel. Opening another
-// view unmounts the Control Center; a beat kept in the panel stopped with it,
-// and 3 s later the verb its operator had sent was cancelled (seen in the
-// desktop app, 2026-11-21). Kept here it lives as long as the page: a closed
-// tab, a dead laptop or a dropped link still end it. It calls through
-// whichever Batighor panel is mounted (common.js callAny).
-const BEAT = { who: "" };
-function beat() {
-  if (!BEAT.who) return;
-  callAny(SERVICE, { who: BEAT.who, op: "heartbeat", cmd: "", fields_json: "{}", mission: "", confirms: [] })
-    .catch(() => { /* a missed beat is crew.py's to judge */ });
-}
-setInterval(beat, 1000);
-
 // Two panels from one: the Control Center drives the vehicle (the keys, who
 // is here, a verb, a mission, the log), and Detectors chooses the live camera
 // and tunes the detectors. As one panel it needed 1042 px and showed a
@@ -341,7 +327,7 @@ function initPanel(context, kind = "ControlCenter") {
 
   // -- drawing --------------------------------------------------------
   function draw() {
-    BEAT.who = readName();         // the kept name: one half typed is nobody
+    hereIs(readName());            // the kept name: one half typed is nobody
     const named = me() !== "";
     const here = state.here || [];
     crewLine.replaceChildren(...[
