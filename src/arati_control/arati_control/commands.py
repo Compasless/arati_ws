@@ -41,6 +41,7 @@ COMMANDS = {
                     'and verify it took (a silent refusal looks like success).',
         'fields':   ['target_name', 'timeout'],
         'defaults': {'timeout': 8.0},
+        'required': ['target_name'],
     },
 
     # ---- State read-outs ------------------------------------------- #
@@ -137,6 +138,8 @@ COMMANDS = {
         'fields':   ['way', 'speed_mps', 'timeout', 'target', 'bow', 'avoid'],
         'defaults': {'speed_mps': 0.3, 'timeout': 120.0, 'bow': 'along', 'avoid': False},
         'required': ['way'],
+        # Not given is not 0: sent on as 0.0 it was a depth, and every line swum without one came up to the surface (BUGS.md B-225).
+        'optional': ['target'],
     },
     'go_to': {
         'help':     'Drive to pool point (x_m, y_m) on the localization estimate: '
@@ -196,11 +199,13 @@ COMMANDS = {
         'help':     'Drive forward for `duration` s at `gain` percent thrust.',
         'fields':   ['duration', 'gain', 'settle'],
         'defaults': {'gain': 80.0, 'settle': 0.0},
+        'required': ['duration'],
     },
     'move_back': {
         'help':     'Drive backward for `duration` s at `gain` percent thrust.',
         'fields':   ['duration', 'gain', 'settle'],
         'defaults': {'gain': 80.0, 'settle': 0.0},
+        'required': ['duration'],
     },
 
     # ---- Left / right ---------------------------------------------- #
@@ -208,11 +213,13 @@ COMMANDS = {
         'help':     'Strafe left for `duration` s at `gain` percent thrust.',
         'fields':   ['duration', 'gain', 'settle'],
         'defaults': {'gain': 80.0, 'settle': 0.0},
+        'required': ['duration'],
     },
     'move_right': {
         'help':     'Strafe right for `duration` s at `gain` percent thrust.',
         'fields':   ['duration', 'gain', 'settle'],
         'defaults': {'gain': 80.0, 'settle': 0.0},
+        'required': ['duration'],
     },
 
     'move_arc': {
@@ -438,7 +445,7 @@ def fields_for(cmd, request, *, runtime_defaults=None):
 
         1. `runtime_defaults[field]` if set  (live ROS-param override)
         2. `spec['defaults'][field]` if set  (hardcoded fallback)
-        3. leave the rosidl zero on the kwargs
+        3. an 'optional' field is left out: the method's own default is what not giving it means
 
     `runtime_defaults` is the manager's `vision.*` ROS-param snapshot
     (or None). It lets pool operators tune `vision.kp_yaw` etc. with
@@ -479,6 +486,8 @@ def fields_for(cmd, request, *, runtime_defaults=None):
                 value = runtime_defaults[field]
             elif field in spec_defaults:
                 value = spec_defaults[field]
+            elif field in spec.get('optional', ()):
+                continue                    # the method's own default says what leaving it out means
         if isinstance(value, (float, int)) and not math.isfinite(value):
             raise ValueError(f'{cmd}: non-finite {field} -- refused before dispatch')
         kwargs[field] = value

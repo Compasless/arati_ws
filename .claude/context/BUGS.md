@@ -2357,6 +2357,14 @@ through the real manager. Each is now an if/else with one call per severity;
 Tests: `test_the_board_is_asked_again.py`, `test_lost_stream_rates_are_asked_for_again.py`.
 None of it has run on a board.
 
+### B-225: every line swum without a depth came up to the surface `REPRODUCED 2026-12-27` **FIXED**
+
+`arati.follow(...)` with no depth, from a mission or the command line, swam its line and rose to 0 m on the way. A field nobody gave and that has no default
+was handed to the command as the message's own 0.0, and for `follow` 0 is a depth. The line check planned for the pool would have surfaced in the middle of its
+loop; its film shows the hull there (simulated arena 124), and the referee called it "surfaced". Found by sending every command as an operator types it and
+asking the water (`tools/score_verbs.py` of arati_sim). An optional field that was not given is now left out, a duration or a mode that was not given is refused,
+and a test holds that no field can become a zero in silence (`test_commands.py`).
+
 ### B-224: the gate stood twice on the map, and the board was told of neither `REPRODUCED 2026-12-27` **FIXED**
 
 Simulated arena 126. Swum past at a slant, the gate's range read up to 21 percent short, and the map held it 1.9 m from where it stood, sure of that

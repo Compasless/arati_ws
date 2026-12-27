@@ -26,7 +26,7 @@ def test_no_fields_means_none_given():
 
 @pytest.mark.parametrize('cmd, fields, says', [
     ('move_fwd', '{}', 'unknown verb'),
-    ('move_forward', '{"target": 3}', 'has no field'),            # another verb's field
+    ('move_forward', '{"duration": 3, "target": 3}', 'has no field'),            # another verb's field
     ('move_forward', '{"duration": "2"}', 'must be a number'),
     ('move_forward', '{"duration": true}', 'must be a number'),
     ('move_forward', '{"duration": NaN}', 'must be a number'),
