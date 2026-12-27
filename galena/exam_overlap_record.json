@@ -1,0 +1,29 @@
+{
+  "note": "Written by hand from the output of galena/exam_overlap.py. What a training folder shares with the exam holds for every model that learnt from it, so the models are listed under the folder. A model that is not listed: not known.",
+  "trainings": [
+    {
+      "models": [
+        "yolo11n",
+        "yolov8n"
+      ],
+      "exam": "aceefad127",
+      "training": "holdout/sauvc-finals, train and val (55 479 pictures)",
+      "checked_on": "2026-12-27",
+      "exam_pictures": 921,
+      "same": 167,
+      "near": 195
+    },
+    {
+      "models": [
+        "gate_flare_drum_ball_v8s_dec26",
+        "v8s_v4_long"
+      ],
+      "exam": "aceefad127",
+      "training": "pack v4, train and val (72 146 pictures): the flying model's own training",
+      "checked_on": "2026-12-27",
+      "exam_pictures": 921,
+      "same": 0,
+      "near": 11
+    }
+  ]
+}

@@ -40,11 +40,14 @@ export function text(md, at = "") {
   }
   return out;
 }
-export async function guide(box, { alive }) {
+export async function guide(box, { alive, query, go }) {
   const h = await ask("hailo"); if (!alive()) return;
+  // Opened from a model's page, the commands carry that model's name in place of NAME: the way from this model to the chip.
+  const model = query().model || "", runOf = (r) => (model ? r.replace(/NAME/g, model) : r);
   const from = (s) => (s.bar || s.doc ? src(s.bar || s.doc) : "");
   box.append(...head("From YOLO to the Hailo-8", "Every step from a trained network to boxes on the vehicle, with the command, what it was worth, and the trap that cost us time. The chip is new under water: little of this was written down anywhere."),
-    ...h.steps.map((s, i) => $("section", { class: "step" }, $("span", { class: "num" }, String(i + 1).padStart(2, "0")), $("div", {}, $("b", {}, s.name), s.gain ? $("span", { class: "num soft", style: "margin-left:14px;font-size:13px" }, s.gain) : "", $("p", {}, s.does), s.run ? $("pre", { tabindex: 0 }, s.run) : "", s.trap ? $("p", {}, $("span", { style: "color:var(--amber)" }, "Trap. "), s.trap) : "", from(s)))),
+    ...(model ? [$("p", { class: "note" }, `For ${model}: the commands below have its name in place of NAME. Each one is run from the repository root, on the machine it names.`), $("p", {}, $("a", { href: "/chain", onclick: (e) => { e.preventDefault(); go("chain"); } }, "What the chip measured, and what it costs \u2192"))] : []),
+    ...h.steps.map((s, i) => $("section", { class: "step" }, $("span", { class: "num" }, String(i + 1).padStart(2, "0")), $("div", {}, $("b", {}, s.name), s.gain ? $("span", { class: "num soft", style: "margin-left:14px;font-size:13px" }, s.gain) : "", $("p", {}, s.does), s.run ? $("pre", { tabindex: 0 }, runOf(s.run)) : "", s.trap ? $("p", {}, $("span", { style: "color:var(--amber)" }, "Trap. "), s.trap) : "", from(s)))),
     $("h2", { style: "margin-top:34px" }, "While it runs"), $("p", { class: "sub" }, "What the detector does with the chip in the water, and what each habit was worth."),
     $("div", { class: "card scroll", style: "max-width:1300px" }, $("table", {}, $("thead", {}, $("tr", {}, ["", "worth", "why", ""].map((x) => $("th", {}, x)))), $("tbody", {}, h.running.map((r) => $("tr", {}, $("td", { style: "min-width:190px" }, $("b", {}, r.name)), $("td", { class: "num", style: "text-align:left;min-width:200px" }, r.gain), $("td", { class: "soft" }, r.does), $("td", {}, from(r))))))),
     $("h2", {}, "The whole story"), $("p", { class: "sub" }, "The documents behind this page, as they stand in the repository."), $("div", { class: "row" }, h.documents.map((d) => src(d))));

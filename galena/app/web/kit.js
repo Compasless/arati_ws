@@ -31,7 +31,7 @@ export const PUBLIC = key === "public", BOOK = "https://github.com/Compasless/ar
 export const to = (path, q = {}) => { const all = new URLSearchParams(PUBLIC && path ? { p: path, ...q } : q).toString(); return (PUBLIC ? "./" : `/${path}`) + (all ? `?${all}` : ""); };
 export const file = (path) => (PUBLIC ? { "/hull/hull-viewer.js": "../assets/hull-viewer.js", "/hull/hull.arti": "../assets/cad/hull.arti" }[path] || `.${path}` : path);
 const finds = async (find) => { const all = await (await fetch("./data/words.json")).json(), said = find.toLowerCase().split(/\s+/).filter(Boolean), out = {};
-  for (const [k, text] of Object.entries(all)) if (said.length && said.every((w) => text.toLowerCase().includes(w))) { const at = text.toLowerCase().indexOf(said[0]); out[k] = text.slice(Math.max(0, at - 70), at + 120); } return out; };
+  for (const [k, text] of Object.entries(all)) if (said.length && said.every((w) => text.toLowerCase().includes(w))) { const at = text.toLowerCase().indexOf(said[0]); out[k] = text.slice(Math.max(0, at - 70), at + 120).replace(/\*+|`/g, ""); } return out; };
 export async function ask(path, q) {
   if (PUBLIC && path === "words") return finds(q.find);
   const r = await fetch(PUBLIC ? `./data/${path}${q ? "-" + Object.values(q).join("-") : ""}.json` : `/api/${path}${q ? "?" + new URLSearchParams(q) : ""}`);
@@ -83,7 +83,8 @@ export function lines(series, { w = 760, h = 240, fmt = (v) => num(v, 2), xname 
   const cross = S("line", { y1: T, y2: h - B, stroke: "var(--ink3)", "stroke-width": 1, visibility: "hidden" });
   const ends = series.map((s) => { const i = s.y.findLastIndex(fin); return { s, i, y: Y(s.y[i]) }; }).sort((a, b) => a.y - b.y);
   ends.forEach((e, i) => { if (i && e.y - ends[i - 1].at < 14) e.at = ends[i - 1].at + 14; else e.at = e.y; });
-  return S("svg", { class: "ch", style: `max-width:${Math.round(1.5 * w)}px`, viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": series.map((s) => `${s.name} ends at ${fmt(s.y[s.y.findLastIndex(fin)])}`).join("; ") },
+  // On a phone the chart keeps its size and scrolls sideways, instead of shrinking its words to nothing.
+  return $("div", { class: "scroll" }, S("svg", { class: "ch", style: `max-width:${Math.round(1.5 * w)}px;min-width:780px;display:block`, viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": series.map((s) => `${s.name} ends at ${fmt(s.y[s.y.findLastIndex(fin)])}`).join("; ") },
     clean(lo, hi).map((v) => [S("line", { class: "g", x1: L, x2: w - R, y1: Y(v), y2: Y(v) }), S("text", { x: L - 8, y: Y(v) + 3.5, "text-anchor": "end" }, fmt(v))]),
     clean(x0, x0 + n - 1, 6).filter((v) => Number.isInteger(v)).map((v) => S("text", { x: X(v - x0), y: h - 8, "text-anchor": "middle" }, String(v))),
     S("text", { x: w - R + 8, y: h - 8 }, xname),
@@ -96,7 +97,7 @@ export function lines(series, { w = 760, h = 240, fmt = (v) => num(v, 2), xname 
         const b = ev.target.getBoundingClientRect(), i = Math.round(((ev.clientX - b.left) / b.width) * (n - 1));
         cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
         hint(ev, $("div", { class: "lab" }, `${xname} ${i + x0}`), series.map((s) => $("div", {}, $("span", { class: "key", style: `--k:${s.ink}` }, $("i"), s.name), " ", $("b", { class: "num" }, fmt(s.y[i])))));
-      } }));
+      } })));
 }
 
 // Bars that lie, one baseline. rows: [{name, v, ink?, range?: [lo, hi], more?}]
@@ -143,3 +144,13 @@ const TRUE_INK = [[/orange/, "#f88701"], [/red/, "#ff5a47"], [/yellow/, "#ffd23f
 export const thingInk = (name) => (TRUE_INK.find(([r]) => r.test(String(name))) || [0, "var(--ink)"])[1];
 // How much of something, 0 to 1, as one hue: the sea, from deep to lit.
 export const deep = (v) => `color-mix(in oklab, #5a8dff ${Math.round(6 + 90 * Math.max(0, Math.min(1, v)))}%, #0a0f1c)`;
+
+// A run's name in words: the props it finds and its network with its size, from the name alone. The raw name stays a tooltip.
+const NET = [["yolov8", "YOLOv8"], ["yolo11", "YOLO11"], ["yolo26", "YOLO26"], ["v26", "YOLO26"], ["v8", "YOLOv8"], ["v5", "YOLOv5"]];
+const SIZE = { n: "nano", s: "small", m: "medium", l: "large", x: "extra large" };
+const PROP = ["gate", "flare", "drum", "ball", "shark", "sawfish", "bin", "pipe", "square"];
+export const plainName = (run) => {
+  const low = String(run).toLowerCase(), net = NET.find(([k]) => low.includes(k)), size = low.match(/(?:v8|v26|yolo11|yolov8|v5)([nsmlx])\b/);
+  const props = PROP.filter((p) => low.includes(p)), n = net && size ? `${net[1]} ${SIZE[size[1]]}` : net ? net[1] : "";
+  return [props.join(", ") || String(run).replace(/_/g, " "), n].filter(Boolean).join(" · ");
+};

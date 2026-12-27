@@ -11891,7 +11891,7 @@ other eight are within 8.1 cm. **Realism:** the water, light and hull are fitted
 
 `POS_HOLD` and measured legs run on the downward camera's speed, and the manager sends the board none older than 0.3 s. With the forward
 detector at work the speeds were 0.42 s old, because pictures waited in a queue that stood full. Taking a picture in costs 2.5 ms and
-computing a speed from the last few 21 ms, on Homie's core (`FlowStillMixin._still_work`), and the speed was computed on time while pictures
+computing a speed from the last few 21 ms, on the second PC's core (`FlowStillMixin._still_work`), and the speed was computed on time while pictures
 waited. **Now the pictures go first**: a speed is computed when no other picture waits, or after `LONGEST_S` = 0.24 s, and a picture more than
 `LATE_S` = 0.12 s older than the newest is passed over.
 

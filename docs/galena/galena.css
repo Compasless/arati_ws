@@ -132,7 +132,7 @@ button.prop{min-height:32px}
 svg.ch text.few{fill:#ffffff8c}
 svg.ch text.big{font:700 17px var(--sans);fill:var(--ink)}
 .sight{min-width:760px}
-.sure{display:flex;gap:10px;align-items:center;color:var(--ink3);font-size:13px}.sure input{width:260px}.sure b{color:var(--ink);font-size:16px;min-width:42px}
+.sure{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--ink3);font-size:13px}.sure input{width:260px;max-width:100%;flex:1 1 160px}.sure b{color:var(--ink);font-size:16px;min-width:42px}
 .sticky{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;background:#000d;backdrop-filter:blur(8px);padding:12px 0;margin:18px 0 14px;border-bottom:1px solid var(--rule)}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:30px 0 6px;border-block:1px solid var(--rule)}
 .fact{display:flex;gap:14px;align-items:center;padding:20px 16px 20px 0}.fact b{display:block;font-size:26px;line-height:1.15;font-weight:400}.fact small{font-size:14px;color:var(--ink3)}.fact span{color:var(--ink3);font-size:13px}
@@ -204,3 +204,19 @@ progress::-moz-progress-bar{background:var(--red)}
 @media (max-width:1000px){.stn,.stn.wide .w{grid-template-columns:minmax(0,1fr)}.stn:nth-child(even)>.pic_{order:0}.stn.wide .w .n{grid-column:1;grid-row:auto;text-align:left}.frow{grid-template-columns:minmax(0,1fr) 34px;gap:8px}.frow .dots{grid-column:1/-1;grid-row:2}.ray{display:none}.dive{margin-top:-26px}}
 main:has(.dive){max-width:none}main:has(.dive)>div>:not(.dive){max-width:1568px;margin-left:auto;margin-right:auto}
 @media (max-width:1000px){.stn:nth-child(even):not(.wide){grid-template-columns:minmax(0,1fr)}.deep0 canvas.hull{left:0;width:100%;height:62%}}
+
+
+
+.split{display:grid;grid-template-columns:minmax(200px,270px) minmax(0,1fr);gap:18px}
+@media (max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
+
+#rail .menu{display:none}
+@media (max-width:900px){
+  #rail .menu{display:block;margin-left:auto;padding:8px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--d2);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+  #rail:not(.open)>a.go,#rail:not(.open)>.group,#rail:not(.open)>.foot{display:none}
+  #rail.open{flex-wrap:wrap;overflow:visible;height:auto;max-height:none;padding:8px}
+  #rail.open>a.go{flex:1 1 44%;justify-content:flex-start;white-space:normal;font-size:14px;padding:9px 10px}
+  #rail.open>.group{flex:1 1 100%;padding:10px 4px 2px}
+  #rail.open>.foot{display:block;flex:1 1 100%}
+}
+@media (max-width:900px){select,input,button{max-width:100%}.card,.row,form,label{min-width:0}}

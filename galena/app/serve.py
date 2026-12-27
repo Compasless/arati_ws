@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Galena's app: http://localhost:8792 on this machine, and over Tailscale from anywhere with --tailnet.
 
-    galena/app/serve.py [--port 8792] [--tailnet] [--also homie.local:arati_data/training]
+    galena/app/serve.py [--port 8792] [--tailnet] [--also HOST:arati_data/training]
     galena/app/serve.py --self-test
 
 It shows what store.py reads, runs a model on a picture or a film (eyes.py), starts and stops trainings (train.py) and puts labels right.
@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
+import ipaddress
 import json
 import math
 import mimetypes
@@ -31,6 +33,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import bench  # noqa: E402
 import store  # noqa: E402
 import ledger  # noqa: E402 -- it lies beside the app, where `store` has just made Python look
 
@@ -95,8 +98,11 @@ def get(path: str, q: dict):
     one = lambda k, d='': q.get(k, [d])[0]                                  # noqa: E731
     if path == 'credits':                    # who made each set of pictures, and its licence as its own page states it
         return store.credits()
-    if path == 'training':
-        return store.training()
+    if path == 'training':                  # a run is stoppable here only if this app started it: another's stays as it is
+        out, mine = store.training(), set(asked_for())
+        for r in out['runs']:
+            r['stoppable'] = r['name'] in mine and r['state'] in ('training', 'starting')
+        return out
     if path == 'run':
         there, _, name = one('id').partition('/')
         for where, folder in store.run_folders():
@@ -144,6 +150,12 @@ def get(path: str, q: dict):
         return store.hailo()
     if path == 'machines':
         return store.machines()
+    if path == 'jobs':                      # sets given to people, with progress and who checked them
+        return [store.job_progress(r) for r in store.jobs()]
+    if path == 'who':                       # who did what, newest first
+        return store.who_log()
+    if path == 'can':                       # what this machine can run, said before a button is pressed
+        return can_run()
     raise KeyError(path)
 
 
@@ -161,7 +173,17 @@ def post(path: str, d: dict):
     if path == 'stop':
         return stop(str(d['name']))
     if path == 'labels':
-        return store.save_labels(str(d['at']), d['boxes'])
+        return store.save_labels(str(d['at']), d['boxes'], str(d.get('who') or ''))
+    if path == 'job':
+        return store.give_job(str(d['set']), str(d['person']), str(d.get('who') or ''))
+    if path == 'check':
+        return store.check_job(str(d['id']), str(d.get('who') or ''))
+    if path == 'carry':                     # the boxes of one picture, where they are in the next (optical flow, on the processor)
+        return bench.carry(str(d['src']), str(d['dst']), d['boxes'])
+    if path == 'mark':                      # a check's verdict on one picture: ok or wrong
+        return bench.mark(str(d['set']), str(d['at']), str(d['verdict']), str(d.get('who') or ''))
+    if path == 'export':                    # a pack of the set: who labelled and who checked each picture
+        return bench.export(str(d['set']), str(d['name']), str(d.get('who') or ''))
     if path == 'film':
         return watch(d)
     if path == 'touch':
@@ -170,6 +192,23 @@ def post(path: str, d: dict):
     if path == 'harvest':
         return harvest(d)
     raise KeyError(path)
+
+
+def card_here() -> bool:
+    """Whether this app may use the graphics card. Started with CUDA_VISIBLE_DEVICES empty, it does not: trainings run on the processor."""
+    return os.environ.get('CUDA_VISIBLE_DEVICES', None) != ''
+
+
+@functools.lru_cache(maxsize=1)
+def can_run() -> dict:
+    """Whether this machine has the model library. Asked once: a library import takes seconds, and a page asks on every visit."""
+    try:
+        ok = subprocess.run([python(), '-c', 'import torch, ultralytics'], capture_output=True, timeout=120).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        ok = False
+    why = '' if ok else ('This machine has no model library (torch and ultralytics), so a model cannot look at a film or a picture here, '
+                         'and cannot train. Use the laptop, which has them, or ask the owner to install them.')
+    return dict(models=ok, training=ok, card=card_here(), where=os.uname().nodename, why=why)
 
 
 def watch(d: dict) -> dict:
@@ -245,7 +284,9 @@ def at_work() -> list:
 
 
 def start(d: dict) -> dict:
-    """A training of this machine, as from a shell. What was asked goes into a file, and train.py reads it: --job FILE."""
+    """A training of this machine, as from a shell. What was asked goes into a file, and train.py reads it: --job FILE.
+    A training is started by a named person, and is logged under that name: it costs the card for hours."""
+    who = store.person(d.get("who"))
     known, name = store.training(), str(d.get('name') or '').strip()
     recipe = next((r for r in known['recipes'] if r == d.get('recipe')), None)
     if recipe is None:
@@ -257,7 +298,7 @@ def start(d: dict) -> dict:
         raise ValueError('a name of letters, digits, - and _')
     if any(r['name'] == name for r in known['runs']):
         raise ValueError(f'{name} is there already: another name, or finish that one')
-    if at_work() or any(r['state'] in ('training', 'starting') and r['id'].startswith('here/') for r in known['runs']):
+    if card_here() and (at_work() or any(r['state'] in ('training', 'starting') and r['id'].startswith('here/') for r in known['runs'])):
         raise ValueError('one is training here already: two on one card both take twice as long')
     counts = None
     if pack['kind'] == 'labelled here':                 # a set made here is read through prepare.py: unchecked left out, validation by time
@@ -281,7 +322,8 @@ def start(d: dict) -> dict:
         sets[k] = v
     TRAININGS.mkdir(parents=True, exist_ok=True)
     job = TRAININGS / f'{secrets.token_hex(6)}.json'
-    job.write_text(json.dumps(dict(recipe=recipe, pack=pack['at'], name=name, set=[f'{k}={v}' for k, v in sets.items()]), indent=1))
+    job.write_text(json.dumps(dict(recipe=recipe, pack=pack['at'], name=name, who=who, set=[f'{k}={v}' for k, v in sets.items()]), indent=1))
+    store.who_did(who, f'started the training {name} ({recipe})', pack['name'])
     log = open(job.with_suffix('.log'), 'ab')                               # noqa: SIM115 -- the process owns it
     p = subprocess.Popen([python(), str(store.GALENA / 'train.py'), '--job', str(job)], cwd=store.GALENA, stdout=log, stderr=log, start_new_session=True)
     job.with_suffix('.pid').write_text(str(p.pid))
@@ -311,6 +353,20 @@ def stop(name: str) -> dict:
 
 
 # --- the server ----------------------------------------------------------------------------------------------------------------
+def inside(address: str) -> bool:
+    """This machine, the local network, or the owner's Tailscale network. Nothing from the open internet gets an answer."""
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return False
+    if getattr(ip, 'ipv4_mapped', None):
+        ip = ip.ipv4_mapped
+    return ip.is_loopback or ip.is_private or ip in TAILNET4 or ip in TAILNET6
+
+
+TAILNET4, TAILNET6 = ipaddress.ip_network('100.64.0.0/10'), ipaddress.ip_network('fd7a:115c:a1e0::/48')
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
 
@@ -351,9 +407,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json(dict(error=f'{type(exc).__name__}: {exc}'), 500)
 
     def _ours(self) -> bool:
-        """The page of this server asks, and not another site through the same browser (its name may be made to point here)."""
+        """The page of this server asks, and not another site through the same browser (its name may be made to point here).
+        And only from this machine, the local network or Tailscale: a request from anywhere else is refused before it is read."""
         host = (self.headers.get('Host') or '').rsplit(':', 1)[0].strip('[]')
-        return host in self.server.names
+        return host in self.server.names and inside(self.client_address[0])
 
     def do_GET(self):               # noqa: N802
         url = urlsplit(self.path)
@@ -435,6 +492,27 @@ def tailnet() -> str | None:
     return None
 
 
+def lan() -> str | None:
+    """This machine's address on the local network: the one the default route leaves by, or None."""
+    import socket
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(('192.0.2.1', 9))          # no packet is sent: this only asks which address would be used
+            mine = probe.getsockname()[0]
+    except OSError:
+        return None
+    return mine if ipaddress.ip_address(mine).is_private and not mine.startswith('127.') else None
+
+
+def warm() -> None:
+    """The lists the pages open on, read once at start: a big set takes seconds to list the first time."""
+    sets = store.collections()
+    store.films()
+    can_run()
+    if sets:
+        store.look(sets[0]['at'], '', 0, 60, '')
+
+
 def serve(address: str, port: int, names=()) -> ThreadingHTTPServer:
     server = ThreadingHTTPServer((address, port), Handler)
     server.names = {'localhost', '127.0.0.1', address, os.uname().nodename.lower(), *names}
@@ -468,12 +546,15 @@ def self_test() -> int:
     for path in ('train', 'stop', 'labels', 'film'):
         assert ask(f'/api/{path}', {})[0] == 403, path
     assert ask('/api/look?model=/tmp/any.pt&at=data/x.jpg')[0] == 403, 'a weights file is a program: only ours'
-    code, said = ask('/api/train', dict(recipe='rm -rf', pack='v1', name='x'), **{'X-Galena': KEY})
+    code, said = ask('/api/train', dict(recipe='rm -rf', pack='v1', name='x', who='Self Test'), **{'X-Galena': KEY})
     assert code == 400 and b'no recipe' in said
     code, said = ask('/api/stop', dict(name='../../x'), **{'X-Galena': KEY})
     assert code == 400
+    code, said = ask('/api/export', dict(set='data/x', name='../../x', who='Self Test'), **{'X-Galena': KEY})
+    assert code == 400, 'a pack name that leaves its folder is refused with 400'
     assert plain({'a': [float('nan'), 1.5, (float('inf'),)]}) == {'a': [None, 1.5, [None]]}
-    code, said = ask('/api/train', dict(recipe='v8n', pack='x', name='x', set=dict(weights='/tmp/any.pt')), **{'X-Galena': KEY})
+    code, said = ask('/api/train', dict(recipe='v8n', pack='x', name='x', who='Self Test', set=dict(weights='/tmp/any.pt')), **{'X-Galena': KEY})
+    assert code == 400 and ask('/api/train', dict(recipe='v8n', pack='x', name='x'), **{'X-Galena': KEY})[0] == 400, 'a training needs a person'
     assert code in (400, 403)
     for bad in ('..', '../..', 'nothing'):
         assert ask(f'/api/film?id={bad}')[0] == 404 and ask(f'/view/{bad}')[0] == 404
@@ -509,6 +590,27 @@ def self_test() -> int:
         assert 'bar' not in step or ledger.entry(step['bar']), step['name']
         assert 'doc' not in step or store.document(step['doc']), step['name']
     assert ask('/api/document?path=../../../../etc/passwd')[0] == 404
+    # who did what, and the check: kept in a scratch folder, never in the library
+    import tempfile
+    scratch = pathlib.Path(tempfile.mkdtemp())
+    store.JOB_FILE, store.WHO_LOG = scratch / 'jobs.json', scratch / 'who.jsonl'
+    store.JOB_FILE.write_text(json.dumps([dict(id='j1', set='data/none', name='none', person='Ana', checked_by=None)]))
+    try:
+        store.check_job('j1', 'ana')
+        raise AssertionError('the one who labelled checked their own work')
+    except PermissionError:
+        pass
+    assert store.check_job('j1', 'Ben Cruz')['checked_by'] == 'Ben Cruz', 'another person may check'
+    assert [e['who'] for e in store.who_log()] == ['Ben Cruz'], 'and it is logged under that name'
+    for bad in ('', 'x' * 40, '../etc', 'a;rm'):
+        try:
+            store.person(bad)
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+    # the page is for this machine, the local network and Tailscale: nothing else gets an answer
+    assert inside('127.0.0.1') and inside('192.168.1.20') and inside('10.0.0.4') and inside('100.101.102.103') and inside('::ffff:192.168.1.20')
+    assert not inside('8.8.8.8') and not inside('2606:4700:4700::1111') and not inside('not an address')
     s.shutdown()
     print('galena app: self-test ok')
     return 0
@@ -518,6 +620,7 @@ def main() -> int:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('--port', type=int, default=8792)
     a.add_argument('--tailnet', action='store_true', help='also on this machine\'s Tailscale address: your own devices, and nobody else')
+    a.add_argument('--lan', action='store_true', help='also on the local network address, for the team in the same building: refused from anywhere else')
     a.add_argument('--also', metavar='HOST:FOLDER', help='another machine\'s runs, copied small and often')
     a.add_argument('--self-test', action='store_true')
     o = a.parse_args()
@@ -531,12 +634,18 @@ def main() -> int:
             print('WARNING: no Tailscale address here: only on this machine')
         else:
             at.append(mine)
+    if o.lan:
+        mine = lan()
+        if not mine:
+            print('WARNING: no local network address here: not on the local network')
+        else:
+            at.append(mine)
     if o.also:
         host = o.also.partition(':')[0].rpartition('@')[2]
         there = store.RUNS / 'elsewhere' / host
         there.mkdir(parents=True, exist_ok=True)
         threading.Thread(target=follow, args=(o.also, there), daemon=True).start()
-    threading.Thread(target=lambda: (store.collections(), store.films()), daemon=True).start()       # the library lies on another computer: its lists take seconds the first time
+    threading.Thread(target=lambda: warm(), daemon=True).start()       # can_run imports the model library once, here, not on the first page       # the library lies on another computer: its lists take seconds the first time
     for one in at[1:]:
         threading.Thread(target=serve(one, o.port).serve_forever, daemon=True).start()
     for one in at:

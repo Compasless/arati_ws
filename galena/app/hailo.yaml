@@ -6,12 +6,13 @@ steps:
     gain: "98 to 319 pictures a second"
     bar: 98
     trap: "hailortcli benchmark says what the chip can do with many pictures under way, not how long one takes. Read both."
+    run: hailortcli benchmark NAME.hef
   - name: Train it
     run: "galena/train.py v8s --pack ~/arati_data/training/packs/v4"
     does: "Real pools first, drawn ones at most a tenth. The curve of a training flatters it: only the exam compares."
     doc: "perception/model-pipeline.md"
   - name: Give it its exam before the chip
-    run: "galena/judge.py runs/NAME/weights/best.pt --size 640"
+    run: "galena/judge.py ~/arati_data/training/runs/NAME/weights/best.pt --size 640"
     does: "If the full network misses a prop, the chip will too. Nothing below mends that."
     doc: "perception/model-pipeline.md"
   - name: Export it without its last step
@@ -30,6 +31,7 @@ steps:
     gain: "178 s the first time, 3.5 s from then on"
     bar: 110
     trap: "The network was trained on red, green, blue. Pictures handed over as blue, green, red set the wrong ranges, and nothing reports it."
+    run: tools/bench/hailo_compile.sh NAME --calib-pictures ~/arati_data/training/packs/v4
   - name: Do not let the fine-tune spoil it
     run: "tools/bench/hailo_compile.sh NAME --finetune off"
     does: "The compiler can train the 8-bit network a little further. Once it ran away and nobody was told: the gate's confidence fell by 0.34, and the lock held a fifth of the time. The harness now compares both on pictures neither saw and refuses a loss above 0.10."
@@ -44,6 +46,7 @@ steps:
     does: "NAME.yaml beside the network says what its classes are called and above which score a box counts."
     doc: "perception/hailo-vision.md"
     trap: "Without it nothing is allowed through: an empty answer for every picture, and a pipeline that looks healthy."
+    run: head ~/hailo_work/NAME.yaml
   - name: Put it on the vehicle
     run: "kutum/deploy.sh fh1m@kutum.local"
     does: "NAME.hef and NAME.yaml travel with the workspace. The doctor checks the chip, its driver and the library's version before the switch."
