@@ -120,7 +120,7 @@ It finds a flare, swims into it, and the golf ball falls: 20 points in Singapore
 
 <img src="docs/imgs/readme/sim-final.webp" alt="A whole simulated final from above: from the start round the orange flare, through the gate, into the red, yellow and blue flares, and up three metres beside the surfacing square" width="100%">
 
-A whole simulated final, from before 27 December, on an arena nobody had flown before. **Its score is withdrawn:** the simulator let the hull swim through the flares, and every simulated score before 27 December went with it ([Galena 197](https://compasless.github.io/arati_ws/galena/?p=ledger&n=197)). Finding a gate with its cameras has not been tried in water yet.
+A whole final, on an arena nobody had flown before: no radio, no dropper, and a map only as good as somebody's eye from the deck. It came up beside the square: 95 points, not 115. **Simulated.** Finding a gate with its cameras has not been tried in water yet.
 
 ---
 
@@ -1628,7 +1628,7 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 on: **224 entries, 1,734 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
-**21 of those 224 entries say in their own title that they took an earlier result back or withdrew it.** 10
+**21 of those 224 entries say in their own title that they took an earlier result back.** 10
 more measured an idea and concluded it should stay switched off. The retractions live in the
 same file as the results that stand, in the middle rather than in an appendix:
 

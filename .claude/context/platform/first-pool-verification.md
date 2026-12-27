@@ -106,7 +106,7 @@ holds that for every mission in the package. Rakibul's timed JSON files
 
 ## The finals mission, step by step
 
-The simulator has flown all of it, but every simulated score before 27 December is withdrawn (Galena 197), and none of it has run in water (measured-bars 171 to 177). One step a dive, tether on, someone at the kill switch, the outside
+Whole finals are flown in the simulator (Galena 198; every score from before 27 December 2026 is withdrawn, Galena 197), and none of it in water. One step a dive, tether on, someone at the kill switch, the outside
 camera running. **A step that fails ends the ladder there**: the next one stands on it. Before the first: `connect --params-out`, flash the latest
 `esp32-icm-arati`, and `bringup_check` reads the revision the board reports; the host is built for 33 (`FW_BEHAVIOUR_REV` in `srot_protocol.py`).
 
