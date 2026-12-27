@@ -121,6 +121,20 @@ def demo() -> tuple:
 PICTURES = ('.png',)          # only the guide's own screenshots, which are of public pages (galena/app/web/guide)
 
 
+def credits() -> list:
+    """The sets others published and we use, for their own page: who, which set, where, under what licence. Never where it lies with us."""
+    out = {}                                # by its page: one repository can hold many sets
+    for name, c in store.credits().items():
+        if not c.get('link'):               # ours
+            continue
+        team = str(c['team']).split(' (')[0]
+        site, _, account = team.rpartition(' account ') if ' account ' in team else ('GitHub', '', team)
+        parts = [x for x in c['link'].split('/')[3:] if x]
+        called = parts[1] if 'roboflow' in c['link'] else '/'.join(parts[1:2] + parts[4:]) or name
+        out[c['link']] = dict(team=account, on=site, name=called, link=c['link'], licence=str(c['licence']).split(' (')[0])
+    return list(out.values())
+
+
 def pages(data: bool = False) -> dict:
     """Every file of docs/galena, by its name, as bytes. `data` adds the files made from our own data."""
     out = {}
@@ -134,6 +148,7 @@ def pages(data: bool = False) -> dict:
     as_json = lambda v: (json.dumps(v, ensure_ascii=False, separators=(',', ':'), default=str) + '\n').encode()     # noqa: E731
     read = ledger.read()
     out['data/ledger.json'], out['data/hailo.json'] = as_json(store.book()), as_json(store.hailo())
+    out['data/credits.json'] = as_json(credits())
     for what, rows, field in (('entry', read['entries'], 'key'), ('defect', read['defects'], 'key'), ('revision', read['revisions'], 'n')):
         for row in rows:
             out[f'data/{what}-{row[field]}.json'] = as_json(row)

@@ -9,14 +9,14 @@ import { glyph, mark } from "./glyph.js";
 import { sight, verdict, madeUp, sureness } from "./sight.js";
 import { still } from "./films.js";
 import { howto } from "./howto.js";
-import { scorecard, demo } from "./public.js";
+import { scorecard, demo, thanks } from "./public.js";
 import { scenes as clickScenes } from "./click_scene.js";
 
 const PAGES = [
-  ["", "Overview", home, "route", "Arati"], ["howto", "How to use", howto, "book", "Arati"], ["scorecard", "Models and exam", scorecard, "target", "Arati"], ["demo", "The bench", demo, "frame", "Arati"], ["ledger", "The ledger", all, "book", "Arati"], ["firmware", "Firmware", firmware, "chip", "Arati"], ["defects", "Defects", defects, "spark", "Arati"],
+  ["", "Overview", home, "route", "Arati"], ["howto", "How to use", howto, "book", "Arati"], ["scorecard", "Models and exam", scorecard, "target", "Arati"], ["demo", "The bench", demo, "frame", "Arati"], ["thanks", "Whose pictures", thanks, "film", "Arati"], ["ledger", "The ledger", all, "book", "Arati"], ["firmware", "Firmware", firmware, "chip", "Arati"], ["defects", "Defects", defects, "spark", "Arati"],
   ["see", "What it sees", now, "eye", "Eyes"], ["films", "Any film", films, "film", "Eyes"], ["memory", "Holding on", memory, "lock", "Eyes"], ["chain", "The chip", chain, "stack", "Eyes"],
   ["pictures", "Pictures", label, "frame", "Workshop"], ["clickscene", "Click a scene", clickScenes, "frame", "Workshop"], ["training", "Training", training, "learn", "Workshop"], ["models", "Models", shelf, "stack", "Workshop"], ["exam", "The exam", exam, "target", "Workshop"], ["guide", "YOLO to Hailo", guide, "route", "Workshop"],
-].filter(([path]) => (path !== "demo" && path !== "scorecard") || PUBLIC).filter(([path]) => !PUBLIC || ["", "howto", "ledger", "firmware", "defects", "guide", "scorecard", "demo"].includes(path));
+].filter(([path]) => !["demo", "scorecard", "thanks"].includes(path) || PUBLIC).filter(([path]) => !PUBLIC || ["", "howto", "ledger", "firmware", "defects", "guide", "scorecard", "demo", "thanks"].includes(path));
 const HIDDEN = [["front", "A front", aFront], ["record", "The ledger", all]];
 const page = document.getElementById("page"), rail = document.getElementById("rail");
 let turn = 0, live = false;
