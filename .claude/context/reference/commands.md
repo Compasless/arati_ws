@@ -511,7 +511,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `paused` | `False` |
 | `direct_feed` | `True` |
 | `range_crop` | `False` |
-| `find_flares` | `True` |
+| `find_flares` | `False` |
 | `medium` | `'water'` |
 
 **`arati_vision/flow/flow_node.py`** — 44 parameters
