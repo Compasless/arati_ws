@@ -65,6 +65,12 @@ ros2 launch arati_batighor calibrate.launch.py device_path:=/dev/arati_cam_downw
 overlay and `batighor_operate`, each respawned like every other process; `batighor:=true` in
 `bringup.launch.py` includes it. The deck is started by hand, in a terminal.
 
+## The simulated pool's own page
+
+`http://HOST:8000/sim` exists only while the simulator runs (arati_sim's `homie.sh start` sets `ARATI_SIMULATOR=1`; Kutum never does, and there the path is
+refused). It shows the referee's points as they come and what they are made of, and sets the arena, the water and light, a current (touch the rose), a dead
+sensor, a power cut and a new attempt. Each control is one fixed request to the simulator (`simulator.py`), never a pass-through.
+
 ## Who drives: one pilot, everyone watches
 
 Decided with the owner (bead `arati-102.25.3`). Each job gets the surface that suits it:
@@ -388,5 +394,6 @@ with no summary line shows as *(no summary)* until it gets one.
 | `recording.py` | Recordings started from Batighor's Recording tab, and the missions that keep a blackbox. |
 | `serve.py` | Serve Lichtblick and our layouts to every operator's browser. |
 | `shelves.py` | The vehicle's own files, read only: the missions and the deck. |
+| `simulator.py` | Batighor's simulator mode: while the simulator runs, the operator can choose an arena and a look, set a current, make a |
 | `views.py` | Every Batighor view, from one table: `layouts/*.json` are generated here. |
 <!-- modules:end -->

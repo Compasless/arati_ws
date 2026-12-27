@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 from functools import partial
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from . import simulator
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
@@ -214,12 +215,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def __init__(self, *a, web: Path, layouts: Path, bridge_port: int,
                  default_layout: str, exts: dict, bundle, hull: dict, files: dict,
-                 shelves: dict | None = None, **kw):
+                 shelves: dict | None = None, simulator_on: bool = False, **kw):
         self.web, self.layouts, self.hull, self.files = web, layouts, hull, files
         self.shelves = shelves                     # shelves.SHELVES when None
         self.theme = layouts.parent / 'theme'
         self.exts, self.bundle = exts, bundle      # see make_server
         self.bridge_port, self.default_layout = bridge_port, default_layout
+        self.simulator = simulator_on                # the simulator's pages and controls: off on the vehicle
         super().__init__(*a, **kw)
 
     def log_message(self, fmt, *args):                     # quiet per request
@@ -227,6 +229,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):                                       # noqa: N802
         url = urlsplit(self.path)
+        if self.simulator and self._sim('GET', url.path, b''):
+            return
         if url.path == '/':
             layout = parse_qs(url.query).get('layout', [self.default_layout])[0]
             if not _NAME.match(layout) or not (self.layouts / f'{layout}.json').exists():
@@ -365,7 +369,29 @@ class Handler(BaseHTTPRequestHandler):
     def _refuse(self):
         self._text(HTTPStatus.FORBIDDEN, 'Kutum serves layouts and panels read only\n')
 
-    do_POST = do_PUT = do_DELETE = _refuse                  # noqa: N815
+    def do_POST(self):                                      # noqa: N802
+        # The simulator's controls, and nothing else: a POST anywhere else is refused as on the vehicle.
+        length = int(self.headers.get('Content-Length') or 0)
+        body = self.rfile.read(min(length, 65536))
+        if self.simulator and self._sim('POST', urlsplit(self.path).path, body):
+            return
+        self._refuse()
+
+    do_PUT = do_DELETE = _refuse                           # noqa: N815
+
+    def _sim(self, method: str, path: str, body: bytes) -> bool:
+        """Answer the simulator's paths if they are ours; False leaves the path to the rest of the server."""
+        got = simulator.handle(method, path, body)
+        if got is None:
+            return False
+        status, ctype, data = got
+        self.send_response(status)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(data)
+        return True
 
     def _json(self, path: str, data):
         body = json.dumps({'data': data, 'path': path,
@@ -411,7 +437,8 @@ class Handler(BaseHTTPRequestHandler):
 def make_server(port: int, web: Path, layouts: Path, bridge_port: int,
                 default_layout: str = 'batighor',
                 panels_dir: Path | None = None,
-                shelves_at: dict | None = None) -> ThreadingHTTPServer:
+                shelves_at: dict | None = None,
+                simulator_on: bool | None = None) -> ThreadingHTTPServer:
     """The server; built once, so a panel or the bundle is read at start.
 
     A Lichtblick whose API switch has moved is served without our panels, and
@@ -435,7 +462,7 @@ def make_server(port: int, web: Path, layouts: Path, bridge_port: int,
     return ThreadingHTTPServer(('0.0.0.0', port), partial(
         Handler, web=web, layouts=layouts, bridge_port=bridge_port,
         default_layout=default_layout, exts=exts, bundle=bundle, hull=hull, files=index(web),
-        shelves=shelves_at))
+        shelves=shelves_at, simulator_on=simulator.enabled() if simulator_on is None else simulator_on))
 
 
 def main(argv=None) -> int:
