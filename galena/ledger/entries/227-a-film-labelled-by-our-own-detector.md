@@ -24,4 +24,8 @@ Gates there were perfect before and are after.
 
 **What it costs elsewhere.** On another team's pool nothing that counts (gate 0.967 for 0.969, flare 0.921 for 0.935). On the simulated arena a little: gate 0.969 for 0.987, drum 0.915 for 0.939. Over the whole exam +0.016, too little to tell from luck (-0.001 to 0.034).
 
-**So** a model for the day at that pool, and not a better one for all pools. The day loop of entries 200 to 203 failed on made-up boxes; its labels came from single pictures, these from tracks, and a gate's post is no flare any more. One seed, one film, one pool: again at the next one.
+**So** a model for the day at that pool, and not a better one for all pools. The day loop of entries 200 to 203 failed on made-up boxes; its labels came from single pictures, these from tracks, and a gate's post is no flare any more. One seed and one pool.
+
+**Again with the pool's other film**, by the one command that came of this (`galena/pool.py FILM --name today`): 91 pictures with 41 gates and 51 flares,
+21 minutes from the film to the judged model on the laptop. In that pool 86 % of the flares for 64 and 1 made up in 100 for 8 (score 0.824 for 0.701);
+on the simulated arena gate 0.960 for 0.987 and drum 0.906 for 0.939; over the whole exam no difference. So it is the film, and not that one film.
