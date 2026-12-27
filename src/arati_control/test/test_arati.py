@@ -430,6 +430,33 @@ def test_a_measured_leg_says_which_axis_it_took():
     assert d.calc_distance('stop').final_value == 1.0
 
 
+def test_a_drawn_line_waits_a_moment_for_the_hulls_place(arati, monkeypatch):
+    """One moment without a camera speed turned a line down for good; a measured leg asks again for 3 s. Another fault is said at once."""
+    from arati_control import arati as module
+    from arati_control import line
+    monkeypatch.setattr(module, 'START_AGAIN_S', 0.35)
+    asked = []
+
+    def way(name, blind=2):
+        asked.append(name)
+        if len(asked) <= blind:
+            raise line.NotYet('where the hull is now is not known yet')
+        return [line.Point(1., 0.)], 'drawn'
+    arati.ways_provider = way
+    assert arati._line_when_known('warmup')[1] == 'drawn' and len(asked) == 3
+    asked.clear()
+    arati.ways_provider = lambda name: way(name, blind=99)
+    r = arati.follow('warmup')
+    assert not r.success and 'not known yet' in r.message and len(asked) > 2
+    asked.clear()
+
+    def none(name):
+        asked.append(name)
+        raise ValueError('no way by that name')
+    arati.ways_provider = none
+    assert not arati.follow('lap').success and len(asked) == 1
+
+
 def test_calc_distance_no_provider_is_graceful(arati):
     assert arati.calc_distance('start').success is False   # reports absence
 

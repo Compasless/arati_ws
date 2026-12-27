@@ -387,7 +387,7 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, AroundVerb, DriveVerb):
     def follow(self, way, speed_mps=0.3, timeout=120.0, target=None, bow='along', avoid=False, on_progress=None):
         """Swim a line of points as one smooth curve (`line.py`; the board does it)."""
         try:
-            points, whence = self._line_of(way)
+            points, whence = self._line_when_known(way)
             if target is not None and math.isfinite(target):
                 points = [points[0]._replace(depth=float(target)), *(p._replace(depth=math.nan) for p in points[1:])]
             why = line.refused(points)
@@ -401,6 +401,18 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, AroundVerb, DriveVerb):
             return self._make_result(False, f'follow: {long:.1f} m at {speed_mps:g} m/s take longer than the {timeout:g} s allowed', final_value=math.nan)
         return self._board_when_fresh('follow', on_progress, line=line.items(points), speed_mps=speed_mps, timeout=timeout,
                                       bow=bow, avoid=bool(avoid))
+
+    def _line_when_known(self, way) -> tuple:
+        """`_line_of`, asked again for as long as a measured leg waits for its camera speed: one moment without a heading or a speed
+        turned a drawn line down for good (from Batighor's map, simulated, 2026-12-28)."""
+        until = time.monotonic() + START_AGAIN_S
+        while True:
+            try:
+                return self._line_of(way)
+            except line.NotYet:
+                if time.monotonic() > until or self._abort_fn():
+                    raise
+                time.sleep(0.1)
 
     def _line_of(self, way) -> tuple:
         """`(points from the hull, what it is)` of a name or of points as text."""
