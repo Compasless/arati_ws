@@ -473,7 +473,80 @@ def look(at: str, kind='', offset=0, limit=60, order='') -> dict:
     return dict(names=names, total=total, more=total > offset + limit, pictures=out, waiting=len(waiting))
 
 
-def save_labels(at: str, new: list) -> dict:
+PEOPLE = re.compile(r'[A-Za-z][A-Za-z -]{1,30}')      # a person's name as the page sends it: letters, spaces, hyphens
+WHO_LOG, JOB_FILE = DATA / 'galena/who.jsonl', DATA / 'galena/jobs.json'
+
+
+def who_did(who: str, what: str, at: str = '') -> None:
+    """Who did what, one line each, kept in the data folder with the labels it describes. Nothing is sent anywhere."""
+    WHO_LOG.parent.mkdir(parents=True, exist_ok=True)
+    with WHO_LOG.open('a') as f:
+        f.write(json.dumps(dict(when=time.strftime('%Y-%m-%dT%H:%M:%S'), who=who, what=what, at=at), ensure_ascii=False) + '\n')
+
+
+def who_log(limit: int = 200) -> list:
+    if not WHO_LOG.exists():
+        return []
+    return [json.loads(line) for line in WHO_LOG.read_text().splitlines()[-limit:] if line.strip()][::-1]
+
+
+def person(name) -> str:
+    name = str(name or '').strip()
+    if not PEOPLE.fullmatch(name):
+        raise ValueError('a name of letters, spaces and hyphens')
+    return name
+
+
+def jobs() -> list:
+    """Sets given to a person to label, with who checked them. Each one is a row in galena/jobs.json."""
+    return json.loads(JOB_FILE.read_text()) if JOB_FILE.exists() else []
+
+
+def _write_jobs(rows: list) -> None:
+    JOB_FILE.parent.mkdir(parents=True, exist_ok=True)
+    fresh = JOB_FILE.with_suffix('.new')
+    fresh.write_text(json.dumps(rows, indent=1, ensure_ascii=False))
+    os.replace(fresh, JOB_FILE)
+
+
+def job_progress(row: dict) -> dict:
+    """How many of the set's pictures have a label file, against how many there are."""
+    folder = find(row['set'])
+    files = listing(folder)
+    done = sum(label_of(f).exists() for f in files)
+    return dict(row, pictures=len(files), labelled=done)
+
+
+def give_job(set_at: str, person_name: str, who: str) -> dict:
+    """A set to one person. The check is a second person's: see check_job."""
+    folder = find(set_at)
+    if not folder.is_dir():
+        raise ValueError('not a folder of pictures')
+    rows = jobs()
+    row = dict(id=f"j{len(rows) + 1:03d}-{hashlib.sha1(set_at.encode()).hexdigest()[:4]}", set=set_at, name=folder.name.replace('_', ' '),
+               person=person(person_name), given_by=person(who), given=time.strftime('%Y-%m-%dT%H:%M:%S'), checked_by=None, checked=None)
+    rows.append(row)
+    _write_jobs(rows)
+    who_did(row['given_by'], f"gave {row['name']} to {row['person']}", set_at)
+    return job_progress(row)
+
+
+def check_job(job_id: str, who: str) -> dict:
+    """A check is made by a person other than the one who labelled: the same person checking their own work is refused."""
+    rows = jobs()
+    row = next((r for r in rows if r['id'] == job_id), None)
+    if row is None:
+        raise KeyError(job_id)
+    who = person(who)
+    if who.casefold() == row['person'].casefold():             # the same name in other letters is the same person
+        raise PermissionError('the check is another person\'s: it cannot be the one who labelled')
+    row.update(checked_by=who, checked=time.strftime('%Y-%m-%dT%H:%M:%S'))
+    _write_jobs(rows)
+    who_did(who, f"checked the labels of {row['name']} made by {row['person']}", row['set'])
+    return job_progress(row)
+
+
+def save_labels(at: str, new: list, who: str = '') -> dict:
     """Boxes put right by hand. What was there is kept beside it, dated; an exam's labels are never touched from here."""
     picture = find(at)
     for name in yaml.safe_load((GALENA / 'sets.yaml').read_text())['judged']:
@@ -499,11 +572,19 @@ def save_labels(at: str, new: list) -> dict:
     if waiting.exists():
         left = [n for n in waiting.read_text().split() if n != picture.name]
         waiting.write_text(''.join(f'{n}\n' for n in left))
+    if who:
+        who_did(person(who), f'put {len(rows)} boxes right', at)
     return dict(saved=len(rows))
 
 
 # --- films and the chip --------------------------------------------------------------------------------------------------------
 def films() -> list:
+    """The library's films. Walking a library on another disk takes seconds: the list is kept for five minutes."""
+    return _films(int(time.time() // 300))
+
+
+@functools.lru_cache(maxsize=4)
+def _films(stamp: int) -> list:
     out = []
     for root in (DATA / 'galena/films', DATA / 'finals-2026-12-26', library()):
         if root and root.is_dir():
@@ -563,7 +644,7 @@ def words(find: str) -> dict:
         text = ' '.join(f"{e['says']} {e.get('title', '')} {e['body']}".split())
         if said and all(w in text.lower() for w in said):
             at = text.lower().find(said[0], len(e['says']))
-            out[e['key']] = text[max(0, at - 70):at + 120] if at >= 0 else ''
+            out[e['key']] = re.sub(r'\*+|`', '', text[max(0, at - 70):at + 120]) if at >= 0 else ''      # the page shows words, not the markdown they were written in
     return out
 
 

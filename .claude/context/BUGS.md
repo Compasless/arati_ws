@@ -1223,7 +1223,7 @@ the gate is truly in view.
 ### B-113: a lapsed DHCP lease renumbered Kutum's Ethernet under a running stack `READ 2026-11-12` **FIXED 2026-11-12** (in the repo; on Kutum at the next `setup.sh --system`)
 
 **What.** With the stack and Batighor running, the bench router let eth0's
-lease lapse; networkd dropped 192.168.0.102 and took 192.168.0.105 33 s later.
+lease lapse; networkd dropped the router's old address and took a new one 33 s later.
 Every session to the old address went with it: the desktop app sat on
 "Waiting for image messages", and ssh to the stable-looking address said no
 route to host. The ROS graph on the Pi was untouched. An operator on

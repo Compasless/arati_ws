@@ -27,6 +27,8 @@ galena/app/serve.py --tailnet          # http://localhost:8792, and this machine
 | Holding on | the lock, XFeat, trackers and flow: what each rung holds and costs |
 | YOLO to Hailo | every step with its command, its gain and its trap |
 
+**How to use it, in order of what people want to do:** [.claude/context/galena-guide.md](../.claude/context/galena-guide.md), also under **How to use** in the app.
+
 How a box is best made was measured on 60 props of each kind of the exam (2026-12-26): a touch in the middle gives a good box (IoU over 0.7) for 73 % of the drums, 70 % of the
 flares, 55 % of the orange flares and 33 % of the gates, in 30 ms. A gate's middle is water: there our own model proposes, and a hand draws what it missed.
 

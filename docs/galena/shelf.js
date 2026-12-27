@@ -1,5 +1,5 @@
 // The models. A model is read through what it can see: from how far, how surely, in which water, and what it gets wrong. Then what it learnt from.
-import { $, S, ask, pic, num, pct, count, fin, INK, hinted, seg, bars, propInk, thingInk, deep } from "./kit.js";
+import { plainName, $, S, ask, pic, num, pct, count, fin, INK, hinted, seg, bars, propInk, thingInk, deep } from "./kit.js";
 import { glyph, shape } from "./glyph.js";
 import { sight, reach, share, madeUp, ring, trade, verdict, sureness, trust } from "./sight.js";
 import { head } from "./app.js";
@@ -32,7 +32,7 @@ function tile(c, go) {
   return $("a", { class: `card pick model${c.asked ? " on" : ""}`, href: `/models?id=${c.id}`, onclick: (e) => { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); go("models", { id: c.id }); } },
     $("div", { class: "faces" }, kinds.map((p) => $("span", { title: words(p) }, glyph(p, { size: 26, ink: thingInk(p) })))),
     $("div", { class: "row", style: "justify-content:space-between;flex-wrap:nowrap;align-items:flex-start" }, $("b", {}, `${net(c.net)}${fin(c.pictures) ? `, ${c.pictures < 1000 ? c.pictures : `${Math.round(c.pictures / 1000)} thousand`} pictures` : ""}`), c.asked ? $("span", { class: "state live" }, "flies now") : c.saw && c.score ? $("span", { class: "state bad", title: `${c.saw} pictures of the exam were in what it learnt from` }, "saw the exam") : ""),
-    $("div", { class: "note" }, [set_(c), fin(c.passes) ? `${c.passes} passes` : "", day(c.date)].filter(Boolean).join(", ")), lanes, strip(c.waters, 7), $("div", { class: "row foot" }, $("span", { class: "note num" }, c.run)));
+    $("div", { class: "note" }, [set_(c), fin(c.passes) ? `${c.passes} passes` : "", day(c.date)].filter(Boolean).join(", ")), lanes, strip(c.waters, 7), $("div", { class: "row foot" }, $("span", { class: "note num", title: c.run }, plainName(c.run))));
 }
 
 export async function shelf(box, { alive, query, keep, go }) {
@@ -60,7 +60,7 @@ async function one(box, { alive, query, keep, go }) {
   const [c, shelf_] = await Promise.all([ask("card", { id: query().id }), ask("cards")]); if (!alive()) return;
   const l = c.learnt || {}, title = set_(c), s = c.score && c.score.answers ? await sightOf(c.score.answers) : null; if (!alive()) return;
   document.title = `${title} \u00b7 Galena`;
-  box.append($("p", { style: "margin:0 0 14px" }, $("a", { class: "soft", href: "/models", onclick: (e) => { e.preventDefault(); go("models"); } }, "\u2190 all models")),
+  box.append($("p", { style: "margin:0 0 14px" }, $("a", { class: "soft", href: "/models", onclick: (e) => { e.preventDefault(); go("models"); } }, "\u2190 all models"), " \u00b7 ", $("a", { class: "soft", href: `/guide?model=${encodeURIComponent(c.run)}`, onclick: (e) => { e.preventDefault(); go("guide", { model: c.run }); } }, "how it goes onto the chip \u2192")),
     $("div", { class: "who" }, $("div", { class: "faces big" }, c.props.slice(0, 7).map((p) => $("span", { title: words(p) }, glyph(p, { size: 54, ink: thingInk(p) })))), $("div", {}, $("h1", {}, title), $("p", { class: "soft", style: "margin:0" }, [traits(c, l.pictures), net(c.net), day(c.date)].filter(Boolean).join(", ")))));
   if (s && l.saw) box.append($("div", { class: "card never" }, glyph("ghost", { size: 40, ink: "var(--amber)" }), $("div", {}, $("b", {}, "It has seen the exam: do not trust what follows."), $("p", { class: "soft", style: "margin:4px 0 0" }, `${count(l.saw)} pictures it learnt from are named like the exam's. It was trained before there was one.`))));
   if (s) {

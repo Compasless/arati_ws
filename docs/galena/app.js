@@ -1,4 +1,4 @@
-import { $, S, ask, tell, pic, num, pct, count, took, ago, fin, INK, hint, unhint, hinted, src, seg, tiles, legend, lines, bars, spark, boxes, picture, propInk, PUBLIC, file, to } from "./kit.js";
+import { plainName, $, S, ask, tell, pic, num, pct, count, took, ago, fin, INK, hint, unhint, hinted, src, seg, tiles, legend, lines, bars, spark, boxes, picture, propInk, PUBLIC, file, to } from "./kit.js";
 import { label } from "./label.js";
 import { films } from "./films.js";
 import { chain, memory } from "./chain.js";
@@ -8,12 +8,14 @@ import { home, aFront, all, firmware, defects } from "./ledger.js";
 import { glyph, mark } from "./glyph.js";
 import { sight, verdict, madeUp, sureness } from "./sight.js";
 import { still } from "./films.js";
+import { howto } from "./howto.js";
+import { scorecard, demo } from "./public.js";
 
 const PAGES = [
-  ["", "Overview", home, "route", "Arati"], ["ledger", "The ledger", all, "book", "Arati"], ["firmware", "Firmware", firmware, "chip", "Arati"], ["defects", "Defects", defects, "spark", "Arati"],
+  ["", "Overview", home, "route", "Arati"], ["howto", "How to use", howto, "book", "Arati"], ["scorecard", "Models and exam", scorecard, "target", "Arati"], ["demo", "The bench", demo, "frame", "Arati"], ["ledger", "The ledger", all, "book", "Arati"], ["firmware", "Firmware", firmware, "chip", "Arati"], ["defects", "Defects", defects, "spark", "Arati"],
   ["see", "What it sees", now, "eye", "Eyes"], ["films", "Any film", films, "film", "Eyes"], ["memory", "Holding on", memory, "lock", "Eyes"], ["chain", "The chip", chain, "stack", "Eyes"],
   ["pictures", "Pictures", label, "frame", "Workshop"], ["training", "Training", training, "learn", "Workshop"], ["models", "Models", shelf, "stack", "Workshop"], ["exam", "The exam", exam, "target", "Workshop"], ["guide", "YOLO to Hailo", guide, "route", "Workshop"],
-].filter(([path]) => !PUBLIC || ["", "ledger", "firmware", "defects", "guide"].includes(path));
+].filter(([path]) => (path !== "demo" && path !== "scorecard") || PUBLIC).filter(([path]) => !PUBLIC || ["", "howto", "ledger", "firmware", "defects", "guide", "scorecard", "demo"].includes(path));
 const HIDDEN = [["front", "A front", aFront], ["record", "The ledger", all]];
 const page = document.getElementById("page"), rail = document.getElementById("rail");
 let turn = 0, live = false;
@@ -28,6 +30,7 @@ function drawRail(at) {
   rail.replaceChildren(
     $("a", { class: "mark", href: to(""), onclick: link("") }, $("img", { src: file("/galena.svg"), alt: "" }),
       $("span", {}, "Galena", $("small", {}, "\u0997\u09cd\u09af\u09be\u09b2\u09c7\u09a8\u09be"))),
+    $("button", { class: "menu", "aria-expanded": String(rail.classList.contains("open")), onclick: (e) => { rail.classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded", String(rail.classList.contains("open"))); } }, "Pages"),
     ...PAGES.flatMap(([path, name, , g, group], i) => [i && PAGES[i - 1][4] === group ? "" : $("div", { class: "group" }, group), $("a", { class: `go${path === at ? " on" : ""}`, href: to(path), onclick: link(path), "aria-current": path === at ? "page" : null }, glyph(g, { size: 20 }), name,
       path === "training" && live ? $("i", { class: "live", title: "a training is running" }) : "")]),
     $("div", { class: "foot" }, "Named after J. C. Bose's crystal of galena: the first semiconductor that could see, patented as an artificial retina."));
@@ -64,7 +67,7 @@ async function now(box, { alive }) {
   if (s) draw();
   const clip = (await ask("seen")).find((x) => x.state === "done" && x.pictures > 100); if (clip && alive()) still(film, await ask("film", { id: clip.id }), alive); else film.remove();
 }
-const runLine = (r) => $("div", {}, $("div", { class: "row" }, $("span", { class: "state live" }, r.state), $("b", {}, r.name), $("span", { class: "soft" }, r.why), $("span", { class: "num", style: "margin-left:auto" }, `pass ${r.epoch ?? "--"} of ${r.epochs ?? "--"}, ${took(r.left_s)} left`)), $("progress", { max: 1, value: r.done, style: "margin-top:12px" }));
+const runLine = (r) => $("div", {}, $("div", { class: "row" }, $("span", { class: "state live" }, r.state), $("b", { title: r.name }, plainName(r.name)), $("span", { class: "soft" }, r.why), $("span", { class: "num", style: "margin-left:auto" }, `pass ${r.epoch ?? "--"} of ${r.epochs ?? "--"}, ${took(r.left_s)} left`)), $("progress", { max: 1, value: r.done, style: "margin-top:12px" }));
 
 // The way of a picture, to scale: a stage is as wide as it lasts. One that has no time in the record is hatched, and says so.
 const STAGE = { camera: ["camera", "#5f8fae"], mailbox: ["clock", "#5f7383"], detector: ["chip", "#8fc1e3"], tracker: ["target", "#7d8996"], ladder: ["lock", "#7cc4b5"], place: ["route", "#7d8996"], board: ["spark", "#c4e2f3"] };
@@ -95,7 +98,7 @@ async function training(box, { alive, query, keep }) {
   const what = { v: query().what || "mAP50" };
   box.append(...head("Training", "Pick up to four runs to lay their curves over each other. A curve flatters its run; the exam decides."),
     $("div", { class: "row", style: "gap:16px 40px;margin-bottom:6px" }, $("button", { class: "main", onclick: () => { form.hidden = !form.hidden; } }, "Train a model"), mach), form, side, $("h2", {}, glyph("stack", { size: 24, ink: "var(--ink3)" }), "Every run"), list, $("h2", {}, glyph("target", { size: 24, ink: "var(--ink3)" }), "Questions we asked"), $("div", { class: "grid" }, d.trials.map((t) => $("div", { class: "card" }, $("b", {}, t.question || t.name), $("p", { class: "soft", style: "margin:8px 0 0" }, t.answer || "no answer yet"), $("div", { class: "note", style: "margin-top:8px" }, t.arms.join(" against "))))));
-  drawForm(form, d, refresh, query().pack);
+  drawForm(form, d, refresh, query().pack, ask("can").catch(() => ({ training: true })));       // the form is there at once; the check fills in what it can run
   async function refresh() { d = await ask("training"); if (alive()) draw(); }
   const all = {};
   async function draw() {
@@ -105,7 +108,7 @@ async function training(box, { alive, query, keep }) {
     if (!picked.size) d.runs.slice(0, 1).forEach((r) => picked.add(r.id));
     list.replaceChildren($("div", { class: "scroll card" }, $("table", {}, $("thead", {}, $("tr", {}, ["run", "", "asks", "from", "pack", "passes", "took", "its curve", "exam"].map((h, i) => $("th", { class: i === 8 || i === 5 ? "num" : "" }, h)))),
       $("tbody", {}, d.runs.map((r) => $("tr", { class: `pick${picked.has(r.id) ? " on" : ""}`, onclick: () => { picked.has(r.id) ? picked.delete(r.id) : picked.add(r.id); if (picked.size > 4) picked.delete([...picked][0]); keep({ runs: [...picked].join(",") }); draw(); } },
-        $("td", {}, $("b", {}, r.name), $("div", { class: "note" }, `${r.where}, ${ago(r.at)}`)), $("td", {}, $("span", { class: `state${r.state === "training" ? " live" : r.state === "failed" ? " bad" : ""}` }, r.state), r.state === "training" ? $("progress", { max: 1, value: r.done, style: "margin-top:6px" }) : ""),
+        $("td", {}, $("b", { title: r.name }, plainName(r.name)), $("div", { class: "note" }, `${r.where}, ${ago(r.at)}`)), $("td", {}, $("span", { class: `state${r.state === "training" ? " live" : r.state === "failed" ? " bad" : ""}` }, r.state), r.state === "training" ? $("progress", { max: 1, value: r.done, style: "margin-top:6px" }) : ""),
         $("td", { class: "soft", style: "max-width:34ch" }, r.why || "--"), $("td", { class: "soft" }, r.weights || "--"), $("td", { class: "soft" }, r.pack || "--"), $("td", { class: "num" }, `${r.epoch ?? "--"} / ${r.epochs ?? "--"}`), $("td", { class: "soft" }, r.state === "training" ? `${took(r.left_s)} left` : took(r.spent_s)),
         $("td", {}, spark(r.curve)), $("td", { class: "num" }, r.score ? num(r.score.ap, 3) : "--")))))));
     const ids = [...picked];
@@ -114,7 +117,7 @@ async function training(box, { alive, query, keep }) {
     const runs = ids.map((i) => all[i]).filter(Boolean);
     const cols = [...new Set(runs.flatMap((r) => Object.keys(r.table || {})))].filter((k) => !["epoch", "time"].includes(k));
     const keys = [...new Set(runs.flatMap((r) => Object.keys(r.settings)))].filter((k) => new Set(runs.map((r) => JSON.stringify(r.settings[k]))).size > 1);
-    side.replaceChildren($("div", { class: "card" }, $("div", { class: "row", style: "justify-content:space-between;margin-bottom:10px" }, legend(runs.map((r, i) => [r.name, INK[i]])), $("select", { "aria-label": "what the curves show", onchange: (e) => { what.v = e.target.value; keep({ what: what.v }); draw(); } }, cols.map((c) => $("option", { value: c, selected: c === what.v }, SAYS[c] || c)))),
+    side.replaceChildren($("div", { class: "card" }, $("div", { class: "row", style: "justify-content:space-between;margin-bottom:10px" }, legend(runs.map((r, i) => [plainName(r.name), INK[i]])), $("select", { "aria-label": "what the curves show", onchange: (e) => { what.v = e.target.value; keep({ what: what.v }); draw(); } }, cols.map((c) => $("option", { value: c, selected: c === what.v }, SAYS[c] || c)))),
       lines(runs.map((r, i) => ({ name: r.name, ink: INK[i], y: (r.table || {})[what.v] || [] })), { fmt: (v) => num(v, 3), h: 280, w: 980 }),
       runs.some((r) => (r.table.mAP50 || []).length) ? "" : $("p", { class: "note" }, "A pass has to end before there is a curve.")),
       runs.length > 1 ? $("div", { class: "card scroll", style: "margin-top:12px" }, $("div", { class: "lab" }, "what is different between them"), keys.length ? $("table", {}, $("tbody", {}, keys.map((k) => $("tr", {}, $("td", { class: "soft" }, k), runs.map((r) => $("td", { class: "num" }, String(r.settings[k] ?? "--"))))))) : $("p", { class: "note" }, "Nothing but the start or the pack."),
@@ -125,24 +128,41 @@ async function training(box, { alive, query, keep }) {
   const tick = setInterval(() => { if (!alive()) return clearInterval(tick); if (!document.hidden) refresh().catch(() => {}); }, 5000);
 }
 
+// A stop takes two presses within four seconds. The state lives here, not on the button: the run list is redrawn every few seconds.
+const armed = new Map();
+async function pressStop(r, refresh, say) {
+  if (!(armed.get(r.name) > Date.now())) { armed.set(r.name, Date.now() + 4000); say.textContent = "press again to stop it"; refresh(); setTimeout(refresh, 4100); return; }
+  armed.delete(r.name);
+  try { const s = await tell("stop", { name: r.name }); say.textContent = s.was || "asked to stop; its last weights stay"; refresh(); }
+  catch (x) { say.textContent = x.message; }
+}
+
 function oneRun(r, refresh) {
   const say = $("span", { class: "note" });
   return $("div", { class: "grid", style: "margin-top:12px" }, $("details", { class: "card", style: "margin-top:0" }, $("summary", {}, "Every setting of it"), $("dl", { class: "kv", style: "margin:10px 0 0" }, Object.entries(r.settings).flatMap(([k, v]) => [$("dt", {}, k), $("dd", {}, String(v))]))),
     $("div", { class: "card" }, $("div", { class: "lab" }, "what it cost"), $("dl", { class: "kv", style: "margin:10px 0 14px" }, [["time", took(r.spent_s)], ["a pass", r.epoch ? took(r.spent_s / Math.max(1, r.epoch)) : "--"], ["weights", r.size_mb ? `${r.size_mb} MB` : "--"], ["started from", r.weights || "--"], ["exam", r.score ? `${num(r.score.ap, 3)}${r.score.range ? `, ${num(r.score.range[0], 3)} to ${num(r.score.range[1], 3)}` : ""}` : "not judged"], ...(r.why_failed ? [["failed", r.why_failed]] : [])].flatMap(([a, b]) => [$("dt", {}, a), $("dd", {}, b)])),
-      r.state === "training" && r.id.startsWith("here/") ? $("div", { class: "row" }, $("button", { class: "warn", onclick: async (e) => { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Press again to stop it"; setTimeout(() => { e.target.dataset.sure = ""; e.target.textContent = "Stop"; }, 4000); return; } try { const s = await tell("stop", { name: r.name }); say.textContent = s.was || "asked to stop; its last weights stay"; refresh(); } catch (x) { say.textContent = x.message; } } }, "Stop"), say) : ""),
+      r.stoppable ? $("div", { class: "row" }, $("button", { class: "warn", onclick: () => pressStop(r, refresh, say) }, armed.get(r.name) > Date.now() ? "Press again to stop it" : "Stop"), say) : ""),
     (r.sheets || []).length ? $("div", { class: "card", style: "grid-column:1/-1" }, $("div", { class: "lab", style: "margin-bottom:10px" }, "what it was shown, and what it said"), $("div", { class: "pics", style: "--w:200px;--ar:1" }, r.sheets.map((s) => $("a", { class: "pic", href: pic(s), target: "_blank", rel: "noopener" }, $("img", { loading: "lazy", alt: "", src: pic(s, 420) }), $("div", { class: "cap" }, s.split("/").pop().replace(/\.\w+$/, "").replace(/_/g, " ")))))) : "");
 }
 
-function drawForm(form, d, refresh, want) {
+function drawForm(form, d, refresh, want, canP) {
   if (want) form.hidden = false;
   const names = Object.keys(d.recipes), set = {}, say = $("p", { class: "note" }), changed = $("div", { class: "row" });
+  const who = $("input", { value: localStorage.getItem("galena.who") || "", placeholder: "your name", spellcheck: false, "aria-label": "your name", onchange: (e) => localStorage.setItem("galena.who", e.target.value.trim()) });
   const recipe = $("select", { onchange: () => { why.textContent = d.recipes[recipe.value].why || ""; fields(); } }, names.map((n) => $("option", {}, n))), why = $("span", { class: "soft" }, d.recipes[names[0]].why || "");
   const pack = $("select", {}, d.packs.filter((p) => p.pictures).reverse().map((p) => $("option", { value: p.name, selected: p.name === want }, `${p.name}, ${count(p.pictures)} pictures${p.kind === "pack" ? "" : ", labelled here"}`))), name = $("input", { placeholder: "a name of its own", spellcheck: false }), grid = $("div", { class: "grid", style: "--min:150px;margin:14px 0" });
   const fields = () => { for (const k in set) delete set[k]; const now = { ...d.base, ...d.recipes[recipe.value] }; delete now.why;
     grid.replaceChildren(...Object.entries(now).map(([k, v]) => $("label", { class: "f" }, k, (k === "weights" ? (attrs) => $("select", attrs, [...new Set([String(v), ...d.beginnings])].map((w) => $("option", { value: w, selected: w === String(v) }, w))) : (attrs) => $("input", attrs))({ value: String(v), style: "width:100%", onchange: (e) => { if (e.target.value === String(v)) delete set[k]; else set[k] = e.target.value; const n = Object.keys(set); changed.replaceChildren(n.length ? $("span", { class: n.length > 1 ? "err" : "soft" }, `changed: ${n.map((x) => `${x} = ${set[x]}`).join(", ")}${n.length > 1 ? ". Two changes at once answer no question" : ""}`) : ""); } })))); };
   fields();
-  form.append($("div", { class: "row" }, $("label", { class: "f" }, "recipe", recipe), $("label", { class: "f" }, "pictures", pack), $("label", { class: "f" }, "name", name), why), grid, changed, $("div", { class: "row", style: "margin-top:12px" },
-    $("button", { class: "main", onclick: async () => { say.className = "note"; say.textContent = "starting"; try { const s = await tell("train", { recipe: recipe.value, pack: pack.value, name: name.value.trim(), set }); say.textContent = `started: ${s.command}`; setTimeout(refresh, 1500); } catch (e) { say.className = "err"; say.textContent = e.message; } } }, "Start on this machine"), say));
+  const noteBox = $("div", {});
+  form.append(noteBox);
+  canP.then((can) => {
+    noteBox.replaceChildren(!can.training ? $("p", { class: "err" }, can.why) : can.card === false ? $("p", { class: "note" }, "This app has no graphics card: the training runs on the processor, which is slow, and does not wait for the card.") : "");
+    const go = form.querySelector("button.main");
+    if (go) go.disabled = !can.training;
+  });
+  form.append($("div", { class: "row" }, $("label", { class: "f" }, "recipe", recipe), $("label", { class: "f" }, "pictures", pack), $("label", { class: "f" }, "name", name), $("label", { class: "f" }, "you are", who), why), grid, changed, $("div", { class: "row", style: "margin-top:12px" },
+    $("button", { class: "main", onclick: async () => { say.className = "note"; say.textContent = "starting"; try { const s = await tell("train", { recipe: recipe.value, pack: pack.value, name: name.value.trim(), who: who.value.trim(), set }); form.hidden = true; document.querySelector("h2")?.scrollIntoView({ block: "start" }); say.textContent = `started: ${s.command}`; setTimeout(refresh, 1500); } catch (e) { say.className = "err"; say.textContent = e.message; } } }, "Start on this machine"), say));
 }
 
 // --------------------------------------------------------------------------------------------------------------- exam
@@ -150,7 +170,7 @@ async function exam(box, { alive, query, keep }) {
   const m = await ask("models"); if (!alive()) return;
   // The one that flies first, then by score; a model that has seen the exam last, and it says so.
   const seen_ = Object.fromEntries((await ask("cards")).cards.filter((x) => x.score && x.score.answers).map((x) => [x.score.answers, x])); if (!alive()) return;
-  const rank = (x) => { const c = seen_[x.answers]; return (x.now ? 10 : 0) + (c && c.asked ? 5 : 0) - (c && c.saw ? 3 : 0) + (x.ap || 0); }, can = m.models.filter((x) => x.answers).sort((a, b) => rank(b) - rank(a)), called = (x) => { const c = seen_[x.answers]; return `${c ? c.run : x.name}${x.size === 640 ? "" : `, ${x.size} px`}${c && c.saw ? ", has seen the exam" : ""}`; }, q = { what: "missed", kind: "", far: "", set: "", offset: 0, ...query() };
+  const rank = (x) => { const c = seen_[x.answers]; return (x.now ? 10 : 0) + (c && c.asked ? 5 : 0) - (c && c.saw ? 3 : 0) + (x.ap || 0); }, can = m.models.filter((x) => x.answers).sort((a, b) => rank(b) - rank(a)), called = (x) => { const c = seen_[x.answers]; return `${plainName(c ? c.run : x.name)}${x.size === 640 ? "" : `, ${x.size} px`}${c && c.saw ? ", has seen the exam" : ""}`; }, q = { what: "missed", kind: "", far: "", set: "", offset: 0, ...query() };
   if (!q.answers) Object.assign(q, { exam: can[0].exam, answers: can[0].answers, bar: can[0].bar, name: can[0].name });
   const top = $("div"), grid = $("div", { class: "pics", style: "--w:290px" }), more = $("div", { class: "row bar" }); let n = 0;
   box.append(...head("The exam", "Real pools no model has learnt from. Red: a prop it missed. Press a picture to ask any model."), top, grid, more);

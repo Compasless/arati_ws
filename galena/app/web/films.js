@@ -20,14 +20,14 @@ export function still(box, s, alive, bar = .4) {
 }
 
 export async function films(box, { alive, query, keep, go }) {
-  let d = await ask("films"); if (!alive()) return;
+  let d = await ask("films"), can = await ask("can"); if (!alive()) return;
   const say = $("span", { class: "note" }), out = $("div"), past = $("div", { class: "grid", style: "--min:260px" }), find = $("input", { placeholder: "part of a name", oninput: () => fill() }), film = $("select", { style: "max-width:420px" }), model = $("select", {}, d.models.map((m) => $("option", { value: m.path }, m.name)));
   const size = $("select", {}, [640, 960, 1280].map((s) => $("option", { value: s }, `${s} px`))), every = $("select", {}, [[1, "every picture"], [2, "every 2nd"], [5, "every 5th"]].map(([v, w]) => $("option", { value: v }, w))), most = $("select", {}, [[20, "20 s"], [60, "1 min"], [300, "5 min"], [1800, "30 min"]].map(([v, w]) => $("option", { value: v }, w)));
   const fill = () => film.replaceChildren(...[...new Set(d.films.map((f) => f.folder))].map((g) => $("optgroup", { label: g }, d.films.filter((f) => f.folder === g && (f.name + g).toLowerCase().includes(find.value.toLowerCase())).map((f) => $("option", { value: f.at }, `${f.name}, ${num(f.mb, 0)} MB`)))).filter((g) => g.children.length));
   fill();
   box.append(...head("Any film, any model", `${count(d.films.length)} films, every model on this machine.`),
     $("div", { class: "card" }, $("div", { class: "row" }, $("label", { class: "f" }, "find", find), $("label", { class: "f" }, "film", film), $("label", { class: "f" }, "model", model), $("label", { class: "f" }, "size", size), $("label", { class: "f" }, "look at", every), $("label", { class: "f" }, "so much of it", most),
-      $("button", { class: "main", style: "align-self:end", onclick: async () => { say.textContent = "starting"; try { const s = await tell("film", { at: film.value, model: model.value, size: +size.value, every: +every.value, most: +most.value }); say.textContent = ""; watch(s.id); } catch (e) { say.textContent = e.message; } } }, "Look at it"), say)), out, $("h2", {}, "Looked at before"), past);
+      $("button", { class: "main", style: "align-self:end", onclick: async () => { say.textContent = "starting"; try { const s = await tell("film", { at: film.value, model: model.value, size: +size.value, every: +every.value, most: +most.value }); say.textContent = ""; watch(s.id); } catch (e) { say.textContent = e.message; } } }, "Look at it"), say)), can.models ? "" : $("p", { class: "err", style: "margin-top:12px" }, can.why), out, $("h2", {}, "Looked at before"), past);
   const drawPast = () => past.replaceChildren(...(d.seen.length ? d.seen.map((s) => $("div", { class: "card pick", tabindex: 0, onclick: () => watch(s.id), onkeydown: (e) => { if (e.key === "Enter") watch(s.id); } }, $("b", { style: "overflow-wrap:anywhere" }, s.film), $("div", { class: "soft" }, s.model), $("div", { class: "note" }, s.state === "done" ? `${count(s.pictures)} pictures, ${num(s.ms, 0)} ms each, ${ago(s.when)}` : s.state === "failed" ? $("span", { class: "err" }, s.why || "failed") : `${Math.round(100 * (s.done || 0))} %`))) : [$("p", { class: "note" }, "None yet.")]));
   drawPast();
   async function watch(id) {

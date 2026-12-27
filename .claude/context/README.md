@@ -84,6 +84,7 @@ engineers who began again.
 ## Part IV-b — The ledger
 
 74. [Galena: Arati's ledger](galena.md)
+75. [Galena: how to use it](galena-guide.md)
 
 ## Part V — Running it
 
