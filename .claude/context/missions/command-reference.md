@@ -126,6 +126,9 @@ at the moment the command runs.
 
 ## Vision — the two closed-loop verbs
 
+The launch leaves the detectors paused. A mission wakes the one it uses, and so does `arati vision_align`, `vision_move` or `go_to_seen`
+typed by hand: it says so, and leaves it awake.
+
 Both are proportional control on **pixel error**, read straight from the detector. No metric
 model of the world is required.
 

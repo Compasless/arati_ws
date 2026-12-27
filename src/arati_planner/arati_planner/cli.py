@@ -23,6 +23,7 @@ Examples:
 
 import argparse
 import sys
+import time
 
 import rclpy
 from rclpy.node import Node
@@ -122,6 +123,37 @@ def _fields_from_args(cmd, args):
     return fields
 
 
+SEES = ('vision_align', 'vision_move', 'go_to_seen')
+AWAKE_S = 2.0           # the first pictures through a detector that was asleep, and the board told of what is in them
+
+
+def wake_detector(node, camera: str) -> str:
+    """The launch leaves the detectors paused and a mission wakes the one it uses. So does a command that steers by sight:
+    asleep, it found nothing for 20 s with the gate straight ahead, and said to check the model. '' or what there is to say."""
+    from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue
+    from rcl_interfaces.srv import GetParameters, SetParameters
+    name = f'/arati_detector_{camera or "forward"}'
+
+    def ask(kind, service, request):
+        cli = node.create_client(kind, f'{name}/{service}')
+        if not cli.wait_for_service(timeout_sec=3.0):
+            return None
+        done = cli.call_async(request)
+        rclpy.spin_until_future_complete(node, done, timeout_sec=5.0)
+        return done.result()
+    got = ask(GetParameters, 'get_parameters', GetParameters.Request(names=['paused']))
+    if got is None:
+        return f'{name} does not answer: is the vision stack up (vision:=true)?'
+    if not (got.values and got.values[0].bool_value):
+        return ''
+    off = ParameterValue(type=ParameterType.PARAMETER_BOOL, bool_value=False)
+    said = ask(SetParameters, 'set_parameters', SetParameters.Request(parameters=[Parameter(name='paused', value=off)]))
+    if said is None or not said.results[0].successful:
+        return f'{name} is paused and would not wake'
+    time.sleep(AWAKE_S)
+    return f'{name} was paused, as the launch leaves it: awake now'
+
+
 def main():
     args = _build_parser().parse_args()
     if args.cmd == 'wait':
@@ -143,6 +175,10 @@ def main():
             live = arati.send('head').final_value
             fields = {k: (live if v == _HEAD_SENTINEL else v)
                       for k, v in fields.items()}
+        if args.cmd in SEES:
+            words = wake_detector(node, fields.get('camera', ''))
+            if words:
+                node.get_logger().warning(words)
         result = arati.send(args.cmd, **fields)
         node.get_logger().info(
             f'{args.cmd} -> OK  '

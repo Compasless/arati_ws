@@ -705,7 +705,7 @@ class _VisionLoop:
 
     def never_seen(self) -> str:
         return (f"target {self.c.target_class!r} NEVER detected -- check "
-                f"model/classes/camera view")
+                f"model/classes/camera view, and that the detector is not paused")
 
     def log_due(self, now: float) -> bool:
         """True at most once per LOG_THROTTLE_S."""
