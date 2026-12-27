@@ -11,7 +11,8 @@
 From April to December 2026 the owner wrote 3 611 messages on 99 days: 'finish, continue' on 88 of them, 'look and verify' and 'best, not shallow' on
 83, 'research' on 82 (26 with a number of searches), 'land it' on 73, 'I asked, again, still' on 60; on 73 days many wishes came in one message. As hooks: `prompt` (UserPromptSubmit) keeps the words and says what waits; `stop` (Stop)
 sends a turn back once while an ask is not sorted; `start` (SessionStart, also after a summary) brings back what a cut context forgets: the asks, the open
-tasks out of them, and the rows of `.agent/LANDING.md` that are not merged. The words stay on this machine, in `.agent/asks.jsonl`, which git ignores. Tasks are beads with
+tasks out of them, the owner's last words, the rows of `.agent/LANDING.md` that are not merged, and commits no other machine has; `keep` (PreCompact) tells
+the summary which words it may not change. The words stay on this machine, in `.agent/asks.jsonl`, which git ignores. Tasks are beads with
 the label `asked`. An ask that wants research needs a note of it (skill `research`) with WIDTH searches over PLACES.
 """
 import argparse
@@ -29,6 +30,7 @@ PLACES = {'github': 'code: GitHub, GitLab', 'papers': 'papers and their citation
 RESEARCH = re.compile(r're?s+e?a?r+[ae]*c?h|\bsota\b|state of the art|s+e?a?r?ch+es|breakth?r?ough', re.I)
 AGAIN = re.compile(r"\b(i|we) (already |have )?(asked|told|said)|\bagain\b|\bstill\b|\b(for|don.?t for)get|\byou (didn.?t|did not|missed)", re.I)
 WISH = re.compile(r'\balso\b|\band (make|fix|add|see|check|test|find|do|use|get|finish|land|push|show|tell)\b|[?]|(?:^|\n) ?(?:\d+[.)]|[-*]) ', re.I)
+GO_AHEAD = re.compile(r"[\s.!,]*((ok(ay)?|yes|yep|thanks?( you)?|thx|go( on| ahead)?|continue|keep going|and|please|now|good|great|nice|do it)[\s.!,]*)+", re.I)
 NOT_THE_OWNER = ('<task-notification', '[SYSTEM NOTIFICATION', 'Tool loaded', '[Image', '<bash-', '<local-command', '<command-name>/model', '<command-name>/login',
                  '<command-name>/effort', '<command-name>/compact', '[Request interrupted', 'Stop hook', 'Caveat', 'Goal check')
 
@@ -95,7 +97,9 @@ def hook_prompt(event: dict) -> str:
         return ''
     n = max((a['n'] for a in asks), default=0) + 1
     wide = bool(RESEARCH.search(words))
-    write({'n': n, 'at': time.strftime('%Y-%m-%d %H:%M'), 'words': words, 'research': wide})
+    write({'n': n, 'at': time.strftime('%Y-%m-%d %H:%M'), 'words': words, 'research': wide, **({'sorted': 'nothing: a go-ahead'} if GO_AHEAD.fullmatch(words) else {})})
+    if GO_AHEAD.fullmatch(words):
+        return ''
     left = waiting(asks)
     out = [f'This is ask #{n}, written down word for word. Before the turn ends, sort it: `python3 .claude/hooks/asks.py add {n} "title" --accept "..."`, '
            f'`sort {n} --to BEADS` or `sort {n} --nothing "why"`; one task for each thing asked.']
@@ -117,17 +121,58 @@ def hook_stop(event: dict) -> str:
                                 + '. Sort each with .claude/hooks/asks.py (add, sort --to, sort --nothing), then end.')
 
 
+def tasks() -> list:
+    """The open tasks that come from an ask, the most urgent first."""
+    said = bd('list', '--status', 'open', '--label', 'asked', '--limit', '0', '--json')
+    return sorted(json.loads(said[said.index('['):] if '[' in said else '[]'), key=lambda r: (r['priority'], r['id']))
+
+
+def last_words(asks: list, most: int = 3, long: int = 700) -> list:
+    """The owner's last asks as they were written: a summary changes words, and the end of a long message is where wishes were lost."""
+    return [f'#{a["n"]} ({a["at"]}, {str(a.get("sorted", "not sorted"))[:40]}): ' + (w if len(w := ' '.join(a['words'].split())) <= long
+            else f'{w[:long * 2 // 3]} [...] {w[-long // 3:]} (whole: asks.py show {a["n"]})') for a in asks if not str(a.get('sorted', '')).startswith('before')][-most:]
+
+
+def only_here() -> str:
+    """Branches with commits that no remote has: a dead disk would take them."""
+    got = subprocess.run(['git', '-C', str(home()), 'log', '--branches', '--not', '--remotes', '--no-walk=unsorted', '--format=%S', '--simplify-by-decoration'],
+                         capture_output=True, text=True, timeout=10).stdout.split()
+    return ', '.join(sorted({b.removeprefix('refs/heads/') for b in got}))
+
+
 def hook_start(_event: dict) -> str:
-    left, board = waiting(read()), home() / '.agent/LANDING.md'
-    rows = json.loads(bd('list', '--status', 'open', '--label', 'asked', '--limit', '0', '--json') or '[]')
-    rows.sort(key=lambda r: (r['priority'], r['id']))
-    out = [f'What the owner asked for (.claude/hooks/asks.py): {len(left)} asks not sorted' + ''.join('; ' + short(a) for a in left[:6])
-           + f'. {len(rows)} asked for and open, the first: ' + '; '.join(f'{r["id"]} {r["title"][:70]}' for r in rows[:12]) + '.']
+    asks, board = read(), home() / '.agent/LANDING.md'
+    left = waiting(asks)
+    out = [f'What the owner asked for (.claude/hooks/asks.py): {len(left)} asks not sorted' + ''.join('; ' + short(a) for a in left[:6]) + '.']
+    try:
+        rows = tasks()
+        out.append(f'{len(rows)} asked for and open, the first: ' + '; '.join(f'{r["id"]} {r["title"][:70]}' for r in rows[:12]) + '.')
+    except (Exception, SystemExit) as e:        # nothing said would read as nothing open
+        out.append(f'WARNING: the open tasks could not be read ({str(e)[:160]}): run `bd list --label asked` before saying what is left.')
+    if last := last_words(asks):
+        out += ['The owner\'s last words, unchanged:', *last]
     if board.exists():
         out += ['Not merged yet (.agent/LANDING.md):', *(' '.join(line.split())[:220] for line in board.read_text().splitlines()
                                                          if re.match(r'\| \d+ \|', line) and 'MERGED' not in line)]
-    out.append('Also on disk and to be read before work goes on: .agent/HANDOFF.md, .agent/ASKS.md, .agent/HELPERS.md (every subagent reads it first).')
+    if here := only_here():
+        out.append(f'Commits that exist only on this machine, in branches: {here}. Push them or say why not.')
+    out.append('Also on disk and to be read before work goes on: .agent/HANDOFF.md, .agent/HELPERS.md (every subagent reads it first).')
     return '\n'.join(out)
+
+
+def hook_keep(_event: dict) -> str:
+    return '\n'.join(['Copy these words of the owner into the summary unchanged, each with its number, and say for each what was done and what is not:', *last_words(read(), most=6),
+                      'Keep as well, exactly: numbers with what they were measured on; which branch, pull request and running job each piece of work is in; what was '
+                      'retracted; what each helper was told. Never write "done" for something that is not merged or not seen.'])
+
+
+def count() -> str:
+    """Does it help? By week: messages, how many say 'again, still, I asked', and how long the tasks that came of them stayed open."""
+    weeks = {}
+    for a in read():
+        w = weeks.setdefault(time.strftime('%G week %V', time.strptime(a['at'][:10], '%Y-%m-%d')), [0, 0, 0])
+        w[0], w[1], w[2] = w[0] + 1, w[1] + bool(AGAIN.search(a['words'])), w[2] + (not a.get('sorted'))
+    return '\n'.join(f'{w}  {n:4d} messages  {again:3d} ({again / n:4.0%}) say again  {left} not sorted' for w, (n, again, left) in sorted(weeks.items()))
 
 
 def research_note(path: str) -> str:
@@ -150,27 +195,29 @@ def bd(*args) -> str:
 
 
 def proof_lacks(proof: str) -> str:
-    """'' when the proof names something one can open: a pull request, a ledger entry, a file."""
-    entries = home() / 'galena/ledger/entries'
-    if re.search(r'#\d+', proof):
-        return ''
+    """'' when the proof names something finished that one can open: a merged pull request, a ledger entry, a file of the project."""
+    for repo, n in re.findall(r'([\w-]*)#(\d+)', proof):
+        got = subprocess.run(['gh', 'pr', 'view', n, *(['-R', f'Compasless/{repo}'] if repo else []), '--json', 'state', '-q', '.state'], cwd=home(), capture_output=True, text=True, timeout=40)
+        if got.stdout.strip() != 'MERGED':
+            return f'{repo}#{n} is {got.stdout.strip().lower() or "not to be read"}, not merged'
     for n in re.findall(r'ledger (\d+)', proof):
-        if int(n) <= 182 or list(entries.glob(f'{n}-*.md')):
-            return ''
-    if any((home() / w).exists() or pathlib.Path(w).expanduser().exists() for w in re.findall(r'[\w./~-]*/[\w./-]+', proof)):
-        return ''
-    return 'name a pull request (#123), a ledger entry (ledger 205) or a file that exists'
+        if int(n) > 182 and not list((home() / 'galena/ledger/entries').glob(f'{n}-*.md')):
+            return f'there is no ledger entry {n} on main'
+    files = [w for w in re.findall(r'[\w.-]+(?:/[\w.-]+)+', proof) if (home() / w).is_file()]
+    return '' if files or re.search(r'#\d+|ledger \d+', proof) else 'name a merged pull request (#945, arati_sim#25), a ledger entry (ledger 205) or a file of this project'
 
 
 def main() -> int:
-    if sys.argv[1:] in (['prompt'], ['stop'], ['start']):
+    if sys.argv[1:] in (['prompt'], ['stop'], ['start'], ['keep']):
         try:
             event = json.load(sys.stdin)
-            said = {'prompt': hook_prompt, 'stop': hook_stop, 'start': hook_start}[sys.argv[1]](event)
+            said = {'prompt': hook_prompt, 'stop': hook_stop, 'start': hook_start, 'keep': hook_keep}[sys.argv[1]](event)
         except (Exception, SystemExit) as e:    # a hook that breaks must not stop the owner's words
             print(f'asks.py: {type(e).__name__}: {e}', file=sys.stderr)
             return 0
-        if said:
+        if said and sys.argv[1] == 'keep':
+            print(said)                          # plain words on this event are the summary's instructions
+        elif said:
             event_name = {'prompt': 'UserPromptSubmit', 'start': 'SessionStart'}.get(sys.argv[1])
             json.dump({'hookSpecificOutput': {'hookEventName': event_name, 'additionalContext': said}} if event_name
                       else {'decision': 'block', 'reason': said}, sys.stdout)
@@ -178,6 +225,7 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     do = p.add_subparsers(dest='do')
     do.add_parser('show').add_argument('n', type=int)
+    do.add_parser('count', help='by week: how often something had to be asked again')
     add = do.add_parser('add')
     add.add_argument('n', type=int)
     add.add_argument('title')
@@ -197,7 +245,9 @@ def main() -> int:
     asks = {k['n']: k for k in read()}
     if a.do in ('show', 'add', 'sort') and a.n not in asks:
         raise SystemExit(f'no ask {a.n}')
-    if a.do == 'show':
+    if a.do == 'count':
+        print(count())
+    elif a.do == 'show':
         print(asks[a.n]['at'], asks[a.n].get('sorted', 'not sorted'), '\n' + asks[a.n]['words'])
     elif a.do == 'add':
         made = bd('create', a.title, '-t', 'task', '-p', a.priority, '-l', 'asked', '--acceptance', a.accept,
@@ -228,8 +278,8 @@ def main() -> int:
     else:
         left = waiting(list(asks.values()))
         print(f'{len(asks)} asks, {len(left)} not sorted' + ''.join('\n  ' + short(k) for k in left))
-        rows = json.loads(bd('list', '--status', 'open', '--label', 'asked', '--limit', '0', '--json') or '[]')
-        print(f'{len(rows)} asked for and open' + ''.join(f'\n  {r["id"]:14s} P{r["priority"]} {r["title"][:100]}' for r in sorted(rows, key=lambda r: (r['priority'], r['id']))))
+        rows = tasks()
+        print(f'{len(rows)} asked for and open' + ''.join(f'\n  {r["id"]:14s} P{r["priority"]} {r["title"][:100]}' for r in rows))
     return 0
 
 

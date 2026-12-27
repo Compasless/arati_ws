@@ -83,6 +83,24 @@
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/asks.py\" start"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -z \"$CLAUDE_ENV_FILE\" ] || echo '[ -z \"$ZSH_VERSION\" ] || setopt sh_word_split no_nomatch' >> \"$CLAUDE_ENV_FILE\""
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/asks.py\" keep"
+          }
+        ]
       }
     ]
   },
