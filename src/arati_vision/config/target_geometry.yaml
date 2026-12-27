@@ -103,10 +103,15 @@ sauvc:
     # is DIAMETER-wide and its height is clipped by the frame, so width is the
     # only usable scale. The rulebook's own "~" is why `tolerance_note` exists.
     #
-    # Its height is what the box holds: the orange cloth, which floats 26 cm above its black
-    # weight in the 2022 photograph. "150cm tall" is to the top. Measure ours and the venue's.
-    width_m: 0.15
-    height_m: 1.24
+    # What a box holds is not agreed on: the cloth alone (1.24 m tall, 0.15 wide: it floats 26 cm above its black
+    # weight in the 2022 photograph) or the weight as well (1.50 tall, 0.31 wide), by who labelled it. So the numbers
+    # are the middle of the two, and say how little they are worth: the width is off by up to 2.1 times, the height by a
+    # tenth. Believed as they stood, its distance read a third short, the hull went round empty water a metre before the
+    # flare and then through it, which ends the attempt (B-226). Measure ours and the venue's.
+    width_m: 0.21
+    height_m: 1.37
+    width_sd: 0.7
+    height_sd: 0.1
     boxes: diameter
     tolerance_note: "rulebook says ~15cm; treat as nominal"
     source: "SAUVC rulebook, navigation task"

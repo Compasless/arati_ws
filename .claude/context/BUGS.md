@@ -2357,6 +2357,15 @@ through the real manager. Each is now an if/else with one call per severity;
 Tests: `test_the_board_is_asked_again.py`, `test_lost_stream_rates_are_asked_for_again.py`.
 None of it has run on a board.
 
+### B-226: the hull went round empty water, and then through the orange flare `REPRODUCED 2026-12-27` **FIXED**
+
+Touching the orange flare ends the attempt with 0 points. In simulated arena 135 it stood exactly on the way to the gate and was swum through, twice, for two
+reasons. **The board forgot it:** a thing is gone round once it was seen five times, and when its place was taken anew it was counted from nothing (Hengla #290).
+**And it was read a third too near:** the size on record was that of the cloth, 1.24 by 0.15 m, and the detector's box held the black weight too, 1.50 by 0.31,
+as many of the public pictures it learnt from are labelled. With the first mended the hull went round a place a metre before the flare and met it on the way back
+to its line. The size is now the middle of the two, and says what it is worth: the width almost nothing, the height a tenth (`width_sd`, `height_sd` in
+`target_geometry.yaml`). The size of ours and the venue's is to be measured on the day.
+
 ### B-225: every line swum without a depth came up to the surface `REPRODUCED 2026-12-27` **FIXED**
 
 `arati.follow(...)` with no depth, from a mission or the command line, swam its line and rose to 0 m on the way. A field nobody gave and that has no default

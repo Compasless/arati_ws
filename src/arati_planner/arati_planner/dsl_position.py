@@ -741,11 +741,11 @@ class WhereMixin:
         # bearing pays (`fix_from_prop`).
         import math as _math
         from arati_vision.box_place import box_place
-        from arati_vision.target_geometry import height_for
+        from arati_vision.target_geometry import height_for, shares_for
         if WhereMixin._cut_off(self, cam, big):
             return None
         size = (getattr(self, '_img_size', None) or {}).get(cam) or (0.0, 0.0)
-        got = box_place(*WhereMixin._water_camera(self, cam), big[1:5], real_w, height_for(big[0]), float(size[1]))
+        got = box_place(*WhereMixin._water_camera(self, cam), big[1:5], real_w, height_for(big[0]), float(size[1]), shares_for(big[0]))
         return got and (got.range_m, got.sd_m, _math.degrees(got.bearing))
 
     def floor_range(self, target: str, *, plane_below_m: float, pitch_deg: float,
