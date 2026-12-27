@@ -378,6 +378,49 @@ def test_calc_distance_stop_returns_metres_in_final_value():
     assert ds.stopped is True
 
 
+class _Gap(_FakeDistanceState):
+    def stop(self):
+        return False, 'distance bracket invalid: heading or flow integration was lost', math.nan
+
+
+def _driving(d, *places):
+    """The path driven, read at each place in turn: (north, east) from the start, bow north."""
+    from arati_control.flow_path import Travel
+    told = iter([Travel(run=1, samples=9 + k, x_m=x, y_m=y, length_m=abs(x) + abs(y), blind_s=.3 * k, heading_deg=0., age_s=age)
+                 for k, (x, y, age) in enumerate(places)])
+    d.travel_provider = lambda: next(told)
+    return d
+
+
+def test_a_leg_with_a_picture_missing_is_measured_by_the_path():
+    d = _driving(_arati_with_distance(_Gap()), (0, 0, .05), (1.02, .03, .05))
+    d.calc_distance('start')
+    r = d.calc_distance('stop')
+    assert r.success and abs(r.final_value - 1.02) < 1e-9 and 'blind 0.3 s' in r.message
+
+
+def test_a_leg_no_eye_followed_is_no_distance():
+    d = _driving(_arati_with_distance(_Gap()), (0, 0, .05), (1.02, .03, 9.))
+    d.calc_distance('start')
+    r = d.calc_distance('stop')
+    assert not r.success and math.isnan(r.final_value)
+
+
+def test_the_axis_is_the_legs_and_not_that_of_the_move_before_the_start():
+    """After a move to the left the start took 'lateral': a leg forward then read as about nothing, and as a success."""
+    d = _driving(_arati_with_distance(_FakeDistanceState(dist=0.01)), (0, 0, .05), (2., .04, .05))
+    d.move_left(duration=0.02, gain=50.0)
+    d.calc_distance('start')
+    d.move_forward(duration=0.02, gain=50.0)
+    r = d.calc_distance('stop')
+    assert r.success and r.final_value == 2. and 'other axis' in r.message
+    blind = _arati_with_distance(_FakeDistanceState(dist=0.01))
+    blind.move_left(duration=0.02, gain=50.0)
+    blind.calc_distance('start')
+    blind.move_forward(duration=0.02, gain=50.0)
+    assert not blind.calc_distance('stop').success
+
+
 def test_calc_distance_no_provider_is_graceful(arati):
     assert arati.calc_distance('start').success is False   # reports absence
 

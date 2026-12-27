@@ -206,6 +206,8 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, AroundVerb, DriveVerb):
         self.around_provider       = around_provider
         self.start_declarer        = start_declarer
         self._payload              = payload
+        self._distance_from       = None          # the path driven, as it was at calc_distance start
+        self._distance_along      = 'axial'       # and the axis its accumulator was started on
         # calc_distance's projection axis: set by the LAST move_* verb.
         self._distance_axis        = 'axial'
         self.seen                  = Teller()
@@ -899,8 +901,9 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, AroundVerb, DriveVerb):
 
         `phase='start'` latches the projection axis (from the last move_*
         verb) and resets the accumulator; `'stop'` freezes it and returns the
-        metres in `final_value`. `stop` reports a FAILURE when the estimator
-        is not publishing -- never a phantom 0 m.
+        metres in `final_value`. One picture it could not use, and the accumulator
+        cannot say how far it was: the path driven (`travel`) bridges it and says so.
+        `stop` reports a FAILURE when neither knows -- never a phantom 0 m.
         """
         with self._command_scope('calc_distance'):
             prov = self._distance_provider
@@ -911,9 +914,18 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, AroundVerb, DriveVerb):
                     final_value=math.nan)
             if str(phase or 'start').strip().lower() == 'start':
                 ok, msg = state.start(lateral=(self._distance_axis == 'lateral'))
+                self._distance_from, self._distance_along = self.travel_provider() if self.travel_provider else None, self._distance_axis
                 self.log.info(f'[DIST ] calc_distance start ({self._distance_axis}): {msg}')
                 return self._make_result(bool(ok), f'calc_distance: {msg}', final_value=0.0)
             ok, msg, dist = state.stop()
+            begun, now = self._distance_from, self.travel_provider() if self.travel_provider else None
+            other = self._distance_axis != self._distance_along             # the leg went another way than the one before the start
+            leg = now.since(begun) if (other or not ok) and begun is not None and now is not None and now.measuring else None
+            if leg is not None:
+                ok, dist = True, leg.right_m if self._distance_axis == 'lateral' else leg.forward_m
+                msg = f'by the path driven, {"the start took the other axis" if other else "a picture or more was no use"}: {leg}'
+            elif other:
+                ok, dist, msg = False, math.nan, f'measured along the {self._distance_along} axis, and the leg went {self._distance_axis}'
             self.log.info(f'[DIST ] calc_distance stop: {dist:+.3f}m ({msg})')
             return self._make_result(bool(ok), f'calc_distance: {msg}',
                                      final_value=float(dist))
