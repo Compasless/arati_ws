@@ -22,7 +22,7 @@ import time as _time
 from .client import MoveFailed, MoveRejected
 from .swim import SPEED_MPS, go_on, swim
 
-HOWS = ('look', 'forward', 'left', 'right', 'last_seen')
+HOWS = ('look', 'wait', 'forward', 'left', 'right', 'last_seen')
 PICTURES, WITHIN_S = 3, 1.0
 # Asked for. The hull makes 0.6 of it in the simulator and 0.7 made it in water (31 of 45, 2026-12-15), so about 20: that blurs
 # no thin pole, and one stays in the picture for 3 s.
@@ -85,7 +85,8 @@ class SearchMixin:
     def search(self, name, *, how: str = 'look', seconds: float = 30.0, camera: str | None = None) -> bool:
         """Look for `name` one way, for so long at the most. True the moment it is seen; the hull then stands still.
 
-        `how`: 'look' turns slowly on the spot, right, left and then all the way round; 'forward', 'left', 'right' swim that way;
+        `how`: 'look' turns slowly on the spot, right, left and then all the way round; 'wait' stays where it is and turns to nothing;
+        'forward', 'left', 'right' swim that way;
         'last_seen' turns to where it was last seen on this run, or else to where the pool's map says it stands, swims to 2 m short of there, and looks about.
         """
         if how not in HOWS:
@@ -95,7 +96,10 @@ class SearchMixin:
         with self.until_seen(name, camera=camera) as found:
             try:
                 self.pause(GLIDE_S)
-                if how in GAIN:
+                if how == 'wait':
+                    if not found:
+                        self.pause(max(0.5, end - _time.monotonic()))
+                elif how in GAIN:
                     clear = getattr(self, 'clear', None) if how == 'forward' else None
                     while clear is not None and not found and _time.monotonic() < end:
                         if clear.swim(max(0.5, (end - _time.monotonic()) * SPEED_MPS))[1]:               # no floor speed: nothing can be measured, nor gone round
@@ -129,7 +133,7 @@ class SearchMixin:
                     self.log.warning(f'[LOOK ] {key!r}: the search could not go on: {exc}')
         if found:
             self.pause(STEADY_S)                    # the first pictures place it badly, and the hull was turning
-            if how not in GAIN:                     # told to swim one way it does that and no other: a vision command turns to it then
+            if how not in GAIN and how != 'wait':   # told to swim one way, or to stay, it does that and no other: a vision command turns to it then
                 self.turn_until_whole(key, camera or self.camera)
         return bool(found)
 

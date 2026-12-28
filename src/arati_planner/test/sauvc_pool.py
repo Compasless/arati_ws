@@ -35,6 +35,9 @@ class Pool:
         return call
 
     def search(self, name, how='look', seconds=30.0, camera=None):
+        if how == 'wait':                       # a look where it stands: the drum is under it
+            self.calls.append(('wait', (name,), {'seconds': seconds, 'camera': camera}))
+            return True
         self.calls.append(('search', (name,), {'how': how, 'seconds': seconds}))
         left = self.sees.get(name)
         if left is None:

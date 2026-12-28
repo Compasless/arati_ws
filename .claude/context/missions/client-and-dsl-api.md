@@ -125,7 +125,7 @@ The forward camera is the default (`use_camera`). Each sighting is a class name 
 | command | what it answers | when it fails |
 |---|---|---|
 | `detected(cls, camera=None, stale_after=1.0)` | `True` when `cls` was seen in the last `stale_after` seconds | `False` |
-| `wait_for(cls, seconds=10)` | blocks until `cls` is seen, or `seconds` pass. `True` when it was seen | `False`; the hull is not moved |
+| `wait_for(cls, seconds=10)` | the older `search(cls, how='wait')`: one picture is enough for it, and the hull is not held | `False` |
 | `where(cls)` | `'left'`, `'center'`, `'right'` (or `'unknown'`) in the picture now, as a string, and more: `.known` (seen now or on the map), `.told` (on the course's map, never seen), `.range_m`, `.bearing_deg` (right positive), `.sure_m` (how well known), `.ago_s`, `.pictures` | a string that is `'unknown'` and `.known` `False` |
 | `can_see(camera=None, seconds=1)` | whether the camera can see at all: `'ok'`, a reason it cannot, or `None` if it is not known | `None` |
 | `side_on(symbol, structure='gate')` | left, right or centre of a gate's own middle, not the frame's | `'unknown'` when it cannot tell |
@@ -170,11 +170,15 @@ the next step.
 
 | verb | what it does | gives back |
 |---|---|---|
-| `vision.align(target, lat=…, yaw=…, err=40, seconds=20)` | holds the target at a pixel offset on the chosen axes. The depth is not moved | `ok` when centred |
-| `vision.move(target, fwd=…, mode='area')` | drives forward until the box fills the fraction asked for | `ok` when the fill is reached |
+| `vision.align(target, lat=…, yaw=…, seconds=20)` | holds the target at a pixel offset on the chosen axes; `hold` and `fire` for a shot. The depth is not moved | `ok` when centred |
+| `vision.move(target, fwd=…, seconds=20)` | drives forward until the box fills the fraction asked for | `ok` when the fill is reached |
 | `vision.through(target, beyond=1.0, search=None)` `new` | one move of the board's: sideways into line with a gate and on through it, `beyond` metres past | `ok` (or `ESTIMATED_CROSSING`), and `committed` |
 | `vision.touch(target, push=0.4, back=0.8, search=None)` `new` | runs the bow into a pole, keeps it on the pole, pushes `push` metres past, then backs off `back` metres | `touched` when the board felt the hull stop at the pole |
 | `vision.over(target, search=None)` `new` | brings the downward camera above something on the floor that the forward one sees | `ok` when the board reached the place |
+
+`align` and `move` show what a mission decides. Everything else (`err`, `gain`, `brake`, `lock_on`, `fwd_mode`, `settle` and so on) has its value in `VISION_ALIGN` and
+`VISION_MOVE` of `missions/competition_config.py`, the one file that is changed at the pool, and can still be given in the call by its name. A whole set of them has a
+name too: `like='shot'` holds one hole of several, creeps, and fires while it still holds. A misspelt setting is refused, and the right one named.
 
 The `search` argument: `None` never searches, and vision commands never search unless told. `'look'`, `'forward'`, `'left'`,
 `'right'` and `'last_seen'` search the way those words say.
@@ -185,7 +189,7 @@ The `search` argument: `None` never searches, and vision commands never search u
 
 | command | what it does | when it is not found |
 |---|---|---|
-| `search(name, how='look', seconds=30)` `new` | looks one way and no other: `'look'` on the spot to both sides and round, `'forward'`, `'left'`, `'right'`, or `'last_seen'`, where the map has it. `True` the moment it is seen, and the hull stands still | `False` after `seconds` |
+| `search(name, how='look', seconds=30)` `new` | looks one way and no other: `'look'` on the spot to both sides and round, `'wait'` standing still, `'forward'`, `'left'`, `'right'`, or `'last_seen'`, where the map has it. `True` the moment it is seen, and the hull stands still | `False` after `seconds` |
 | `until_seen(name)` `new` | a `with` block round your own moves: they stop the moment the thing is seen, and those after them in the block are not sent | the block runs to its end |
 | `flare_order(seconds=0)` | the order of the flares the shore sent over the radio on this run, such as `('red', 'yellow', 'blue')` | `None` |
 
@@ -229,7 +233,7 @@ as one smooth curve. It returns `True` when the line was swum to its end. The po
 |---|---|
 | `travel(seconds=1)` `new` | how far and how fast, by the downward camera: `.forward_m`, `.right_m`, `.distance_m`. `None` when nothing publishes it |
 | `travel().since(start)` `new` | the leg from an earlier `travel()`. `None` if the path restarted |
-| `calc_distance('start')` · `calc_distance('stop')` | a leg between the two, in metres along the way it took. It pauses both detectors meanwhile; `travel()` does not | raises when the camera could not follow |
+| `calc_distance('start')` · `calc_distance('stop')` | a leg between the two, in metres along the way it took. It pauses both detectors meanwhile. Older: `travel()` says the same and more, and pauses nothing | raises when the camera could not follow |
 | `bearing_to(cls)` | the bearing in the pool of a prop in the picture, degrees | `None` |
 | `range_to(cls)` | how far a prop in the picture is, and one sigma of it, metres | `None` |
 | `floor_range(cls, plane_below_m=…, pitch_deg=…)` | how far a thing is that stands on a floor of known depth, by its foot. No mission uses it yet | `None` |

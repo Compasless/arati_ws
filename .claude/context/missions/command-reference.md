@@ -340,7 +340,7 @@ loop is still correcting rather than after it has drifted:
 
 ```python
 arati.vision.align('hole', camera='forward', lat=0,
-                    hold=6.0, fire=TORPEDO_1_CHANNEL, fire_t=3.0, brake=False)
+                    hold=6.0, fire=TORPEDO_1_CHANNEL, like='shot')
 ```
 
 The shot is gated on a **fresh** detection — a new live box, not a predicted or frozen one —
@@ -362,15 +362,17 @@ ros2 run arati_planner arati fire --fire_channel 9
 ## Measuring a move without a DVL
 
 ```python
-arati.calc_distance('start')
+start = arati.travel()
 arati.move_forward(3.0, gain=40)
-travelled = arati.calc_distance('stop')          # metres, along the way the move took
+leg = arati.travel().since(start)                # None if the path restarted between
+log(f'{leg.forward_m:.2f} m forward, {leg.right_m:.2f} m to the right, blind {leg.blind_s:.1f} s')
 ```
 
+`arati.calc_distance('start')` and `('stop')` do the same the older way, with both detectors paused meanwhile.
+
 The downward camera accumulates distance over the floor while the move runs, along the axis the move took. A picture it cannot use is bridged by
-the path driven (`travel`), and the answer says for how long it was blind. Bench-measured
-worst error **1.09 cm over 30 cm**. It works with the detectors paused, because it needs the
-floor's texture rather than any detection.
+the path driven, and the answer says for how long it was blind. Bench-measured
+worst error **1.09 cm over 30 cm**. It needs the floor's texture, not any detection.
 
 ---
 

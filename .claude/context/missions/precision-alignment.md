@@ -95,13 +95,12 @@ arati.set_classes('hole', node='/arati_detector_forward')
 res = arati.vision.align(
     'hole', camera='forward',
     lat=0,                                # NO yaw -> the board holds heading
-    fwd=35, fwd_mode='height',            # drive to + HOLD the firing standoff
-    err=15, gain=12, seconds=25,
-    lock_on=True,                         # continuity lock (misclass fix)
+    fwd=35, seconds=25,                   # drive to + HOLD the firing standoff
     hold=4, fire=TORPEDO_1_CHANNEL,       # station-keep + mid-hold torpedo
-    fire_t=1.5,
-    brake=False)                          # never brake on a fire-from-lock
+    like='shot')                          # lock_on, no brake, fill by height, err 14, gain 12, fire 1 s into the hold
 ```
+
+`'shot'` is a line of `VISION_WAYS` in `competition_config.py`; any of its settings given in the call wins over it.
 
 The forward term is **one-sided** (drives forward while the bbox is smaller than
 the standoff, neutral at/past it — **never reverses**, so no reverse-kick and no
@@ -168,9 +167,9 @@ DEPTH    set_depth(TORPEDO_DEPTH_M)                     # the board closes depth
 COARSE   align('torpedo', yaw=0, lat=0, settle=8)       # square up + centre, exit settled
 APPROACH move('blood', fwd=.., mode='height', brake=False)  # COAST into range (no reverse-kick exit)
    |
-TERMINAL align('hole', lat=0, lock_on=True,             # lat only -> the board owns heading
-                fwd=35, fwd_mode='height',              # forward-standoff in the SAME verb
-                hold=4, fire=TORPEDO_1_CHANNEL, fire_t=1.5, brake=False)
+TERMINAL align('hole', lat=0, like='shot',              # lat only -> the board owns heading
+                fwd=35,                                 # forward-standoff in the SAME verb
+                hold=4, fire=TORPEDO_1_CHANNEL)
 ```
 
 The APPROACH `move('blood')` is a **coarse** "get into hole-detection range" step
@@ -249,7 +248,7 @@ restarting anything.
 ## 7. Other tasks
 
 - **Bins (downward cam):** same pattern after `set_depth` — `align('fire',
-  camera='downward', lat=0, fwd=0, lock_on=True, hold=…, fire=DROPPER_1_CHANNEL, brake=False)`
+  camera='downward', lat=0, fwd=0, hold=…, fire=DROPPER_1_CHANNEL, like='shot')`
   locks a dropper on the bin marker (on the downward camera `fwd` is the surge
   offset, see [`downward-camera.md`](../perception/downward-camera.md)); raise `range_gain_floor` for the close hold. (`lock_on` works on any
   camera.) **Always `brake=False` on a fire-from-hold** (see §5).

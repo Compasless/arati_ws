@@ -32,6 +32,7 @@ import pytest
 
 from arati_control import COMMANDS
 from arati_planner import words
+from arati_planner.settings import settled
 from arati_planner.missions import discover
 from arati_planner import arati_dsl, vision_dsl
 
@@ -144,7 +145,9 @@ class _Strict:
             self._run.tick(f'{self._label}.{name}')
             if getattr(fn, 'hears_old_words', False):  # a mission kept on the deck since before `seconds` goes on flying
                 k = {('seconds' if w in words.OLD else w): v for w, v in k.items()}
-            sig.bind(None, *a, **k)                    # TypeError on a bad call
+            got = sig.bind(None, *a, **k).arguments    # TypeError on a bad call
+            if 'said' in sig.parameters:               # a setting taken by its name: refused as the real command refuses it
+                settled(name, got.get('like', ''), got.get('said', {}))
             return _Any(self._run.truth)
         return call
 

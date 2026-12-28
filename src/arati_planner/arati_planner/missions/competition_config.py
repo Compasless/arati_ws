@@ -34,7 +34,34 @@ RETURN_HEADING_DEG    = None    # compass heading back to gate
 ALIGN_ERR_PX          = 40      # default "centred" tolerance
 FINE_ERR_PX           = 14      # tight tolerance for the torpedo hole / fire lock
 ALIGN_GAIN            = 30      # max speed during centring
+FINE_GAIN             = 12      # slow and precise, for the fire lock
 APPROACH_GAIN         = 35      # max speed while driving forward
+
+# ── What the vision commands do by themselves ──────────────────────────────────
+# What the vision commands do when a mission does not say. A mission writes the target, the axes, the seconds and
+# how to search; the rest is here, and any of it can still be given in the call: vision.align('gate', yaw=0, err=20).
+VISION_ALIGN = dict(
+    err=ALIGN_ERR_PX,           # px: this near is in line
+    gain=ALIGN_GAIN,            # % thrust at most, and lat_gain / yaw_gain for one axis alone (None: the same)
+    lat_gain=None, yaw_gain=None,
+    brake=True, brake_gain=None,        # a short push back on arrival, so it stands
+    keep_mode=False,            # True: stay in STABILIZE, without depth hold
+    lock_on=False,              # stay with the one nearest to the last, when there are two alike
+    steer=False,                # True: chase the picture all the way, no measured move first
+    settle=None,                # px a picture: in line only once it hardly moves
+    fwd_mode='area',            # what `fwd` is a share of: area, width, height
+    fire_t=None, fire_gap=None, # s into the hold for the first shot, and between shots
+    fire_pass=False, fire_max_tilt=None, standoff_max_tilt=None, tool='', surge_sign=None,
+    verify=True,                # look once more before it says in line
+    evidence=False,             # keep a picture of how it ended
+    fallback=None,              # the mission's own way to look for it, a function
+)
+VISION_MOVE = dict(
+    mode='area',                # what `fwd` is a share of: area, width, height
+    maintain=None,              # px aside to keep on the way
+    err=ALIGN_ERR_PX, gain=ALIGN_GAIN, lat_gain=None,
+    brake=True, brake_gain=None, keep_mode=False, fallback=None,
+)
 
 # ── Gate ───────────────────────────────────────────────────────────────────────
 GATE_PASS_FWD_FILL    = 80      # gate bbox height % of frame that means "through gate"
@@ -103,6 +130,12 @@ TORPEDO_STANDOFF_FILL  = 35     # hole bbox height % of frame at the firing stan
 TORPEDO_STANDOFF_HOLD_S = 4.0   # seconds to station-keep (forward+lat) while firing
 TORPEDO_FIRE_T         = 1.0    # seconds into the hold to fire (must be < STANDOFF_HOLD_S;
                                 # leaves ~3 s of hold after the shot)
+
+# Ways by name, for `like=`: vision.align('hole', lat=0, fwd=35, hold=4, fire=9, like='shot') holds one hole of several,
+# creeps, never pushes back before the shot, and fires while it still holds.
+VISION_WAYS = {
+    'shot': dict(lock_on=True, brake=False, fwd_mode='height', err=FINE_ERR_PX, gain=FINE_GAIN, fire_t=TORPEDO_FIRE_T, fire_gap=FIRE_GAP_S),
+}
 
 # ── Search behaviour (mission-authored fallback functions) ──────────────────────
 SEARCH_FORWARD_GAIN   = 40      # % gain for forward creep between detections

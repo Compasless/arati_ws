@@ -42,10 +42,8 @@ LAUNCH_FORWARD_GAIN    = 35     # % thrust — slow, just to clear start positio
 
 # ── ALIGNMENT (pixels) + SPEED CAPS (% thrust) ────────────────────────────────
 BOARD_ERR_PX           = 40     # coarse board centring tolerance
-HOLE_ERR_PX            = 14     # tight tolerance for the fire lock
 BOARD_GAIN             = 30     # max speed while centring on the board
 APPROACH_GAIN          = 35     # max speed while driving in on blood
-FINE_GAIN              = 12     # slow + precise for the hole lock
 
 # ── FILL TARGETS (% of frame the bbox fills) ──────────────────────────────────
 BLOOD_FWD_FILL         = 30     # blood height % at end of COARSE approach (gets in range)
@@ -65,8 +63,6 @@ FIRE_T                 = 1.5    # seconds into the hold to fire (must be < HOLE_
 
 # ── FIRE ─────────────────────────────────────────────────────────────────────
 FIRE_CHANNEL           = TORPEDO_1_CHANNEL   # competition_config (B53); a LIST fires several
-FIRE_GAP_S             = 1.0    # seconds between shots when FIRE_CHANNEL is a list
-                                # (solenoid launcher misfires if two fire together)
 
 # ── SEARCH (mission-authored fallback) ────────────────────────────────────────
 SEARCH_FORWARD_GAIN    = 40     # % thrust per creep
@@ -131,17 +127,16 @@ def run(arati, log=None):
         #     ONE verb drives to the firing standoff (fwd=, height), centres lat
         #     (no yaw axis -- the board holds heading), continuity-locks the hole,
         #     and fires MID-HOLD while parked at the standoff. brake=False.
-        #     NOTE: the forward-close is capped by the fine gain (FINE_GAIN, 12%) --
+        #     NOTE: the forward-close is capped by the fine gain (12 %, the way 'shot' in competition_config.py) --
         #     no separate forward gain -- so budget HOLE_LOCK_S to reach the standoff,
         #     or raise BLOOD_FWD_FILL so the coast lands closer.
         info('Standoff lock on hole + mid-hold fire ...')
         arati.set_classes('hole', node=_FWD)
         locked = arati.vision.align(
             'hole', camera='forward', lat=0,
-            fwd=HOLE_STANDOFF_FILL, fwd_mode='height',          # drive to + hold standoff
-            err=HOLE_ERR_PX, gain=FINE_GAIN, seconds=HOLE_LOCK_S,
-            lock_on=True, hold=HOLE_HOLD_S,
-            fire=FIRE_CHANNEL, fire_t=FIRE_T, fire_gap=FIRE_GAP_S, brake=False,  # mid-hold
+            fwd=HOLE_STANDOFF_FILL, seconds=HOLE_LOCK_S,         # drive to + hold standoff
+            hold=HOLE_HOLD_S, fire=FIRE_CHANNEL, fire_t=FIRE_T,  # mid-hold
+            like='shot',                                         # VISION_WAYS in competition_config.py
             fallback=creep_forward)
         if locked:
             # Report what the payload actually DID -- the align held, which says

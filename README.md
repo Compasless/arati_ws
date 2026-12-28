@@ -1480,9 +1480,9 @@ branches on reality instead of on an exception.
 ```python
 res = arati.vision.align(
     'hole', lat=0, yaw=0,      # centre it: signed pixels from frame centre
-    fwd=62, fwd_mode='area',   # and hold this standoff
+    fwd=62,                    # and hold this standoff
     hold=4.0, fire=[1, 2],     # two shots, each gated on a NEW frame
-    lock_on=True, brake=False,
+    like='shot',               # the rest by name: competition_config.py, the one file of the pool
 )
 
 if not res.saw_target:         # never read x_px before this — NaN < n is silently False

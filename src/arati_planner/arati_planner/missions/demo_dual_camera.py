@@ -49,7 +49,7 @@ def run(arati, log=None):
     arati.use_camera('forward')
     arati.set_model('gate_sharks', node=_FWD)
     arati.set_classes('gate', node=_FWD)
-    if arati.wait_for('gate', seconds=10):
+    if arati.search('gate', how='wait', seconds=10):
         arati.vision.align('gate', yaw=0, lat=0, err=40, gain=30, seconds=20)
         arati.vision.move('gate', fwd=80, mode='area', gain=35, seconds=20)
     elif log:
@@ -62,7 +62,7 @@ def run(arati, log=None):
     if arati.camera_usable('downward', task='demo bin'):   # skip-or-abort is CONFIGURED
         arati.use_camera('downward')
         arati.set_classes('fire,blood', node=_DWN)
-        if arati.wait_for('fire', seconds=10):
+        if arati.search('fire', how='wait', seconds=10):
             if arati.vision.align('fire', camera='downward', lat=0, fwd=0,
                                    err=30, gain=25, seconds=25):
                 arati.pause(2.0)
@@ -76,7 +76,7 @@ def run(arati, log=None):
     arati.use_camera('forward')
     arati.set_model('torpedo_blood_hole', node=_FWD)
     arati.set_classes('torpedo,blood,hole', node=_FWD)
-    if arati.wait_for('hole', seconds=10):
+    if arati.search('hole', how='wait', seconds=10):
         # Standoff + centre + fire-from-lock (no yaw axis: the board holds heading).
         arati.vision.align('hole', lat=0, fwd=55, fwd_mode='area',
                             err=15, gain=25, seconds=30, hold=4.0,

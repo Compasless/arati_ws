@@ -2,16 +2,14 @@
 
 Exactly two mission-facing verbs, both pixel-native and recover-don't-fail:
 
-    arati.vision.align(target, *, lat=None, yaw=None, fwd=None,
-                        err=40, duration=20, gain=30,
-                        lat_gain=None, yaw_gain=None,
-                        brake=True, brake_gain=None, hold=None,
-                        fire_pass=False, fallback=None, camera=None)
+    arati.vision.align(target, *, lat=None, yaw=None, fwd=None, seconds=20,
+                       search=None, camera=None, hold=None, fire=None, like='')
+    arati.vision.move(target, *, fwd=None, seconds=20, search=None,
+                      camera=None, hold=None, like='')
 
-    arati.vision.move(target, *, fwd=95, mode='area', maintain=None,
-                       hold=None, err=40, duration=20, gain=30,
-                       lat_gain=None, brake=True, brake_gain=None,
-                       fallback=None, camera=None)
+Every other setting (err, gain, brake, lock_on, fwd_mode ...) has its value in
+``VISION_ALIGN`` / ``VISION_MOVE`` of ``missions/competition_config.py`` and is
+taken by its name in the call as well; ``like`` takes a named set of them.
 
 Axis rule (align): each of ``lat`` / ``yaw`` is ``None`` = axis OFF; a
 number = axis ON, where the number is the **signed pixel offset from
@@ -25,7 +23,7 @@ ride in ``Move.Result.final_value`` as an integer code; cancellation and setup
 failures can return ``success=False``. The DSL turns outcomes into a :class:`VisionResult` and,
 on a real target loss, runs the mission-authored ``fallback`` search
 function for one cycle before re-entering the vision loop -- all inside
-the original ``duration`` budget.
+the original ``seconds``.
 
 The ``fallback`` is INTERRUPTED the instant the target reappears: the
 in-flight control verb is cancelled and every remaining verb in the search
@@ -48,6 +46,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Callable, Optional
 
 
+from .settings import settled
 from .words import takes_old_words
 from .client import MoveFailed, MoveRejected
 from .model_context import ClassRef
@@ -172,6 +171,11 @@ BEFORE_THE_BOW = 0.66
 HERE_M = 1.5            # gone past by 0.4 m, and braked
 
 
+def _number(value):
+    """Unset stays unset on the wire: the manager then uses its own live value. Zero is a number."""
+    return None if value is None else float(value)
+
+
 @takes_old_words
 class _VisionDSL:
     """arati.vision.* -- the closed-loop sub-namespace (align + move, and through, made of them).
@@ -216,34 +220,19 @@ class _VisionDSL:
     def align(self, target=None, *,
               lat: Optional[float] = None,
               yaw: Optional[float] = None,
-              err: float = 40.0,
-              seconds: float = 20.0,
-              gain: float = 30.0,
-              lat_gain: Optional[float] = None,
-              yaw_gain: Optional[float] = None,
-              brake: bool = True,
-              brake_gain: Optional[float] = None,
-              hold: Optional[float] = None,
-              keep_mode: bool = False,
-              fire=None,
-              fire_t: Optional[float] = None,
-              lock_on: bool = False,
               fwd: Optional[float] = None,
-              fwd_mode: str = 'area',
-              settle: Optional[float] = None,
-              verify: bool = True,
-              fire_pass: bool = False,
-              fire_max_tilt: Optional[float] = None,
-              standoff_max_tilt: Optional[float] = None,
-              tool: str = '',
-              surge_sign: Optional[int] = None,
-              fire_gap: Optional[float] = None,
-              evidence: bool = False,
-              steer: bool = False,
+              seconds: float = 20.0,
               search: Optional[str] = None,
-              fallback: Optional[Callable] = None,
-              camera: Optional[str] = None) -> VisionResult:
+              camera: Optional[str] = None,
+              hold: Optional[float] = None,
+              fire=None,
+              like: str = '',
+              **said) -> VisionResult:
         """Hold ``target`` at the requested pixel offset on each active axis.
+
+        What a mission decides is in the call: the axes, ``seconds``, ``search``, ``hold``, ``fire``.
+        Every other setting has its value in ``VISION_ALIGN`` of ``missions/competition_config.py``,
+        and can be given here by its name as well. ``like='shot'`` takes a named set of them.
 
         With zeros on the forward camera and a target of known size, this measures where it stands
         from a second of pictures and gets there in one move on the board: a turn when ``yaw`` is
@@ -349,8 +338,10 @@ class _VisionDSL:
         ``ros2 param set /arati_manager vision.<name> <value>`` (they apply on
         the next goal); see ``.claude/context/missions/precision-alignment.md``.
         """
+        how = settled('align', like, said)
+        err, gain, tool, settle, keep_mode = how['err'], how['gain'], how['tool'], how['settle'], how['keep_mode']
         cam = self._resolve_camera(camera)
-        fallback = fallback or self._as_told(search, target, cam)
+        fallback = how['fallback'] or self._as_told(search, target, cam)
         # On the wire the third axis is called `depth` -- it is image-Y. On the
         # downward camera image-Y is fore/aft, so the engine drives SURGE from it
         # and `fwd` is that axis. On the forward camera image-Y would be a depth
@@ -398,32 +389,26 @@ class _VisionDSL:
                 offset_yaw=offsets.get('yaw', 0.0),
                 offset_depth=offsets.get('depth', 0.0),
                 err_px=float(err), duration=remaining, gain=float(gain),
-                gain_lat=float(lat_gain) if lat_gain is not None else None,
-                gain_yaw=float(yaw_gain) if yaw_gain is not None else None,
-                brake_off=(not brake),
-                brake_gain=float(brake_gain) if brake_gain is not None else None,
-                hold_s=float(hold) if hold is not None else None,
+                gain_lat=_number(how['lat_gain']), gain_yaw=_number(how['yaw_gain']),
+                brake_off=(not how['brake']), brake_gain=_number(how['brake_gain']),
+                hold_s=_number(hold),
                 hold_through_loss=(fallback is None),
                 keep_mode=bool(keep_mode),
-                fire_channels=fire_csv,
-                fire_t=float(fire_t) if fire_t is not None else None,
-                lock_target=bool(lock_on),
-                fwd_fill=float(fwd) if fwd is not None else None,
-                mode=str(fwd_mode),
-                settle_px=float(settle) if settle is not None else None,
-                verify_off=(not verify),
-                fire_pass_enabled=bool(fire_pass),
-                fire_max_tilt_deg=float(fire_max_tilt) if fire_max_tilt is not None else None,
-                standoff_max_tilt_deg=(float(standoff_max_tilt)
-                                       if standoff_max_tilt is not None else None),
+                fire_channels=fire_csv, fire_t=_number(how['fire_t']), fire_gap=_number(how['fire_gap']),
+                lock_target=bool(how['lock_on']),
+                fwd_fill=_number(fwd), mode=str(how['fwd_mode']),
+                settle_px=_number(settle),
+                verify_off=(not how['verify']),
+                fire_pass_enabled=bool(how['fire_pass']),
+                fire_max_tilt_deg=_number(how['fire_max_tilt']),
+                standoff_max_tilt_deg=_number(how['standoff_max_tilt']),
                 tool=str(tool or ''),
-                surge_sign=float(surge_sign) if surge_sign is not None else None,
-                fire_gap=float(fire_gap) if fire_gap is not None else None)
+                surge_sign=_number(how['surge_sign']))
 
         # Where it stands is measured and flown to in one move; pixels are chased only for what a place
         # cannot say (an offset, a standoff by size, a tool, a loop that stays on for a shot).
         res, left = None, seconds
-        middle = not any(offsets.values()) and not (steer or keep_mode or tool or lock_on or settle)
+        middle = not any(offsets.values()) and not (how['steer'] or keep_mode or tool or how['lock_on'] or settle)
         if middle and (downward or fwd is None):
             t0 = _time.monotonic()
             res = self._stand_above(tgt, cam, lat is not None, 'depth' in offsets, seconds) if downward else \
@@ -435,7 +420,7 @@ class _VisionDSL:
                 res = None
         if res is None:
             res = self._orchestrate('align', tgt, cam, left, fallback, _one_shot)
-        if evidence:                 # opt-in: one annotated frame of how it ended
+        if how['evidence']:          # opt-in: one annotated frame of how it ended
             self._dsl.save_evidence(cam, f'align_{tgt}')
         return res
 
@@ -444,20 +429,15 @@ class _VisionDSL:
     # ================================================================== #
     def move(self, target=None, *,
              fwd: Optional[float] = None,
-             mode: str = 'area',
-             maintain: Optional[float] = None,
-             hold: Optional[float] = None,
-             err: float = 40.0,
              seconds: float = 20.0,
-             gain: float = 30.0,
-             lat_gain: Optional[float] = None,
-             brake: bool = True,
-             brake_gain: Optional[float] = None,
              search: Optional[str] = None,
-             fallback: Optional[Callable] = None,
              camera: Optional[str] = None,
-             keep_mode: bool = False) -> VisionResult:
+             hold: Optional[float] = None,
+             like: str = '',
+             **said) -> VisionResult:
         """Drive forward toward ``target``; stop at a fill ratio or pass through.
+
+        Every setting that is not in the call has its value in ``VISION_MOVE`` of ``missions/competition_config.py``.
 
         ``fwd`` is the bbox fill % at which to stop. **Leave it unset
         (``fwd=None``, the default) to PASS THROUGH**: the AUV drives
@@ -481,15 +461,16 @@ class _VisionDSL:
         ``brake=False`` to coast; ``brake_gain`` scales the kick. Returns a
         :class:`VisionResult`; never raises on a miss.
         """
+        how = settled('move', like, said)
         cam = self._resolve_camera(camera)
-        fallback = fallback or self._as_told(search, target, cam)
+        fallback = how['fallback'] or self._as_told(search, target, cam)
         # ORDER MATTERS (see align): program the detector BEFORE resuming it so the
         # settle warms the NEW config. move() is rejected on downward, but a forward
         # move after a downward align still needs to flip the live detector back.
         self._dsl._ensure_detector(self._dsl._detector_node(camera=cam))  # loud preflight
         tgt = self._resolve_target(target, cam)                           # set model/classes
         self._dsl._activate_camera(cam)                                   # resume + settle
-        maintain_on = maintain is not None
+        maintain_on = how['maintain'] is not None
         # fwd=None -> pass-through: explicitly send the established negative
         # sentinel. The control loop treats fwd_fill <= 0 as
         # "drive through until the target leaves the frame".
@@ -499,16 +480,16 @@ class _VisionDSL:
             return self._send(
                 'vision_move',
                 camera=cam, target_class=tgt,
-                fwd_fill=fwd_fill, mode=str(mode),
-                maintain_px=float(maintain) if maintain_on else 0.0,
+                fwd_fill=fwd_fill, mode=str(how['mode']),
+                maintain_px=float(how['maintain']) if maintain_on else 0.0,
                 maintain_on=maintain_on,
-                hold_s=float(hold) if hold is not None else None,
-                err_px=float(err), duration=remaining, gain=float(gain),
-                gain_lat=float(lat_gain) if lat_gain is not None else None,
-                brake_off=(not brake),
-                brake_gain=float(brake_gain) if brake_gain is not None else None,
+                hold_s=_number(hold),
+                err_px=float(how['err']), duration=remaining, gain=float(how['gain']),
+                gain_lat=_number(how['lat_gain']),
+                brake_off=(not how['brake']),
+                brake_gain=_number(how['brake_gain']),
                 hold_through_loss=(fallback is None),
-                keep_mode=bool(keep_mode))
+                keep_mode=bool(how['keep_mode']))
 
         return self._orchestrate('move', tgt, cam, seconds, fallback,
                                  _one_shot)
