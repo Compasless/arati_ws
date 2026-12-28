@@ -96,7 +96,7 @@ res = arati.vision.align(
     'hole', camera='forward',
     lat=0,                                # NO yaw -> the board holds heading
     fwd=35, fwd_mode='height',            # drive to + HOLD the firing standoff
-    err=15, gain=12, duration=25,
+    err=15, gain=12, seconds=25,
     lock_on=True,                         # continuity lock (misclass fix)
     hold=4, fire=TORPEDO_1_CHANNEL,       # station-keep + mid-hold torpedo
     fire_t=1.5,

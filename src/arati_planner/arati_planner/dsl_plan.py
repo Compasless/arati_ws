@@ -4,16 +4,18 @@ Mixed into `AratiMission`.
 """
 from __future__ import annotations
 import contextlib
+from .words import takes_old_words
 from .client import MoveFailed, MoveRejected, TaskAbandoned  # arm() raises MoveFailed; task() raises TaskAbandoned
 
 TASK_TOPIC = '/arati/mission/task'   # a task's start and end, JSON, latched
 
 
+@takes_old_words
 class PlanMixin:
     """Methods of `AratiMission`; see `arati_dsl.py` for the node."""
 
     @contextlib.contextmanager
-    def task(self, name: str, *, deadline_s: float | None = None):
+    def task(self, name: str, *, seconds: float | None = None):
         """Bound a block of verbs by time, and abandon it cleanly when it runs out.
 
         OPT-IN. When the deadline passes, the goal in flight is CANCELLED (the
@@ -21,7 +23,7 @@ class PlanMixin:
         is raised out of the block, so the mission takes its fallback::
 
             try:
-                with arati.task('torpedo', deadline_s=90):
+                with arati.task('torpedo', seconds=90):
                     arati.vision.align('hole', ...)
             except TaskAbandoned:
                 arati.fire(1)                      # blind shot, keep the points
@@ -34,15 +36,15 @@ class PlanMixin:
         import time as _t
         from arati_planner.client import TaskAbandoned
         budget = getattr(self, '_budget', None)
-        if deadline_s is None and budget is not None and budget.started:
-            deadline_s = budget.remaining_s()
+        if seconds is None and budget is not None and budget.started:
+            seconds = budget.remaining_s()
         start = _t.monotonic()
         outer = getattr(self.client, '_task_deadline', None)
-        mine = start + float(deadline_s) if deadline_s is not None else None
+        mine = start + float(seconds) if seconds is not None else None
         eff = mine if outer is None else (outer if mine is None else min(outer, mine))
         self.client._task_deadline = eff
         outcome = 'done'
-        self._say_task(name, 'running', deadline_s, 0.0)
+        self._say_task(name, 'running', seconds, 0.0)
         try:
             yield
         except TaskAbandoned:
@@ -55,7 +57,7 @@ class PlanMixin:
             raise
         finally:
             self.client._task_deadline = outer
-            self._say_task(name, outcome, deadline_s, _t.monotonic() - start)
+            self._say_task(name, outcome, seconds, _t.monotonic() - start)
             self.__dict__.setdefault('_scoreboard', []).append({
                 'cmd': f'task:{name}', 'success': outcome == 'done',
                 'elapsed': round(_t.monotonic() - start, 2), 'msg': outcome})
@@ -86,7 +88,7 @@ class PlanMixin:
         except Exception as exc:            # noqa: BLE001 -- see the docstring
             self.log.warning(f'[TASK ] {name}: not published ({exc})')
 
-    def use_budget(self, total_s: float = 900.0, *, reserve_s: float = 45.0):
+    def use_budget(self, seconds: float = 900.0, *, reserve_s: float = 45.0):
         """Ration the run by the clock. OPT-IN: nothing is rationed until this is called.
 
         The clock starts on a SUCCESSFUL `arm()`, not on script start -- time
@@ -100,8 +102,8 @@ class PlanMixin:
             elif v.mode == 'fallback': ...          # e.g. blind fire
         """
         from arati_planner.run_budget import RunBudget
-        self._budget = RunBudget(float(total_s), reserve_s=float(reserve_s))
-        self.log.info(f'[BUDG ] run budget ON: {total_s:.0f} s total, '
+        self._budget = RunBudget(float(seconds), reserve_s=float(reserve_s))
+        self.log.info(f'[BUDG ] run budget ON: {seconds:.0f} s total, '
                       f'{reserve_s:.0f} s reserve, clock starts on arm')
         return self._budget
 
@@ -229,7 +231,7 @@ class PlanMixin:
 
             deadline = s['fallback_s'] if use_fallback else s['worst_case_s']
             try:
-                with self.task(name, deadline_s=deadline):
+                with self.task(name, seconds=deadline):
                     body(self)
                 results.append((name, verdict.mode))
             except TaskAbandoned:

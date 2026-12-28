@@ -30,7 +30,7 @@ def run(arati, log=None):
     try:
         arati.countdown(TETHER_S)
         arati.arm()
-        arati.set_depth(DEPTH_M, timeout=DIVE_TIMEOUT)
+        arati.set_depth(DEPTH_M, seconds=DIVE_TIMEOUT)
         arati.set_mode('POS_HOLD')
         arati.pause(HOLD_S)
         began = arati.travel()

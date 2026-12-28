@@ -15,6 +15,7 @@ from arati_interfaces.msg import DetectionFrame
 from arati_vision.detection.stream import StreamGate
 from arati_vision.stamps import capture_monotonic
 
+from .words import takes_old_words
 from .model_context import ClassRef
 
 from .dsl_support import _DetView, _eval_where, _outline_view, _parse_detections, _pick_outline
@@ -41,6 +42,7 @@ class Where(str):
         return out
 
 
+@takes_old_words
 class SeeMixin:
     def _wait_detector_warm(self, camera: str, timeout: float | None = None) -> bool:
         """Block until the detector for `camera` is PRODUCING /detections frames.
@@ -319,7 +321,7 @@ class SeeMixin:
         self._pump_detections(cam)
         return self._present(cam, target_class, stale_after)
 
-    def can_see(self, camera: str | None = None, *, timeout: float = 1.0):
+    def can_see(self, camera: str | None = None, *, seconds: float = 1.0):
         """Can `camera` see at all? `'ok'`, a blind reason, or None if unknown.
 
         Blind reasons: `'covered'`, `'washout'`, `'glare'`, `'frozen'`. Use it
@@ -349,14 +351,14 @@ class SeeMixin:
                                  durability=QoSDurabilityPolicy.TRANSIENT_LOCAL)
             subs[cam] = node.create_subscription(
                 String, f'/arati/vision/{cam}/seeing', _keep, latched)
-        deadline = _t.monotonic() + float(timeout)
+        deadline = _t.monotonic() + float(seconds)
         while cam not in vals and _t.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.05)
         rclpy.spin_once(node, timeout_sec=0.0)
         return vals.get(cam)
 
     def wait_for(self, target_class, *,
-                 timeout: float = 10.0,
+                 seconds: float = 10.0,
                  camera: str | None = None,
                  stale_after: float = 1.0) -> bool:
         """Block until `target_class` is seen on `camera`, or `timeout` elapses.
@@ -365,7 +367,7 @@ class SeeMixin:
         True the moment it appears, False if `timeout` passes first. Each poll
         pumps the stream, so this keeps the cache fresh without a busy-loop::
 
-            if arati.wait_for('gate', timeout=8):
+            if arati.wait_for('gate', seconds=8):
                 arati.vision.align('gate', yaw=0, lat=0)
             else:
                 sweep_yaw(arati, should_stop)   # your fallback; never showed up
@@ -377,7 +379,7 @@ class SeeMixin:
             target_class = target_class.class_name
         cam = camera or self.camera
         self._subscribe_detections(cam)
-        deadline = _time.monotonic() + max(float(timeout), 0.0)
+        deadline = _time.monotonic() + max(float(seconds), 0.0)
         while _time.monotonic() < deadline:
             self._pump_detections(cam, until=deadline)
             # A detection counts only inside the window asked for (issue #309).
@@ -498,7 +500,7 @@ class SeeMixin:
                            target_class, width, band)
 
     def outline(self, target_class, *, camera: str | None = None,
-                stale_after: float = 1.0, timeout: float = 1.0):
+                stale_after: float = 1.0, seconds: float = 1.0):
         """The largest outline of `target_class` in the latest contours frame, or None.
 
         Returns `Outline(class_name, score, angle_deg, area_px, points)`, `points`
@@ -531,7 +533,7 @@ class SeeMixin:
             subs[cam] = node.create_subscription(
                 TargetContours, f'/arati/vision/{cam}/contours', _keep,
                 QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE))
-        deadline = _t.monotonic() + float(timeout)
+        deadline = _t.monotonic() + float(seconds)
         rclpy.spin_once(node, timeout_sec=0.0)
         while cam not in frames and _t.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.05)

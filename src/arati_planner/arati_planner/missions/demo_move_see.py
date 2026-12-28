@@ -48,13 +48,13 @@ def run(arati, log):
     # Slide to centre the target (creep+sweep fallback finds it if lost).
     arati.vision.align(
         TARGET_CLASS, camera=CAMERA, lat=0,
-        err=ALIGN_ERR_PX, gain=ALIGN_GAIN, duration=ALIGN_S,
+        err=ALIGN_ERR_PX, gain=ALIGN_GAIN, seconds=ALIGN_S,
         fallback=scout)
 
     # Drive in until the target fills the frame.
     arati.vision.move(
         TARGET_CLASS, camera=CAMERA, fwd=FWD_FILL, mode='area',
-        gain=APPROACH_GAIN, duration=MOVE_S, fallback=scout)
+        gain=APPROACH_GAIN, seconds=MOVE_S, fallback=scout)
 
     # Withdraw and surface.
     arati.move_back(3.0, gain=WITHDRAW_GAIN)

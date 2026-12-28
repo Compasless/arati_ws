@@ -9,8 +9,10 @@ import time as _time
 
 from rclpy.qos import QoSProfile, QoSReliabilityPolicy, QoSDurabilityPolicy
 from std_msgs.msg import String
+from .words import takes_old_words
 
 
+@takes_old_words
 class CameraMixin:
     def camera_usable(self, name: str, *, task: str) -> bool:
         """May ``task`` run on camera ``name``? The degrade choice, CONFIGURED.

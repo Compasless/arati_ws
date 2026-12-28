@@ -92,7 +92,7 @@ def acquire(arati, log=None, gate=None):
         arati.note(_TASK, f'no dropper channel assigned ({SAUVC_DROPPER_CHANNEL!r}): '
                     'skipped before diving', success=False)
         return
-    arati.set_depth(SAUVC_DRUM_HOVER_DEPTH_M, timeout=30)
+    arati.set_depth(SAUVC_DRUM_HOVER_DEPTH_M, seconds=30)
     try:
         for back_m in (BACK_M, 0.0):
             _go_above(arati, gate)
@@ -103,7 +103,7 @@ def acquire(arati, log=None, gate=None):
             aligned = arati.vision.align(
                 SAUVC_DRUM_CLASS, camera='downward', lat=0, fwd=0,
                 err=SAUVC_DRUM_CENTRE_ERR_PX, gain=SAUVC_ALIGN_GAIN,
-                duration=SAUVC_DRUM_ALIGN_S)
+                seconds=SAUVC_DRUM_ALIGN_S)
             if aligned or not back_m:
                 break
             # Not below: back to where the camera ahead sees the drums again, and once more. Never on ahead: the wall is there.
@@ -144,7 +144,7 @@ def _look_below(arati) -> None:
     """The drum's place was read from metres away: half a metre off is usual, and the camera below sees no further. A cross
     of `ASIDE_M` each way over the floor, which stops the moment the drum is under it. Over a plain mat nothing can be measured,
     and the steps go by the clock."""
-    if arati.wait_for(SAUVC_DRUM_CLASS, camera='downward', timeout=2.0):
+    if arati.wait_for(SAUVC_DRUM_CLASS, camera='downward', seconds=2.0):
         return
     with arati.until_seen(SAUVC_DRUM_CLASS, camera='downward') as seen:
         measured = True

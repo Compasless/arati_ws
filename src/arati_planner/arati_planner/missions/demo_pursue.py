@@ -40,13 +40,13 @@ def run(arati, log):
 
     arati.vision.align(
         TARGET_CLASS, camera=CAMERA, yaw=0,
-        err=ALIGN_ERR_PX, gain=ALIGN_GAIN, duration=ALIGN_DURATION_S,
+        err=ALIGN_ERR_PX, gain=ALIGN_GAIN, seconds=ALIGN_DURATION_S,
         fallback=sweep_yaw)
 
     # move: forward-only, exits when APPROACH_FILL reached. Never re-centres.
     arati.vision.move(
         TARGET_CLASS, camera=CAMERA, fwd=APPROACH_FILL, mode='height',
-        gain=APPROACH_GAIN, duration=APPROACH_S, fallback=creep_forward)
+        gain=APPROACH_GAIN, seconds=APPROACH_S, fallback=creep_forward)
 
     arati.move_back(2.0, gain=50.0)
     arati.stop()

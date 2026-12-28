@@ -23,7 +23,7 @@ def _state(x=0.0, y=0.0, sigma=0.15, usable=True):
 
 def _mission(state):
     m = MagicMock()
-    m.localization = lambda timeout=1.0: state
+    m.localization = lambda seconds=1.0: state
     m.log = MagicMock()
     m.go_to = lambda *a, **k: AratiMission.go_to(m, *a, **k)
     return m

@@ -39,11 +39,11 @@ def run(arati, log=None):
     try:
         arati.countdown(TETHER_S)
         arati.arm()
-        arati.set_depth(DEPTH_M, timeout=DIVE_TIMEOUT, settle=SETTLE_S)
+        arati.set_depth(DEPTH_M, seconds=DIVE_TIMEOUT, settle=SETTLE_S)
         arati.pause(HOLD_START_S)
         arati.move_forward(OUT_S, gain=GAIN)
-        arati.yaw_right(TURN_DEG, timeout=TURN_TIMEOUT, settle=SETTLE_S)
-        arati.yaw_right(TURN_DEG, timeout=TURN_TIMEOUT, settle=SETTLE_S)
+        arati.yaw_right(TURN_DEG, seconds=TURN_TIMEOUT, settle=SETTLE_S)
+        arati.yaw_right(TURN_DEG, seconds=TURN_TIMEOUT, settle=SETTLE_S)
         arati.move_forward(BACK_S, gain=GAIN)
         if log:
             log(f'[ROUTE] back at the start: holding {HOLD_END_S:.0f} s for the kill switch')

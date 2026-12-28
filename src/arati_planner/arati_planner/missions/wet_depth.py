@@ -37,7 +37,7 @@ def run(arati, log=None):
         arati.countdown(TETHER_S)
         arati.arm()
         for down in STEPS_M:
-            _must(arati.set_depth(-down, timeout=TIMEOUT_S, settle=SETTLE_S),
+            _must(arati.set_depth(-down, seconds=TIMEOUT_S, settle=SETTLE_S),
                   f'set_depth {down} m')
             if log:
                 log(f'[DEPTH] at {down} m: holding {HOLD_S:.0f} s')

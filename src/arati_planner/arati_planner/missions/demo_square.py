@@ -29,7 +29,7 @@ DEPTH_M        = -0.5   # negative = below the surface
 def run(arati, log):
     arati.mission_reset()
     arati.arm()
-    arati.set_depth(DEPTH_M, timeout=40.0)
+    arati.set_depth(DEPTH_M, seconds=40.0)
 
     for leg in range(4):
         # Timed open-loop thrust: no position feedback, the board brakes at

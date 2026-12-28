@@ -57,13 +57,13 @@ def run(arati, log):
     if prop:
         course = arati.use_course(COURSE)
         arati.set_model(MODEL)
-    s = arati.localization(timeout=3.0)
+    s = arati.localization(seconds=3.0)
     if not _stage(table, log, 'live', s is not None,
                   'publishing' if s is not None
                   else 'no /arati/localization/state (localization:=false?)'):
         return _report(table, log)
     arati.arm()
-    arati.set_depth(DEPTH_M, timeout=30.0)
+    arati.set_depth(DEPTH_M, seconds=30.0)
     try:
         deadline = time.monotonic() + AIDED_WAIT_S
         s = arati.localization()
@@ -99,7 +99,7 @@ def run(arati, log):
                 + ' from where it dived; tape it')
             return
         cls = course.prop(ANCHOR_PROP).detect_class or ANCHOR_PROP
-        arati.vision.align(cls, yaw=0, duration=15.0)
+        arati.vision.align(cls, yaw=0, seconds=15.0)
         est = arati.localization()           # the filter, before the fix reaches it
         fix = arati.fix_from_prop(ANCHOR_PROP)
         if not fix.ok or est is None:

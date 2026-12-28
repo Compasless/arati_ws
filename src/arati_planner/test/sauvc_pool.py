@@ -87,16 +87,16 @@ class Pool:
     def around(self, *_a, **_k):
         return []
 
-    def flare_order(self, timeout=0.0):
+    def flare_order(self, seconds=0.0):
         return self.order
 
     def note(self, name, msg, success=True):
         self.notes.append((name, msg, success))
 
     @contextlib.contextmanager
-    def task(self, name, deadline_s=None):
-        self.calls.append(('task', (name, deadline_s), {}))
-        assert deadline_s and math.isfinite(deadline_s)
+    def task(self, name, seconds=None):
+        self.calls.append(('task', (name, seconds), {}))
+        assert seconds and math.isfinite(seconds)
         if name in self.abandon:
             raise TaskAbandoned(name)
         yield

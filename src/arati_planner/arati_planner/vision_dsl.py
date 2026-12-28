@@ -48,6 +48,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Callable, Optional
 
 
+from .words import takes_old_words
 from .client import MoveFailed, MoveRejected
 from .model_context import ClassRef
 from .stand import TURN_DEG, in_line, still_ahead, where_it_stands
@@ -171,6 +172,7 @@ BEFORE_THE_BOW = 0.66
 HERE_M = 1.5            # gone past by 0.4 m, and braked
 
 
+@takes_old_words
 class _VisionDSL:
     """arati.vision.* -- the closed-loop sub-namespace (align + move, and through, made of them).
 
@@ -215,7 +217,7 @@ class _VisionDSL:
               lat: Optional[float] = None,
               yaw: Optional[float] = None,
               err: float = 40.0,
-              duration: float = 20.0,
+              seconds: float = 20.0,
               gain: float = 30.0,
               lat_gain: Optional[float] = None,
               yaw_gain: Optional[float] = None,
@@ -420,13 +422,13 @@ class _VisionDSL:
 
         # Where it stands is measured and flown to in one move; pixels are chased only for what a place
         # cannot say (an offset, a standoff by size, a tool, a loop that stays on for a shot).
-        res, left = None, duration
+        res, left = None, seconds
         middle = not any(offsets.values()) and not (steer or keep_mode or tool or lock_on or settle)
         if middle and (downward or fwd is None):
             t0 = _time.monotonic()
-            res = self._stand_above(tgt, cam, lat is not None, 'depth' in offsets, duration) if downward else \
-                self._stand_ahead(tgt, cam, yaw is not None, lat is not None, err, gain, fallback, duration)
-            left = duration - (_time.monotonic() - t0)
+            res = self._stand_above(tgt, cam, lat is not None, 'depth' in offsets, seconds) if downward else \
+                self._stand_ahead(tgt, cam, yaw is not None, lat is not None, err, gain, fallback, seconds)
+            left = seconds - (_time.monotonic() - t0)
             if res is not None and not (res.ok and (hold or fire_csv) and left > float(hold or 0.0)):
                 self._dsl._record_vision('align', tgt, cam, res)
             else:
@@ -446,7 +448,7 @@ class _VisionDSL:
              maintain: Optional[float] = None,
              hold: Optional[float] = None,
              err: float = 40.0,
-             duration: float = 20.0,
+             seconds: float = 20.0,
              gain: float = 30.0,
              lat_gain: Optional[float] = None,
              brake: bool = True,
@@ -508,10 +510,10 @@ class _VisionDSL:
                 hold_through_loss=(fallback is None),
                 keep_mode=bool(keep_mode))
 
-        return self._orchestrate('move', tgt, cam, duration, fallback,
+        return self._orchestrate('move', tgt, cam, seconds, fallback,
                                  _one_shot)
 
-    def through(self, target=None, *, beyond: float = 1.0, speed: float = SPEED_MPS, duration: float = 120.0,
+    def through(self, target=None, *, beyond: float = 1.0, speed: float = SPEED_MPS, seconds: float = 120.0,
                 search: Optional[str] = None, camera: Optional[str] = None) -> VisionResult:
         """Pass a gate: one move of the board's, sideways into line and on through it, `beyond` metres past.
 
@@ -523,9 +525,9 @@ class _VisionDSL:
         what the mission said must not be touched (`keep_clear.KeepClear`). Without a floor speed it steers on the picture and passes by thrust
         and time (`move(fwd=None)`), and says so.
         """
-        return self._past(target, 'through', 'aside,ahead', float(beyond), speed, duration, search, camera)
+        return self._past(target, 'through', 'aside,ahead', float(beyond), speed, seconds, search, camera)
 
-    def touch(self, target=None, *, push: float = 0.4, back: float = 0.8, speed: float = SPEED_MPS, duration: float = 120.0,
+    def touch(self, target=None, *, push: float = 0.4, back: float = 0.8, speed: float = SPEED_MPS, seconds: float = 120.0,
               search: Optional[str] = None, camera: Optional[str] = None) -> VisionResult:
         """Run the bow into a pole: one move of the board's, the bow kept on it, `push` metres past it, then `back` off.
 
@@ -534,7 +536,7 @@ class _VisionDSL:
         the one sure sign that it was there to be hit. Else the place is given up as empty, and it is looked for again when `search`
         says so. `touched` says the board felt a jolt: a pole on a light foot topples without one, so False proves nothing.
         """
-        res = self._past(target, 'touch', 'turn,ahead', float(push), speed, duration, search, camera)
+        res = self._past(target, 'touch', 'turn,ahead', float(push), speed, seconds, search, camera)
         if res and back:
             left = swim(self._dsl, -float(back), speed)[0]
             if left:
@@ -574,7 +576,7 @@ class _VisionDSL:
         for go in range(self.TRIES):
             # In the picture, or remembered: the board flies to a place it keeps, also when it is behind the hull. A place gone to
             # once and not found there is not gone to again: it is looked for, when that was asked for.
-            if not (self._dsl.wait_for(name, camera=cam, timeout=min(self.GLIMPSE_S, max(0.0, rest())))
+            if not (self._dsl.wait_for(name, camera=cam, seconds=min(self.GLIMPSE_S, max(0.0, rest())))
                     or not go and self._dsl.remembered(name)):
                 if not search:
                     return done(False, LOST, why=f"{why}; it was not told to search: search='look'")
@@ -655,7 +657,7 @@ class _VisionDSL:
         Chasing the box took 30 s and ended 96 px off a drum (simulated, 2026-12-25): the picture swings with the hull and
         is a tenth of a second old. A place does not swing."""
         t0 = _time.monotonic()
-        if not self._dsl.wait_for(name, camera=cam, timeout=min(self.GLIMPSE_S, float(duration))):
+        if not self._dsl.wait_for(name, camera=cam, seconds=min(self.GLIMPSE_S, float(duration))):
             return None
         axes = ','.join(a for a, on in (('aside', slide), ('ahead', surge)) if on)
         felt, why = self._one_move(name, axes, -self._dsl._lens_on_hull(cam)[0] if surge else 0.0, SLOW_MPS, duration)
@@ -724,7 +726,7 @@ class _VisionDSL:
         return self.align(target, lat=0, err=err, gain=gain, hold=0.5, steer=True, camera=cam, fallback=fallback,
                           duration=duration)
 
-    def over(self, target=None, *, speed: float = SPEED_MPS, duration: float = 120.0, search: Optional[str] = None) -> VisionResult:
+    def over(self, target=None, *, speed: float = SPEED_MPS, seconds: float = 120.0, search: Optional[str] = None) -> VisionResult:
         """Bring the downward camera above something on the floor that the forward one sees, in one move of the board's.
 
         The floor leaves the forward picture about 3 m short of a drum, and the downward camera finds one only within
@@ -732,7 +734,7 @@ class _VisionDSL:
         picture, its box cut, and the hull stopped 3.9 m short of where it was. Finish with ``align(camera='downward', lat=0, fwd=0)``: this place is
         read, not seen. It does not search unless told to: `search='look'`.
         """
-        return self._past(target, 'over', 'turn,ahead', -self._dsl._lens_on_hull('downward')[0], speed, duration, search, 'forward')
+        return self._past(target, 'over', 'turn,ahead', -self._dsl._lens_on_hull('downward')[0], speed, seconds, search, 'forward')
 
     # ================================================================== #
     #  Shared orchestration: bounded verb + client-side fallback          #

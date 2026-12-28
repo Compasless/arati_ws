@@ -229,7 +229,6 @@ SAUVC_RESERVE_S          = 45.0   # surface + disarm allowance, never offered to
 # node's search for thin poles names one from 4 m (measured-bars 159: drawn into real pool
 # pictures, not yet seen in water). Needs shield_max_depth_m >= 1.35 on the deck.
 SAUVC_FLARES_S           = 480.0  # for all of it: the gate takes a minute or two of the 900 s
-SAUVC_FLARE_ORDER        = ['flare_red', 'flare_yellow', 'flare_blue']   # what the shore says goes before this
 SAUVC_FLARE_DEPTH_M      = -1.23  # the poles are 0.8 m tall, so their tops are 1.1 to 1.2 m down
                                   # and the bow, 0.17 m tall, has to be under them. As deep as
                                   # SAUVC_MAX_DEPTH_M allows with a dive's overshoot (0.12 m)

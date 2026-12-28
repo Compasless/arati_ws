@@ -66,7 +66,7 @@ v = arati.worth_attempting('torpedo', points=300, worst_case_s=120,
                             fallback_s=25, fallback_points=100)
 ```
 
-**A task can be abandoned cleanly.** `with arati.task('gate', deadline_s=90):` cancels the
+**A task can be abandoned cleanly.** `with arati.task('gate', seconds=90):` cancels the
 goal in flight when the deadline passes and raises, so the mission takes its fallback instead
 of overrunning into the next task.
 
@@ -159,6 +159,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `swim.py` | Going a distance from a mission: `swim`, a measured leg seen to its end, and `go_on`, which gets there by the clock |
 | `timed_mission.py` | Validated control-only mission files shared with the Bondor operator workflow. |
 | `vision_dsl.py` | arati.vision.* closed-loop sub-namespace (two verbs). |
+| `words.py` | One word for time in every command: `seconds`. The four it replaced on 2026-12-28 are still understood, so a mission kept on the deck goes on flying. |
 | `missions/bottom_track.py` | the downward camera measures every leg; score it against the tape. |
 | `missions/competition_config.py` | Competition pool-day constants for RoboSub 2026. |
 | `missions/demo_dual_camera.py` | gate → bin → torpedo across TWO cameras, ONE detector at a time. |

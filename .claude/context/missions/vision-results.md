@@ -25,7 +25,7 @@ The fix is **vision + tested open-loop control**: read **where and how** the ver
 finished, then run a known-good `move_*` / `set_depth` to finish the job.
 
 ```python
-res = arati.vision.align('gate', yaw=0, lat=0, duration=15)
+res = arati.vision.align('gate', yaw=0, lat=0, seconds=15)
 if res:                          # ALIGNED — the happy path
     arati.move_forward(3, gain=40)
 elif res.saw_target:             # saw it, couldn't fully centre -> nudge + commit
@@ -153,7 +153,7 @@ def creep_forward(arati):            # mission-authored search/fallback fn
     arati.move_forward(0.6, gain=35) #   one short creep, then return so align retries
 
 def pass_gate(arati):
-    res = arati.vision.align('gate', yaw=0, lat=0, err=40, duration=15,
+    res = arati.vision.align('gate', yaw=0, lat=0, err=40, seconds=15,
                               fallback=creep_forward)
     if not res and res.saw_target:
         # Off-centre at timeout: chase the residual the SAME direction align tried.
@@ -180,7 +180,7 @@ if not res and res.saw_target:
 ### 3.3 Bin — drop only when actually centred, else reposition by sign
 ```python
 res = arati.vision.align('bin', camera='downward', lat=0, fwd=0,
-                          err=25, duration=12)
+                          err=25, seconds=12)
 if res:
     arati.fire(DROPPER_1_CHANNEL)
 elif res.saw_target and abs(res.x_px) < 60:

@@ -88,7 +88,7 @@ def run(arati, log=None):
     try:
         arati.countdown(TETHER_S)
         arati.arm()
-        arati.set_depth(DEPTH_M, timeout=DIVE_TIMEOUT, settle=SETTLE_S)
+        arati.set_depth(DEPTH_M, seconds=DIVE_TIMEOUT, settle=SETTLE_S)
         arati.set_mode('POS_HOLD')
         for target, axis, turn in legs():
             if log:
@@ -97,7 +97,7 @@ def run(arati, log=None):
                                  timeout=LEG_TIMEOUT)
             arati.pause(SETTLE_S)
             if turn:
-                arati.yaw_right(turn, timeout=TURN_TIMEOUT, settle=SETTLE_S)
+                arati.yaw_right(turn, seconds=TURN_TIMEOUT, settle=SETTLE_S)
         if log:
             log(f'[TRACK] curve {CURVE_M:.1f} m through {CURVE_DEG:+.0f} degrees')
         arati.move_distance(target=CURVE_M, speed_mps=SPEED_MPS, turn_deg=CURVE_DEG,

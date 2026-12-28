@@ -39,13 +39,13 @@ def run(arati, log=None):
         arati.vision.align(
             'red_pipe', camera='forward',
             yaw=0, lat=sign * SLALOM_PIPE_OFFSET_PX,
-            err=ALIGN_ERR_PX, gain=ALIGN_GAIN, duration=25,
+            err=ALIGN_ERR_PX, gain=ALIGN_GAIN, seconds=25,
             fallback=sweep_for_pipe)
         arati.vision.move(
             'red_pipe', camera='forward',
             fwd=SLALOM_FWD_FILL, mode='height',
             maintain=sign * SLALOM_PIPE_OFFSET_PX,
-            gain=APPROACH_GAIN, duration=15,
+            gain=APPROACH_GAIN, seconds=15,
             fallback=creep_forward)
         arati.pause(0.5)
 

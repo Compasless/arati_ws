@@ -173,7 +173,7 @@ the current leaves it.
 ### Into a pole: `arati.vision.touch`
 
 ```python
-arati.set_depth(-1.23, timeout=20)                          # the bow under the pole's top
+arati.set_depth(-1.23, seconds=20)                          # the bow under the pole's top
 hit = arati.vision.touch('flare_red', search='last_seen')
 arati.note('flare_red', 'felt' if hit.touched else 'gone into', success=bool(hit))
 ```
@@ -296,7 +296,7 @@ verb ended — signed pixels from centre, `NaN` if it was never seen — so reco
 rather than a guess.
 
 ```python
-res = arati.vision.align('gate', yaw=0, lat=0, gain=30, duration=20)
+res = arati.vision.align('gate', yaw=0, lat=0, gain=30, seconds=20)
 if not res and res.saw_target:
     arati.move_right(1.0) if res.x_px > 0 else arati.move_left(1.0)
 ```
@@ -324,7 +324,7 @@ When the target is lost, the DSL runs a mission-supplied search function and the
 loop — all inside the original budget.
 
 ```python
-arati.vision.align('gate', yaw=0, lat=0, search='forward', duration=60)
+arati.vision.align('gate', yaw=0, lat=0, search='forward', seconds=60)
 ```
 
 `fallback=` takes a function of your own instead: it is given `arati` and makes one move. The first

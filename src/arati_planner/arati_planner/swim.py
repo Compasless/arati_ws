@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 import time as _time
+from dataclasses import dataclass
 
 from arati_control.fc.srot_protocol import DIST_MAX_M
 
@@ -16,6 +17,8 @@ PUSH_M = 1.0          # between two looks at how far a push on a clock went
 # How long a refused move is asked for again. A missing capability never comes; the floor's speed does, a while after the
 # hull stands still: moving light hid it for 10 s after a flare (simulated, 2026-12-25).
 REFUSED_FOR_S = 3.0
+NEAR_M = 0.03          # nearer than this it is there: what the board's leg ends within
+SOFT_MPS, SOFT_M = 0.2, 0.5       # less than half a metre is gone slowly
 FLOOR_FOR_S = 10.0
 
 
@@ -39,7 +42,7 @@ def swim(arati, metres: float, speed_mps: float = SPEED_MPS, axis: str = 'surge'
     if abs(metres) > DIST_MAX_M:                    # the arena is 50 m long, and the board takes no more than this in one move
         left, refused = swim(arati, way * DIST_MAX_M, speed_mps, axis, wait)
         rest = metres - way * DIST_MAX_M
-        if abs(left) >= 0.1:                        # it ended early: what is left of it, and all that nobody swam
+        if abs(left) >= NEAR_M:                     # it ended early: what is left of it, and all that nobody swam
             return left + rest, refused
         return swim(arati, rest, speed_mps, axis, wait)[0], False
     left, end = float(metres), _time.monotonic() + leg_budget_s(metres, speed_mps)
@@ -59,7 +62,7 @@ def swim(arati, metres: float, speed_mps: float = SPEED_MPS, axis: str = 'surge'
             went = after.since(before) if before and after else None
             left -= (went.right_m if axis == 'sway' else went.forward_m) if went else 0.0
             arati.log.warning(f'[SWIM ] {left:.2f} m left of {metres:.2f}; {exc}')
-        if left * way < 0.1:
+        if left * way < NEAR_M:
             return 0.0, False
         if why != 'DENIED':
             if went is None:                # it moved, and nobody can say how far
@@ -69,6 +72,39 @@ def swim(arati, metres: float, speed_mps: float = SPEED_MPS, axis: str = 'surge'
             break
         _time.sleep(0.2)
     return left, why == 'DENIED' and (metres - left) * way < 0.05
+
+
+@dataclass(frozen=True)
+class Moved:
+    """How a move by metres went. True when the hull stands where it was sent, by the camera."""
+    wanted_m: float
+    left_m: float                                   # still to go by the camera; what the clock did about it is not in here
+    by: str                                         # 'camera', 'clock' for what the camera could not measure, or 'stopped'
+
+    def __bool__(self) -> bool:
+        return self.by == 'camera'
+
+    @property
+    def went_m(self) -> float:
+        return self.wanted_m - self.left_m
+
+
+def to_a_place(arati, metres: float, axis: str = 'surge', speed_mps: float | None = None) -> Moved:
+    """What `move_forward(metres=...)` and its three sisters do: the measured leg, seen to its end, round what must not be touched when it goes ahead."""
+    speed = float(speed_mps) if speed_mps is not None else SOFT_MPS if abs(metres) < SOFT_M else SPEED_MPS
+    clear = getattr(arati, 'clear', None) if axis == 'surge' and metres > 0 else None
+    left, _ = clear.swim(metres, speed) if clear else swim(arati, metres, speed, axis)
+    if abs(left) < NEAR_M:
+        return Moved(metres, 0.0, 'camera')
+    arati.log.warning(f'[SWIM ] {Moved(metres, left, "").went_m:.2f} m of {metres:.2f} by the camera, then the floor was not to be seen')
+    if getattr(arati, 'without_floor', 'clock') == 'stop':
+        return Moved(metres, left, 'stopped')
+    if axis == 'surge' and metres > 0:
+        on_a_clock(arati, left, clear=clear)
+    else:
+        push = {('surge', False): arati.move_back, ('sway', True): arati.move_right, ('sway', False): arati.move_left, ('surge', True): arati.move_forward}[axis, left > 0]
+        push(abs(left) / clock_mps(40.0), gain=40.0)
+    return Moved(metres, left, 'clock')
 
 
 def clock_mps(gain: float) -> float:

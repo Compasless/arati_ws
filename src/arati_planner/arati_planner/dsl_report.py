@@ -11,6 +11,7 @@ import time as _time
 
 import rclpy
 
+from .words import takes_old_words
 from .dsl_support import _write_ppm, new_file
 
 
@@ -61,6 +62,7 @@ def _deployed_sha(start: str) -> str:
         d = parent
 
 
+@takes_old_words
 class ReportMixin:
     """Methods of `AratiMission`; see `arati_dsl.py` for the node."""
 
@@ -97,7 +99,7 @@ class ReportMixin:
                       'msg': res.reason, 'vision': evidence})
 
     def save_evidence(self, camera: str | None = None, tag: str = 'evidence', *,
-                      timeout: float = 2.0):
+                      seconds: float = 2.0):
         """Save the next `image_debug` frame (boxes drawn) into the run folder.
 
         OPT-IN. Returns the file path, or None when no frame arrived. Written as
@@ -118,7 +120,7 @@ class ReportMixin:
             Image, f'/arati/vision/{cam}/image_debug',
             lambda m: got.setdefault('img', m), DEBUG_IMAGE)
         try:
-            deadline = _t.monotonic() + float(timeout)
+            deadline = _t.monotonic() + float(seconds)
             while 'img' not in got and _t.monotonic() < deadline:
                 rclpy.spin_once(node, timeout_sec=0.05)
         finally:

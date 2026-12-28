@@ -36,20 +36,20 @@ def run(arati, log=None):
     # ── Centre on the return gate, descend, drive through ─────────────────────
     arati.vision.align(
         'gate', camera='forward', yaw=0, lat=0,
-        err=ALIGN_ERR_PX, gain=ALIGN_GAIN, duration=15,
+        err=ALIGN_ERR_PX, gain=ALIGN_GAIN, seconds=15,
         fallback=creep_forward)
-    arati.set_depth(GATE_PASS_DEPTH_M, timeout=20)
+    arati.set_depth(GATE_PASS_DEPTH_M, seconds=20)
     arati.vision.move(
         'gate', camera='forward',
         fwd=GATE_PASS_FWD_FILL, mode='height',
-        gain=APPROACH_GAIN, duration=25,
+        gain=APPROACH_GAIN, seconds=25,
         fallback=creep_forward)
 
     arati.pause_detector('forward')
     arati.pause(1.0)
 
     # ── Surface, then style roll ───────────────────────────────────────────────
-    arati.set_depth(GATE_SEARCH_DEPTH_M, timeout=20)
+    arati.set_depth(GATE_SEARCH_DEPTH_M, seconds=20)
     arati.style_roll(flips=1)
 
 

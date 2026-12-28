@@ -27,7 +27,7 @@ class Hull:
     def named(self, name, _camera=None):
         return str(name).strip().lower()
 
-    def wait_for(self, _name, camera, timeout):
+    def wait_for(self, _name, camera, seconds):
         return self.sees
 
     def remembered(self, name):

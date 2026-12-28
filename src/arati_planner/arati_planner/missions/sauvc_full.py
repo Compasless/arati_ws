@@ -10,7 +10,6 @@ from arati_planner.client import MoveFailed, TaskAbandoned
 from arati_planner.missions import sauvc_target_acquisition
 from arati_planner.missions.competition_config import (
     SAUVC_FLARE_DEPTH_M,
-    SAUVC_FLARE_ORDER,
     SAUVC_FLARES_S,
     SAUVC_GATE_PASS_DEPTH_M,
     SAUVC_KEEP_CLEAR,
@@ -24,6 +23,13 @@ from arati_planner.missions.competition_config import (
 from arati_planner.missions.sauvc_navigation import gate, start
 from arati_planner.swim import go_on, turn_by
 
+# The order the judges call, the first to touch first. This line is what is changed on the day.
+FLARE_ORDER = ['red', 'yellow', 'blue']
+ORDER_BY_RADIO = False                # a radio that reaches under water could say another one on the way; none does yet
+
+FLARES = [f'flare_{colour}' for colour in FLARE_ORDER]
+if sorted(FLARE_ORDER) != ['blue', 'red', 'yellow']:
+    raise ValueError(f'FLARE_ORDER is red, yellow and blue, each once, not {FLARE_ORDER}')
 MAX_DEPTH_M = -SAUVC_MAX_DEPTH_M
 SQUARE = 'surfacing_square'
 DIVES_TO_M = -min(SAUVC_FLARE_DEPTH_M, SAUVC_GATE_PASS_DEPTH_M)
@@ -37,7 +43,7 @@ def run(arati, log=None):
         gate(arati, course)                  # blind or not, it goes on: a gate passed unseen counts as well
         after = arati.travel()
         try:
-            with arati.task('flares', deadline_s=SAUVC_FLARES_S):
+            with arati.task('flares', seconds=SAUVC_FLARES_S):
                 flares(arati, course)
         except TaskAbandoned:
             pass
@@ -62,10 +68,10 @@ def to_the_square(arati) -> None:
     except RuntimeError as why:              # not started with it: the map alone then, as before there was one
         arati.note(SQUARE, f'by the map alone, the camera has no model for it: {why}')
     arati.set_classes([SQUARE, *SAUVC_KEEP_CLEAR])
-    arati.set_depth(SAUVC_SQUARE_DEPTH_M, timeout=20)
-    res = arati.vision.over(SQUARE, duration=120)
+    arati.set_depth(SAUVC_SQUARE_DEPTH_M, seconds=20)
+    res = arati.vision.over(SQUARE, seconds=120)
     if not res and not arati.where(SQUARE).known and arati.search(SQUARE, how='look', seconds=20):
-        res = arati.vision.over(SQUARE, duration=60)
+        res = arati.vision.over(SQUARE, seconds=60)
     at = arati.where(SQUARE)
     if not res:
         # The board gives a place up when its doubt has grown, for a camera ought to see it by then: 3.8 m short of it after 20
@@ -76,30 +82,30 @@ def to_the_square(arati) -> None:
     # Up to under the frame with its place held over the floor. SURFACE is the board's emergency way up and holds none: in 15 s the hull
     # drifted 0.3 m, out of the square (simulated, 2026-12-27).
     try:
-        arati.set_depth(SAUVC_UNDER_FRAME_M, timeout=15)
+        arati.set_depth(SAUVC_UNDER_FRAME_M, seconds=15)
     except MoveFailed as why:
         arati.log.warning(f'[SQR  ] not held on the way up: {why}')
 
 
 def flares(arati, course) -> int:
     """First where all three stand, then into them one after the other. Returns how many were gone into."""
-    arati.set_depth(SAUVC_FLARE_DEPTH_M, timeout=20)
-    arati.set_classes(SAUVC_FLARE_ORDER)
+    arati.set_depth(SAUVC_FLARE_DEPTH_M, seconds=20)
+    arati.set_classes(FLARES)
     if arati.clear:
-        arati.clear.others = SAUVC_FLARE_ORDER                  # looked for, and not run over on the way
+        arati.clear.others = FLARES                  # looked for, and not run over on the way
     for metres in (0, 3, 3):
         turn_by(arati, course - arati.held_heading())
         if metres:
             go_on(arati, metres)
-        for flare in SAUVC_FLARE_ORDER:
+        for flare in FLARES:
             at = arati.where(flare)
             if not at.known:
                 arati.search(flare, how='last_seen' if at.told else 'look')
-        if all(arati.where(flare).known for flare in SAUVC_FLARE_ORDER):
+        if all(arati.where(flare).known for flare in FLARES):
             break
 
-    told = arati.flare_order(timeout=1.0)    # over the radio, once that works
-    order = [f'flare_{colour}' for colour in told] if told else SAUVC_FLARE_ORDER
+    told = arati.flare_order(seconds=1.0) if ORDER_BY_RADIO else None
+    order = [f'flare_{colour}' for colour in told] if told else FLARES
     hit = []
     for turn, flare in enumerate(order):        # the order is worth 60, another look costs one or two: so it is looked for before the next
         if touch(arati, flare, 'last_seen') or len(hit) == turn and touch(arati, flare, 'look'):

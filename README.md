@@ -195,7 +195,7 @@ ros2 launch arati_vision video.launch.py fwd_video:=/path/to/gate.mp4
 # 3. the vehicle: the board on USB-C, then ask it something
 ros2 launch arati_manager bringup.launch.py vision:=true
 ros2 run arati_planner arati arm
-ros2 run arati_planner arati move_forward --duration 3 --gain 40
+ros2 run arati_planner arati move_forward --seconds 3 --gain 40
 ros2 run arati_planner arati --help          # all 33 verbs, generated from one table
 ```
 
@@ -272,7 +272,7 @@ surface command under power have not. **Keep a person on the kill switch.**
 | | `arati-runs` · `arati-log` · `arati-bb` · `arati-help` | every run and its size · follow the manager's log · blackbox runs · all of these on one card |
 | **verbs** | `arati arm` · `arati disarm` | |
 | | `arati set_depth --target -0.4` | 0.4 m down (depth is altitude: negative is under) |
-| | `arati move_forward --duration 3 --gain 40` | 3 s at 40 %, heading and depth held by the board |
+| | `arati move_forward --seconds 3 --gain 40` | 3 s at 40 %, heading and depth held by the board |
 | | `arati yaw_right --target 90` | a quarter turn, braked on the board |
 | | `arati stop` · `arati surface` | stay at depth · come up, and nothing after it |
 | **missions** | `mission --list` · `mission --new my_route --from pool_route` | what exists · your own copy |
@@ -491,13 +491,14 @@ Each command prints its result. Look at the vehicle, not only at `OK`.
 arati mission_reset                        # clear old stops, zero the depth at the surface
 arati arm
 arati set_depth --target -0.4              # go to 0.4 m. Negative is DOWN
-arati pause --duration 5                   # hold still for 5 s
-arati move_forward --duration 3 --gain 40  # 3 s at 40 % thrust
+arati pause --seconds 5                   # hold still for 5 s
+arati move_forward --seconds 3 --gain 40  # 3 s at 40 % thrust
 arati yaw_right --target 90                # turn 90 degrees clockwise
 arati yaw_left --target 90
-arati move_back --duration 3 --gain 40
-arati move_left --duration 2 --gain 40
-arati move_right --duration 2 --gain 40
+arati move_back --seconds 3 --gain 40
+arati move_left --seconds 2 --gain 40
+arati move_right --seconds 2 --gain 40
+arati move_left --cm 15                     # to a place, by the bottom camera; --metres as well
 arati surface                              # always the last movement
 arati disarm
 ```
@@ -842,7 +843,7 @@ sequenceDiagram
     Op->>CLI: arati move_forward 3 --gain 40
     CLI->>AS: /arati/move goal (verb + fields)
     AS->>AS: busy gate · abort flag · arm state
-    AS->>FC: move('move_forward', duration=3, gain=40)
+    AS->>FC: move('move_forward', seconds=3, gain=40)
     FC->>FC: _build_params → p1..p5 (the one verb table)
     FC->>BD: COMMAND_LONG · CMD_SROT_MOVE · 44 bytes
     BD-->>FC: COMMAND_ACK — IN_PROGRESS
@@ -1487,7 +1488,7 @@ res = arati.vision.align(
 if not res.saw_target:         # never read x_px before this — NaN < n is silently False
     return search_pattern(arati)
 if res.x_px > 0:               # it ended right of centre, so recover right
-    arati.move_right(duration=0.6)
+    arati.move_right(cm=20)
 ```
 
 That comment on line 8 is the whole philosophy compressed: **a result that is absent must never

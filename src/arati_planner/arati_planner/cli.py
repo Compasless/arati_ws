@@ -74,6 +74,25 @@ _LIVE_TUNED_COMMANDS = {
 }
 
 
+# The four ways to move, and the leg the board flies for each when it is told how far instead of how long.
+WAYS = {'move_forward': (1, 'surge'), 'move_back': (-1, 'surge'), 'move_right': (1, 'sway'), 'move_left': (-1, 'sway')}
+
+
+def by_distance(parser, cmd, args):
+    """(command, fields) of `arati move_left --cm 15`: the board's measured leg; None for a move by seconds."""
+    if cmd not in WAYS:
+        return None
+    given = [name for name in ('duration', 'metres', 'cm') if getattr(args, name) is not None]
+    if len(given) != 1:
+        parser.error(f'{cmd} takes one of --seconds, --metres and --cm')
+    if given == ['duration']:
+        return None
+    far, (way, axis) = args.metres if args.metres is not None else args.cm / 100.0, WAYS[cmd]
+    if not far > 0:
+        parser.error(f'{cmd}: --{given[0]} must be more than nothing; the other way has its own command')
+    return 'move_distance', {'target': way * far, 'target_name': axis, 'speed_mps': 0.2 if far < 0.5 else 0.4, 'timeout': 15.0 + 5.0 * far}
+
+
 def _build_parser():
     parser = argparse.ArgumentParser(prog='arati')
     sub    = parser.add_subparsers(dest='cmd', required=True)
@@ -98,13 +117,18 @@ def _build_parser():
                 if live_tuned and has_default
                 else (f'(default: {spec["defaults"][field]})'
                       if has_default else '(required)' if must else '(may be left out)'))
+            time = 'duration' if 'duration' in spec['fields'] else 'timeout'          # `--seconds` is the one word for it, as in a mission
             cmd_parser.add_argument(
-                f'--{field}',
+                f'--{field}', *(['--seconds'] if field == time else []),
+                dest=field,
                 type=arg_type,
-                required=must,
+                required=must and name not in WAYS,
                 default=cli_default,
                 help=help_default,
             )
+        if name in WAYS:
+            cmd_parser.add_argument('--metres', type=float, help='to a place so far away, by the bottom camera, in place of --seconds')
+            cmd_parser.add_argument('--cm', type=float, help='the same in centimetres')
     return parser
 
 
@@ -155,9 +179,11 @@ def wake_detector(node, camera: str) -> str:
 
 
 def main():
-    args = _build_parser().parse_args()
+    parser = _build_parser()
+    args = parser.parse_args()
     if args.cmd == 'wait':
         args.cmd = 'pause'
+    measured = by_distance(parser, args.cmd, args)
 
     # NO rclpy SIGINT handler. rclpy's default one SHUTS THE CONTEXT DOWN on
     # Ctrl-C, so the abort path below cannot publish a cancel, stop or
@@ -170,7 +196,7 @@ def main():
     exit_code = 0
     try:
         arati.wait_for_connection()
-        fields = _fields_from_args(args.cmd, args)
+        cmd, fields = measured or (args.cmd, _fields_from_args(args.cmd, args))
         if any(v == _HEAD_SENTINEL for v in fields.values()):
             live = arati.send('head').final_value
             fields = {k: (live if v == _HEAD_SENTINEL else v)
@@ -179,7 +205,7 @@ def main():
             words = wake_detector(node, fields.get('camera', ''))
             if words:
                 node.get_logger().warning(words)
-        result = arati.send(args.cmd, **fields)
+        result = arati.send(cmd, **fields)
         node.get_logger().info(
             f'{args.cmd} -> OK  '
             f'final={result.final_value:.3f}  err={result.error_value:.3f}  '
