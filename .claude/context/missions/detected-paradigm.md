@@ -113,7 +113,7 @@ path). The callback also marks the camera "warm".
 
 ### 2.3 Cache entry format
 
-```python
+```text
 self._det_cache[camera]  # dict[str, tuple[float, list[DetRecord]]]
                          #   value: (monotonic_stamp, [(cls, cx, cy, w, h, conf), ...])
                          #   the LATEST frame -- where()/where_offset() read this
@@ -124,7 +124,7 @@ self._img_size[camera]   # (width, height) from camera_info (for where())
 
 ### 2.4 The active pump inside every query
 
-```python
+```text
 def _pump_detections(self, camera):
     start = monotonic()
     budget = WARM(0.40s) if camera warm else COLD(0.60s)   # cold covers discovery
@@ -153,7 +153,7 @@ bounded window and returns.
 
 ## 3. API reference
 
-```python
+```text
 arati.detected(
     target_class,           # str | ClassRef — class name to look for
     *,
@@ -202,7 +202,7 @@ The same holds for `wait_for()` and `where()`.
 
 ### 3.1 `wait_for` — block until seen (loop-free acquire)
 
-```python
+```text
 arati.wait_for(target_class, *, timeout=10.0,
                 camera=None, stale_after=1.0) -> bool
 ```
@@ -225,7 +225,7 @@ else:
 
 ### 3.2 `where` — bearing of the target
 
-```python
+```text
 arati.where(target_class, *, camera=None,
              stale_after=1.0, band=0.15) -> str       # 'left'|'center'|'right'|'unknown'
 arati.where_offset(target_class, ...) -> float|None  # signed [-1,+1], None if unknown
@@ -634,35 +634,35 @@ def run(arati, log):
 
     # 1. First check — eager subscribe + pump means this is already reliable
     #    (True if the gate is in view right now, no warm-up move needed).
-    log.info('=== Test 1: first detected() (pumps the current frame) ===')
+    log('=== Test 1: first detected() (pumps the current frame) ===')
     result = arati.detected('gate')
-    log.info(f'detected("gate") = {result}')   # True iff gate visible now
+    log(f'detected("gate") = {result}')   # True iff gate visible now
 
     # 2. wait_for — block (in place) until the gate appears or timeout
-    log.info('=== Test 2: wait_for (loop-free acquire) ===')
+    log('=== Test 2: wait_for (loop-free acquire) ===')
     seen = arati.wait_for('gate', timeout=3.0)
-    log.info(f'wait_for("gate", 3s) = {seen}')
+    log(f'wait_for("gate", 3s) = {seen}')
 
     # 2b. where — bearing of the gate ('left'|'center'|'right'|'unknown')
-    log.info(f'where("gate") = {arati.where("gate")}')
+    log(f'where("gate") = {arati.where("gate")}')
 
     # 3. stale_after test
-    log.info('=== Test 3: stale_after=0.01 (almost always False) ===')
+    log('=== Test 3: stale_after=0.01 (almost always False) ===')
     result = arati.detected('gate', stale_after=0.01)
-    log.info(f'detected("gate", stale_after=0.01) = {result}')  # almost always False
+    log(f'detected("gate", stale_after=0.01) = {result}')  # almost always False
 
     # 4. Camera fallback — should warn if wrong camera
-    log.info('=== Test 4: explicit camera ===')
+    log('=== Test 4: explicit camera ===')
     result = arati.detected('gate', camera='forward')
-    log.info(f'detected("gate", camera="forward") = {result}')
+    log(f'detected("gate", camera="forward") = {result}')
 
     # 5. ClassRef form
     arati.models(gate='gate_sharks')
-    log.info('=== Test 5: ClassRef form ===')
+    log('=== Test 5: ClassRef form ===')
     result = arati.detected(arati.models.gate.gate)
-    log.info(f'detected(models.gate.gate) = {result}')
+    log(f'detected(models.gate.gate) = {result}')
 
-    log.info('=== All tests complete — check logs above for expected values ===')
+    log('=== All tests complete — check logs above for expected values ===')
 ```
 
 ### 8.3 Observed behavior tests (with detection active)
@@ -856,7 +856,7 @@ def run(arati, log):
             break
         arati.move_forward(0.5, gain=30)
     else:
-        log.warn('gate not found — aborting')
+        log('gate not found — aborting')
         arati.surface()
         arati.disarm()
         return
@@ -882,7 +882,7 @@ for _ in range(36):                        # full 360°
     arati.yaw_right(10)
     arati.pause(0.8)                      # dwell at each position
 else:
-    log.warn('gate not found in sweep')
+    log('gate not found in sweep')
     return
 ```
 
@@ -943,7 +943,7 @@ if result.ok:
     arati.move_forward(2.0, gain=60)
 else:
     # Vision did not centre (gate moved or lost) — open-loop fallback
-    log.warn('gate alignment failed — open-loop passage attempt')
+    log('gate alignment failed — open-loop passage attempt')
     arati.move_forward(4.0, gain=40)   # conservative open-loop
 ```
 

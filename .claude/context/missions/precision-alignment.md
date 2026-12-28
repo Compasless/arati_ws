@@ -147,7 +147,7 @@ a deck param (it also gates the mid-hold fire, so a global value could silently
 suppress the torpedo shot). Put it on a coarse exit-and-move-on align in mission code:
 
 ```python
-arati.vision.align('torpedo', yaw=0, lat=0, settle=8, ...)  # exit settled
+arati.vision.align('torpedo', yaw=0, lat=0, settle=8)  # exit settled
 ```
 
 You can also branch on the rich result (see [`vision-results.md`](vision-results.md)):
