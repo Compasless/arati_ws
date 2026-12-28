@@ -178,11 +178,17 @@
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, at = 0, last = null, seen = false;
   var ends = document.getElementById('carry-ends');
   var ended = D.ends.map(function(e, i){ return D.flights[i].said === 4; }), top = Math.max.apply(null, D.ends.filter(function(e, i){ return ended[i]; }).map(function(q){ return q.most; }));
-  ends.innerHTML = '<svg viewBox="0 0 320 168" role="img" aria-label="How far off the end of a line is after each length of darkness" style="width:100%;height:auto">' + D.ends.map(function(e, i){
-    var y = 8 + i * 26, w = function(c){ return 190 * c / top; }, say = function(x, s, f){ return '<text x="' + x + '" y="' + (y + 12) + '" font-size="11" font-family="ui-monospace,monospace" fill="' + f + '">' + s + '</text>'; };
-    return '<g data-row="' + i + '">' + say(0, e.gap + ' s', dim) + (ended[i] ? '<rect x="34" y="' + y + '" width="' + w(e.most) + '" height="16" rx="3" fill="' + sea + '" opacity=".32"/><rect x="34" y="' + y + '" width="' + w(e.mid) + '" height="16" rx="3" fill="' + sea + '"/>' +
-      say(40 + w(e.most), e.mid.toFixed(0) + ' · ' + e.most.toFixed(0) + ' cm', ink) : say(34, 'it stops, and says so', amber)) + '</g>';
-  }).join('') + '</svg>';
+  var bars = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), put = function(to, name, a, says){
+    var q = document.createElementNS('http://www.w3.org/2000/svg', name); Object.keys(a).forEach(function(k){ q.setAttribute(k, a[k]); }); if (says) q.textContent = says; to.appendChild(q); return q; };
+  bars.setAttribute('viewBox', '0 0 320 168'); bars.setAttribute('role', 'img'); bars.setAttribute('aria-label', 'How far off the end of a line is after each length of darkness'); bars.style.cssText = 'width:100%;height:auto';
+  D.ends.forEach(function(e, i){
+    var y = 8 + i * 26, w = function(c){ return 190 * c / top; }, row = put(bars, 'g', {'data-row': i}), say = function(x, s, f){ put(row, 'text', {x: x, y: y + 12, 'font-size': 11, 'font-family': 'ui-monospace,monospace', fill: f}, s); };
+    say(0, e.gap + ' s', dim);
+    if (!ended[i]) { say(34, 'it stops, and says so', amber); return; }
+    put(row, 'rect', {x: 34, y: y, width: w(e.most), height: 16, rx: 3, fill: sea, opacity: .32}); put(row, 'rect', {x: 34, y: y, width: w(e.mid), height: 16, rx: 3, fill: sea});
+    say(40 + w(e.most), e.mid.toFixed(0) + ' · ' + e.most.toFixed(0) + ' cm', ink);
+  });
+  ends.appendChild(bars);
   function fl(){ return D.flights[+g.value]; }
   function pick(){
     var f = fl(); at = 0; out.gap.textContent = f.gap ? f.gap + ' s' : 'never'; out.o.textContent = f.said === 4 ? (100 * f.off).toFixed(0) + ' cm' : 'stopped early';
