@@ -51,6 +51,7 @@ GUARDS = (
     'test/test_published_test_counts_are_the_last_run.py',
     'test/test_dependabot_respects_numpy_one.py',
     'test/test_the_ledger_is_whole.py',
+    'test/test_the_card_is_shared_and_cooled.py',
     'test/test_the_public_galena_is_the_ledger.py',
     'test/test_no_private_addresses_in_tracked_files.py',
     'test/test_public_scorecard_names_the_flying_model.py',

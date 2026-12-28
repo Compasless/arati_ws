@@ -42,7 +42,7 @@ import yaml
 from PIL import Image
 
 from common import boxes, coarse, label_of, orange, pictures
-from train import at_full_speed
+from gpu import at_full_speed
 from judge import Onnx, Torch, overlap
 
 MAYBE, SURE, ALONE = 0.25, 0.50, 0.60

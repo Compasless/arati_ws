@@ -9,37 +9,18 @@ A run is $ARATI_DATA/training/runs/<name>: Ultralytics' own files, and `run.json
 doing now, for the app. When it ends, `judge.py` scores it. A name already trained is not trained again.
 """
 import argparse
-import contextlib
 import datetime
 import json
 import os
 import pathlib
 import subprocess
 import sys
-import threading
 import time
 
 import yaml
 
 from common import HERE, RUNS
-
-PACE = pathlib.Path('/dev/shm/arati-training/pace')      # arati_sim tools/full_speed.sh cools the laptop while this is fresh
-
-
-@contextlib.contextmanager
-def at_full_speed():
-    stop = threading.Event()
-
-    def beat():
-        while not stop.wait(2.0):
-            with contextlib.suppress(OSError):
-                PACE.parent.mkdir(exist_ok=True)
-                PACE.write_text('training\n')
-    threading.Thread(target=beat, daemon=True).start()
-    try:
-        yield
-    finally:
-        stop.set()
+from gpu import at_full_speed
 
 
 def cool(limit: int = 85) -> None:

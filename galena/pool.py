@@ -87,8 +87,10 @@ def main() -> int:
     net = YOLO(str(a.model))
     said = mix(done, a.pack, here / 'set', [net.names[k] for k in sorted(net.names)])
     print(f'{said["film"]} pictures of the film, {TIMES} times, and {said["pack"]} others', flush=True)
-    net.train(data=str(here / 'set/data.yaml'), epochs=PASSES, imgsz=640, batch=12, lr0=RATE, optimizer='SGD', warmup_epochs=0.5, seed=0,
-              deterministic=True, val=False, project=str(here), name='run', exist_ok=True, workers=4, plots=False, verbose=False)
+    from gpu import at_full_speed
+    with at_full_speed():
+        net.train(data=str(here / 'set/data.yaml'), epochs=PASSES, imgsz=640, batch=12, lr0=RATE, optimizer='SGD', warmup_epochs=0.5, seed=0,
+                  deterministic=True, val=False, project=str(here), name='run', exist_ok=True, workers=4, plots=False, verbose=False)
     best = here / 'run/weights/last.pt'
     print(f'the pool\'s model: {best}', flush=True)
     return subprocess.run([sys.executable, str(REPO / 'galena/judge.py'), str(best), '--against', str(a.model), '--size', '640']).returncode

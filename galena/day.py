@@ -217,8 +217,10 @@ def train(data: pathlib.Path, folder: pathlib.Path, seed: int, epochs: int = EPO
     began = time.perf_counter()
     net = YOLO(str(SHIPPED))
     net.add_callback('on_train_epoch_end', lambda _trainer: cool())     # the card cools between passes too
-    net.train(data=str(data), epochs=epochs, imgsz=640, batch=8, workers=2, freeze=10, optimizer='SGD', lr0=lr, val=False,
-              plots=False, cache=False, project=str(folder / 'runs'), name='ft', exist_ok=True, seed=seed, verbose=False, amp=True, patience=0)
+    from gpu import at_full_speed
+    with at_full_speed():
+        net.train(data=str(data), epochs=epochs, imgsz=640, batch=8, workers=2, freeze=10, optimizer='SGD', lr0=lr, val=False,
+                  plots=False, cache=False, project=str(folder / 'runs'), name='ft', exist_ok=True, seed=seed, verbose=False, amp=True, patience=0)
     last = folder / 'runs/ft/weights/last.pt'
     seconds = time.perf_counter() - began
     averaged = folder / 'averaged.pt'
