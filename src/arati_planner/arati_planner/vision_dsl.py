@@ -163,9 +163,11 @@ OVER_FILL = 15.0        # % of the picture a 0.6 m drum is wide 3 m away: as nea
 SEEN_BELOW_S = 4.0      # right under the lens a big thing fills the picture, and is not always known then
 SLOW_MPS = 0.2          # right above a thing: half a metre, with the floor near
 
-# A pole of 0.8 m, 1 m before the lens, fills 0.82 of the picture's height (741 px of focal length under water, 720 px tall). Of 45 flares
-# truly hit, in 16 simulated finals, every one had filled 0.90 or more in the last 5 s; of the two that were not there one 0.65, one nothing.
-BEFORE_THE_BOW = 0.8
+# How much of the picture's height a pole filled on the way in, for it to have stood before the bow: 0.66 is a pole of 0.8 m seen 1.25 m before the lens
+# (741 px of focal length under water, 720 px tall), and the rest is swum straight. The detector loses so thin a pole at about 1.2 m. On 61 approaches in 20
+# simulated finals, each of which knocked its pole over, 60 had filled 0.67 or more, and 29 less than the 0.8 asked for until then: hits called misses, and
+# swum for again (ledger 233). Not lower: a place with no pole once filled 0.65, and a miss believed costs 20 points where a hit doubted costs half a minute.
+BEFORE_THE_BOW = 0.66
 HERE_M = 1.5            # gone past by 0.4 m, and braked
 
 
