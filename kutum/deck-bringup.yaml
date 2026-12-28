@@ -6,8 +6,10 @@
 # pool depth and floor, tiles, lane lines, the depth floor and the props.
 course: pool
 
-# Models for the day (one line each, the stem in ~/models):
-# fwd_model: gate_sharks
+# Models for the day (the stem in ~/models). The two the SAUVC missions ask for: the second knows the Surfacing Square and is
+# changed to after the last flare. With another one loaded alone those missions end at once, before arming.
+fwd_models: gate_flare_drum_ball_v8s_dec26,gate_flare_drum_ball_square_v8s_dec27
+fwd_active: gate_flare_drum_ball_v8s_dec26
 # dwn_model: bin_fire_blood
 
 # Node settings that are not about the venue, under the node's name:
