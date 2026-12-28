@@ -1,6 +1,8 @@
 # The fronts of Arati, in the order a run uses them: from the light that enters a camera to the water a thruster pushes. Galena shows one page for each.
 # `now` is what stands today; `moved` is how it got there, oldest first; `ref` is an entry of the ledger (measured-bars number, or a file in entries/),
 # `doc` a page of .claude/context. A number without either is not allowed (test/test_the_ledger_is_whole.py).
+# `open` is what nobody knows yet: `now` what we expect, `from` what that rests on (paper, laptop, footage, sim, water), `test` what settles it, and `step`
+# where in the pool day it belongs: 0 to 10 of .claude/context/platform/first-pool-verification.md (0 is the pool's edge), or `land`, or `bench`.
 - key: light
   name: Cameras and light
   glyph: camera
@@ -9,7 +11,9 @@
   why: "A camera under water loses red first, bends every ray at the window, and smears when it is dark. None of that is repaired by software later: sharpening the picture was measured in 17 ways and never helped a detector. So the work is in the shutter, the lens numbers and the newest picture."
   head: {value: 4.2, unit: ms, says: "from the shutter to the program", doc: "perception/hailo-vision.md"}
   moved: []
-  open: ["The bottom colour camera's angle of view under water is computed, not measured", "The rate of the grey camera's own program on Kutum"]
+  open:
+    - {says: "How wide the bottom colour camera sees under water", now: "46.7 degrees, computed from 63.8 in air", from: paper, test: "Over tiles at a taped height: count the tiles across the picture", step: 1}
+    - {says: "How often the grey camera's own program sends on Kutum", now: "", from: laptop, test: "On the bench, with Kutum on", step: bench}
 - key: eyes
   name: Knowing a prop
   glyph: eye
@@ -28,7 +32,11 @@
       better: higher
       points: [["YOLO11 nano, in three pieces", 97.8], ["YOLOv8 nano, in one", 319.3]]
       ref: 98
-  open: ["Orange is read as red beyond 7 m", "How a box's size reads distance in real water: taped films are owed", "Close props that fill the picture"]
+  open:
+    - {says: "Whether it finds the gate, the flares and the square in the arena's real water", now: "Flares 0.956 on the arena's published pictures, 0.70 in one hard pool", from: footage, test: "A red flare on a taped spot 3 m ahead, the hull held, for a minute", step: 3, ref: 235}
+    - {says: "How true a distance read from a box is", now: "Good in the simulator, whose lens is the computed one", from: sim, test: "The same flare at 2, 3, 4 and 6 m of tape", step: 3}
+    - {says: "From how near the orange flare stops being a red one", now: "About 7 m", from: footage, test: "Swim at it from 9 m, and note where its name turns right", step: 8}
+    - {says: "Props so near that they fill the picture", now: "Seen poorly on films", from: footage, test: "The last metre before the gate, on the recording", step: 7}
 - key: hold
   name: Not losing it
   glyph: lock
@@ -47,7 +55,8 @@
       better: higher
       points: [["XFeat as first ported", 168.3], ["with its own sampling", 187.3], ["as its authors run it", 232.6]]
       ref: 92
-  open: ["None of the ladder has steered a hull in water"]
+  open:
+    - {says: "Whether the lock keeps a prop while it steers", now: "Nine gaps in ten are over within 0.65 s", from: footage, test: "Stop 1.5 m short of a flare, and count the pictures without it", step: 4, ref: 2}
 - key: chip
   name: The computer
   glyph: chip
@@ -71,7 +80,8 @@
       better: higher
       points: [["2.4 GHz, as sold", 68.2], ["2.8 GHz", 80.6]]
       ref: 82
-  open: ["The time of the tracker and of placing a box have never been taken on Kutum"]
+  open:
+    - {says: "How long the tracker and the placing of a box take on Kutum", now: "", from: laptop, test: "On the bench, with Kutum on", step: bench}
 - key: speed
   name: How fast it swims
   glyph: wave
@@ -97,7 +107,11 @@
       better: higher
       points: [["rocking left in", 63.0], ["rocking taken out", 98.5]]
       ref: 107
-  open: ["No taped distance has been swum in water", "The mark of 10 cm after ten blind seconds is missed by 3"]
+  open:
+    - {says: "How far a leg of 2 m really goes", now: "2 to 4 cm off", from: sim, test: "Three legs of 2 m along a tape, there and back", step: 2}
+    - {says: "Whether a leg by seconds keeps its line", now: "1 cm aside in the middle, 6 in one of twenty", from: sim, test: "Ten seconds beside a lane line, filmed from the side", step: 2, ref: 237}
+    - {says: "How far off it ends after ten seconds without a floor to see", now: "4.7 cm in the middle, 12.7 in one of twenty", from: sim, test: "A black sheet of 3 m on the floor, and swim over it", step: 2, ref: 237}
+    - {says: "Whether it stands still over one spot", now: "Within a few centimetres", from: sim, test: "POS_HOLD over a mark for a minute, hands off", step: 1}
 - key: place
   name: Where it is
   glyph: route
@@ -118,7 +132,8 @@
       points: [["from the slow speed", 7], ["from the one the board hears", 1]]
       ref: 150
       sim: true
-  open: ["Everything here is simulated or on films: no place has been checked in water"]
+  open:
+    - {says: "Whether the pool's map and the hull's place on it agree with a tape", now: "Within half a metre at the props", from: sim, test: "Read the gate's place off Batighor after passing it, beside the tape's", step: 7}
 - key: mission
   name: The mission
   glyph: target
@@ -127,7 +142,11 @@
   why: "Under pressure, on a wet deck, nobody can read a clever plan. So each command does one thing, stops after a time, and answers true or false."
   head: {value: "20 of 21", unit: flares, says: "on seven simulated arenas, each flown once", ref: 198}
   moved: []
-  open: ["No vision command has moved the hull in water", "The dropper does not exist yet", "The order of the flares over the radio"]
+  open:
+    - {says: "Whether it passes the gate by its own eyes", now: "Every gate in twenty finals; one post clipped", from: sim, test: "sauvc_navigation three times, the orange flare out of the water", step: 7, ref: 230}
+    - {says: "Whether the bow meets a flare hard enough for the ball to fall", now: "The flare's foot is a guess", from: sim, test: "Into a flare we built ourselves, foot weighed, ball on top", step: 6}
+    - {says: "Whether all three flares are found and met in the order of the mission file", now: "All sixty in twenty finals", from: sim, test: "sauvc_full without the dropper", step: 9, ref: 230}
+    - {says: "The dropper", now: "It does not exist yet", from: paper, test: "Three balls into a drum", step: 10}
 - key: link
   name: The wire and the clock
   glyph: spark
@@ -141,7 +160,8 @@
       better: lower
       points: [["Pixhawk 2.4.8, steered over the wire", 80], ["our own board", 2]]
       doc: kutum/pi-hailo-vision-box.md
-  open: ["The wire's rate with everything switched on, in water"]
+  open:
+    - {says: "How much of the wire is left with everything on, in water", now: "", from: laptop, test: "Any dive with the full recording: the wire's rate is in it", step: 1}
 - key: board
   name: The board and its firmware
   glyph: lock
@@ -155,7 +175,9 @@
       better: lower
       points: [["from pressure alone", 0.0111], ["with the motion sensor's help", 0.0042]]
       ref: 125
-  open: ["Revisions 21 to 33 have never been in water"]
+  open:
+    - {says: "How the revisions 21 to 33 swim: none has been in water", now: "Better than the one that swam, on nearly every measure", from: sim, test: "Hold, then the video's route again beside the film of 18 December", step: 1, ref: 237}
+    - {says: "Whether the bow stays straight when the pusher starts", now: "The pull is met by 0.14 of the push, read from the logs of 18 December", from: water, test: "The first half metre of a leg, filmed from above", step: 2, ref: 236}
 - key: push
   name: Thrusters and power
   glyph: spark
@@ -174,7 +196,9 @@
       better: lower
       points: [["as the driver is sold", 1.13], ["our setting", 0.30]]
       ref: 121
-  open: ["One driver climbed from 46 to 83 degrees in ten minutes under water", "How much thrust each one gives has never been measured on this hull"]
+  open:
+    - {says: "How hot the thrusters' drivers get", now: "One went from 46 to 83 degrees in ten minutes", from: water, test: "Read the temperatures through step 1; Batighor shows them", step: 1, ref: 126}
+    - {says: "How much each thruster pushes on this hull", now: "Fitted from speeds, never pulled on a scale", from: paper, test: "A luggage scale between hull and wall, each axis for five seconds", step: 0}
 - key: hull
   name: The hull
   glyph: drum
@@ -183,7 +207,10 @@
   why: "Its weight, its float and its drag are not concluded from the drawing, because no part in it has a material. A float test in water says more."
   head: {value: 7, unit: thrusters, says: "move it in all six ways", ref: 115}
   moved: []
-  open: ["Real length with the antenna: the size bonus ends at 700 mm, the drawing says 702", "Weight, float and drag in water"]
+  open:
+    - {says: "Its real length with the antenna: the size bonus ends at 700 mm", now: "702 mm, by the drawing", from: paper, test: "A tape on the floor of the room", step: land}
+    - {says: "Its weight, and how hard it floats", now: "1 N heavy, a guess", from: sim, test: "A kitchen scale and a fishing line at the pool's edge", step: 0}
+    - {says: "How it swims at 40 % push", now: "Only 20 % is in the logs", from: sim, test: "Two legs at 40, two at 20, and tools/fit_legs.py the same evening", step: 2, ref: 236}
 - key: water
   name: In the water
   glyph: wave
@@ -192,7 +219,7 @@
   why: "A status belongs to the platform that earned it. What swam is written down with the commit that swam; what has not, says so."
   head: {value: 2.7, unit: cm, says: "spread of the depth on the first run without a cable", ref: 124}
   moved: []
-  open: ["Vision, the map and position control have never run in water"]
+  open: []
 - key: show
   name: Seeing it work
   glyph: film
@@ -201,7 +228,7 @@
   why: "What cannot be seen cannot be put right in the minutes between two dives."
   head: {value: 0.06, unit: ms, says: "to hand a picture to the operator", ref: 84}
   moved: []
-  open: ["Its new look"]
+  open: []
 - key: method
   name: How we know
   glyph: scale

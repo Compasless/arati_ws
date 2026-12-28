@@ -106,7 +106,8 @@ holds that for every mission in the package. Rakibul's timed JSON files
 
 ## The finals mission, step by step
 
-Whole finals are flown in the simulator (Galena 198; every score from before 27 December 2026 is withdrawn, Galena 197), and none of it in water. One step a dive, tether on, someone at the kill switch, the outside
+Whole finals are flown in the simulator (Galena 198 and 230; every score from before 27 December 2026 is withdrawn, Galena 197), and none of it in water. What each step settles, what we expect of it and what
+that rests on is Galena's page *In the water*, 25 questions in the order of this ladder: write the answer there the same evening. One step a dive, tether on, someone at the kill switch, the outside
 camera running. **A step that fails ends the ladder there**: the next one stands on it. Before the first: `connect --params-out`, flash the latest
 `esp32-icm-arati`, and `bringup_check` reads the revision the board reports; the host is built for 33 (`FW_BEHAVIOUR_REV` in `srot_protocol.py`).
 

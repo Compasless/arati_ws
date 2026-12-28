@@ -49,6 +49,13 @@ export function field(b, only) {
   return $("div", { class: "field" }, b.fronts.filter((f) => !only || f.key === only).map((f) => { const mine = b.entries.filter((e) => e.front === f.key); return $("div", { class: "frow" }, $("a", at("front", { is: f.key }), glyph(f.glyph, { size: 20 }), f.name), $("div", { class: "dots" }, mine.map((e) => $("a", { class: e.state, "aria-label": `${e.says}: ${b.states[e.state]}`, ...at("ledger", { n: e.key }), ...hinted(() => [$("div", { style: "font-weight:600;margin-bottom:5px" }, e.says), st(b, e.state)]) }))), $("span", { class: "num" }, mine.length)); }));
 }
 
+// What nobody knows yet: what we expect and what that rests on, and the test in the water that settles it, in the order of the pool day.
+const STEPS = [["land", "On dry land"], ["bench", "On the bench"], [0, "At the pool's edge"], [1, "Hold"], [2, "Swim legs"], [3, "Hold and look"], [4, "Stop short of a flare"], [6, "Into a flare"], [7, "The gate"], [8, "Past the orange flare"], [9, "The three flares"], [10, "The drum"]];
+const unknown = (b, o, f) => $("div", { class: "unk" }, $("div", {}, $("b", {}, o.says), f ? $("a", { class: "f", ...at("front", { is: f.key }) }, f.name) : ""),
+  $("div", {}, $("span", { class: `rests ${o.from}` }, o.from === "laptop" ? "never measured" : b.where[o.from]), o.now ? [" ", o.now, " ", o.ref ? src(o.ref) : ""] : ""), $("div", {}, $("small", {}, "settled by"), o.test));
+const ladder = (b) => STEPS.map(([n, name]) => [n, name, b.fronts.flatMap((f) => f.open.filter((o) => o.step === n).map((o) => [f, o]))]).filter((s) => s[2].length).map(([n, name, all]) =>
+  $("section", { class: "pstep" }, $("h3", {}, typeof n === "number" ? $("i", {}, n) : "", name), $("div", {}, all.map(([f, o]) => unknown(b, o, f)))));
+
 export async function aFront(box, { alive }) {
   const b = await theBook(), f = b.fronts.find((x) => x.key === query().is) || b.fronts[0]; if (!alive()) return;
   document.title = `${f.name} \u00b7 Galena`;
@@ -59,7 +66,8 @@ export async function aFront(box, { alive }) {
     $("div", { class: "cols" }, $("div", {}, $("h3", {}, "How it works now"), $("p", {}, f.now)), $("div", {}, $("h3", {}, "Why this way"), $("p", {}, f.why))),
     f.moved.length + more.length ? [$("h2", {}, "How it moved"), $("div", { class: "moves", style: `--in:${(f.moved.length + more.length) % 3 ? 2 : 3}` }, [...f.moved, ...more].map(moved))] : "",
     f.key === "board" ? [$("h2", {}, "Hengla, revision by revision"), $("p", { class: "sub" }, "Our firmware since August. Press one to read all of it."), firmwareList(b, 8), $("p", {}, $("a", { class: "src", ...at("firmware") }, "all of them"))] : "",
-    f.open.length ? [$("h2", {}, "What we do not know yet"), $("div", { class: "cols" }, $("ul", {}, f.open.map((o) => $("li", {}, o))))] : "",
+    f.key === "water" ? [$("h2", {}, `${b.fronts.reduce((n, x) => n + x.open.length, 0)} things only a test can tell`), $("p", { class: "sub" }, "What we expect, what that rests on, and what settles it. In the order of the pool day: a step that fails ends the day there, for the next one stands on it."), $("div", { class: "pday" }, ladder(b))]
+      : f.open.length ? [$("h2", {}, "What we do not know yet"), $("div", { class: "unkn" }, f.open.map((o) => unknown(b, o)))] : "",
     $("h2", {}, "Everything measured here"), bar, list, $("p", { style: "margin-top:36px" }, $("a", { class: "src", style: "font-size:14px", ...at("front", { is: next.key }) }, `next: ${next.name.toLowerCase()}`))].flat(3));
   draw();
 }

@@ -21,6 +21,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 BOOK = HERE.parent / '.claude/context'
 FIRST, ENTRIES, FRONTS = BOOK / 'measured-bars.md', HERE / 'ledger/entries', HERE / 'ledger/fronts.yaml'
 STATES = {'kept': 'in use', 'tried': 'not taken', 'back': 'taken back', 'old': 'replaced', 'open': 'open'}
+STEPS = ('land', 'bench', *range(11))        # where in the pool day a question is settled: first-pool-verification.md, the finals step by step
 WHERE = {'water': 'in water', 'kutum': 'on Kutum', 'bench': 'on the bench', 'footage': 'on films', 'sim': 'simulated', 'laptop': 'on the laptop', 'paper': 'by reasoning'}
 
 
@@ -119,6 +120,11 @@ def check() -> list:
                 wrong.append(f"{f['key']}: there is no page {what['doc']}")
             elif not {'ref', 'doc', 'count'} & set(what):
                 wrong.append(f"{f['key']}: {what.get('title') or what.get('says')} does not say where it was measured")
+        for o in f.get('open', []):
+            if not isinstance(o, dict) or not o.get('says') or not o.get('test') or o.get('from') not in WHERE or o.get('step') not in STEPS:
+                wrong.append(f"{f['key']}: what is open says what nobody knows (`says`), what that rests on (`from`), the `test` that settles it and its `step`: {o}")
+            elif 'ref' in o and str(o['ref']) not in book['by']:
+                wrong.append(f"{f['key']}: there is no entry {o['ref']}")
     return wrong
 
 
