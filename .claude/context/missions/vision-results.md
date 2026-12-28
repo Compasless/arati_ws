@@ -37,7 +37,7 @@ else:                            # NEVER saw the gate -> search, don't drive bli
         arati.move_forward(0.6, gain=35)               #   (see detected-paradigm.md)
 ```
 
-> **"Search" is mission-authored — there is no `arati.search_pattern()` verb.** Use a
+> **"Search" is mission-authored — a vision verb never looks for anything unless told. `arati.search` and `arati.until_seen` do.** Use a
 > `while not arati.detected(...)` loop or a `fallback=` search fn (see
 > [`detected-paradigm.md`](detected-paradigm.md) and §3 below). The examples here show the
 > real idiom.

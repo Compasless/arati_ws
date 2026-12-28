@@ -362,9 +362,9 @@ ros2 run arati_planner arati fire --fire_channel 9
 ## Measuring a move without a DVL
 
 ```python
-arati.calc_distance(phase='start')
+arati.calc_distance('start')
 arati.move_forward(3.0, gain=40)
-travelled = arati.calc_distance(phase='stop').final_value
+travelled = arati.calc_distance('stop')          # metres, along the way the move took
 ```
 
 The downward camera accumulates distance over the floor while the move runs, along the axis the move took. A picture it cannot use is bridged by

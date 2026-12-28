@@ -2,8 +2,11 @@
 
 What a mission file may call, in plain words. Each command says what it answers and what happens when it fails. The code is
 `src/arati_planner/arati_planner/` (`arati_dsl.py` and its `dsl_*.py` mixins, `vision_dsl.py`, `go_to_thing.py`). This page
-names only what those files define. No command was added or renamed for this page. The generated list of board verbs is
+names every command those files define, and a test holds it to that and runs every example here. The generated list of board verbs is
 [commands.md](../reference/commands.md).
+
+**Marked `new`:** came after 18 December 2026, the last day Arati was in water, so it has swum in the simulator and never in a pool. Nothing that worked that day was
+taken away; what behaves otherwise is in [the table at the end](#what-behaves-otherwise-since-18-december-2026).
 
 ## A mission
 
@@ -29,6 +32,60 @@ def run(arati, log=None):
 `mission NAME --dry-run` prints every command the mission would send and sends nothing. It fails on a misspelt command, a
 move before `arm`, a move after `surface`, a positive depth, and a mission that does not surface and disarm.
 
+## One job, one command
+
+| you want to | in a mission | from a terminal |
+|---|---|---|
+| look for a thing, one way and no other | `arati.search('gate', how='forward', seconds=25)` | |
+| make your own moves until it is seen | `with arati.until_seen('gate'):` | |
+| ask where a thing is, in the picture or remembered | `arati.where('flare_red')` | `arati around` |
+| go near a thing by its name | `arati.go_to('gate', stop=4.0)` | `arati go_to_seen --target_class final_gate --axes ahead --target 4` |
+| pass a gate | `arati.vision.through('gate')` | |
+| bump a flare | `arati.vision.touch('flare_red')` | |
+| stand over a drum | `arati.vision.over('drum_blue')` | |
+| swim a line, flat or in depth | `arati.follow([(3, 0), (5, 2, -1.2)])` | `arati follow --way "3,0 5,2,-1.2"` |
+| swim a way drawn on Batighor's map | `arati.follow('warmup')` | `arati follow --way warmup` |
+| know how far it went | `arati.travel()` | `arati travel --phase read` |
+| keep clear of a thing, always | `arati.never_touch(['orange_flare'])` | |
+| say where the hull was put down | `arati.start_at(0, 0)` | `arati start_at --x_m 0 --y_m 0 --target 0` |
+
+A search that says how it looks, and stops the moment the thing is there:
+
+```python
+if not arati.search('gate', how='forward', seconds=25):      # True the moment it is seen; the hull then stands still
+    arati.search('gate', how='look')                         # on the spot, to both sides and round
+arati.vision.through('gate', beyond=1.5)                     # one move of the board: into line, and on through it
+```
+
+Your own moves, which stop by themselves:
+
+```python
+with arati.until_seen('drum_blue'):
+    arati.move_distance(3.0, target_name='surge')
+    arati.yaw_right(60)                                      # not sent when the drum was seen on the way
+```
+
+What the run remembers, asked for before anything is swum:
+
+```python
+flare = arati.where('flare_red')
+if flare.known:                                              # seen at any time in this run
+    arati.note('red', f'{flare.range_m:.1f} m, {flare.bearing_deg:+.0f} deg, seen {flare.ago_s:.0f} s ago')
+went = arati.go_to('flare_red', stop=2.0, speed=0.4, seconds=60, tries=2, search='look')
+if not went:
+    arati.note('red', went.why, success=False)
+```
+
+A line with a dive in it, and the way back:
+
+```python
+start = arati.travel()
+arati.follow([(3, 0, -0.6), (5, 2, -1.2), (8, 2, -0.6)], speed=0.3, bow='along')
+arati.follow([(-8, -2)], bow='hold')
+leg = arati.travel().since(start)                            # metres from where it began: what is missing to nought is the error
+arati.note('loop', f'{leg.distance_m:.2f} m off')
+```
+
 ## The board's own moves
 
 These are one `SROT_MOVE` each, braked and held by the board. They hold depth and heading on the board, so they need a healthy
@@ -40,7 +97,7 @@ barometer. An unhealthy one refuses every one of them, and the hull arms and doe
 | `disarm(timeout=20)` | disarms | raises |
 | `set_mode(name, timeout=8)` | sets a mode (`DEPTH_HOLD`, `POS_HOLD`, ...) and checks it took | raises |
 | `set_depth(m, timeout=0, settle=0)` | goes to depth `m` and holds it | the refusal is raised as `MoveFailed` or `MoveRejected` |
-| `move_forward(s, gain=80)` · `move_back` · `move_left` · `move_right` | a timed push, `s` seconds at `gain` percent | the board's refusal is raised |
+| `move_forward(s, gain=80)` · `move_back(s)` · `move_left(s)` · `move_right(s)` | a timed push, `s` seconds at `gain` percent | the board's refusal is raised |
 | `move_arc(s, yaw_rate_deg_s)` | a timed forward arc that ends on s x rate degrees; positive turns right | raises |
 | `turn(deg)` | turns to an absolute heading `deg` (0 to 360) by the short way | raises when the board does not reach it |
 | `yaw_left(deg)` · `yaw_right(deg)` | turns by `deg` | raises |
@@ -48,7 +105,7 @@ barometer. An unhealthy one refuses every one of them, and the hull arms and doe
 | `pause(s)` | holds still for `s` seconds; `require_xy=True` fails unless flow holds the place | raises |
 | `stop()` | stays at depth and stops moving | never refused |
 | `surface(timeout=60)` | comes up, waiting up to `timeout` seconds for the depth to read about zero. Nothing may follow it except `disarm` | raises when refused |
-| `head()` · `held_heading()` | the heading now, and the heading the board holds | `NaN` when none came back: check it |
+| `head()` · `held_heading()` `new` | the heading now, and the heading the board holds | `NaN` when none came back: check it |
 | `fire(channel)` | activates a board payload channel, 1 to 16 | refused for channel 0, which is unassigned, and for a channel the payload is not wired to |
 | `mission_reset()` | clears the map of the run and zeroes the barometer | never |
 
@@ -82,12 +139,12 @@ file says.
 
 | command | what it answers |
 |---|---|
-| `around(name='', marked='')` | the things that surely stand there, nearest first. `marked=''` leaves out what is marked done or avoid. `[]` when there are none |
-| `remembered(name)` | where `name` stands by the best there is: the run's map, then the place the board keeps. Nearest first |
-| `told(name)` | where the course file says `name` stands: put there from the deck, not seen |
-| `around_now()` | the map as it last came, without waiting. `{}` when it is old |
-| `mark(thing, what)` | writes what became of a thing: `'done'`, `'tried'`, `'avoid'`, or `''` |
-| `never_touch(names)` | says to the manager, and by it to the board, the things to bow round on any line |
+| `around(name='', marked='')` `new` | the things that surely stand there, nearest first. `marked=''` leaves out what is marked done or avoid. `[]` when there are none |
+| `remembered(name)` `new` | where `name` stands by the best there is: the run's map, then the place the board keeps. Nearest first |
+| `told(name)` `new` | where the course file says `name` stands: put there from the deck, not seen |
+| `around_now()` `new` | the map as it last came, without waiting. `{}` when it is old |
+| `mark(thing, what)` `new` | writes what became of a thing: `'done'`, `'tried'`, `'avoid'`, or `''` |
+| `never_touch(names)` `new` | says to the manager, and by it to the board, the things to bow round on any line |
 
 Each item has `name`, `ahead_m`, `right_m`, `range_m`, `bearing_deg`, `sd_m` (how well its place is known, in metres), `ago_s`,
 `hits` (pictures that showed it) and `mark`.
@@ -109,14 +166,24 @@ the next step.
 |---|---|---|
 | `vision.align(target, lat=…, yaw=…, err=40, duration=20)` | holds the target at a pixel offset on the chosen axes. The depth is not moved | `ok` when centred |
 | `vision.move(target, fwd=…, mode='area')` | drives forward until the box fills the fraction asked for | `ok` when the fill is reached |
-| `vision.through(target, beyond=1.0, search=None)` | one move of the board's: sideways into line with a gate and on through it, `beyond` metres past | `ok` (or `ESTIMATED_CROSSING`), and `committed` |
-| `vision.touch(target, push=0.4, back=0.8, search=None)` | runs the bow into a pole, keeps it on the pole, pushes `push` metres past, then backs off `back` metres | `touched` when the board felt the hull stop at the pole |
-| `vision.over(target, search=None)` | brings the downward camera above something on the floor that the forward one sees | `ok` when the board reached the place |
+| `vision.through(target, beyond=1.0, search=None)` `new` | one move of the board's: sideways into line with a gate and on through it, `beyond` metres past | `ok` (or `ESTIMATED_CROSSING`), and `committed` |
+| `vision.touch(target, push=0.4, back=0.8, search=None)` `new` | runs the bow into a pole, keeps it on the pole, pushes `push` metres past, then backs off `back` metres | `touched` when the board felt the hull stop at the pole |
+| `vision.over(target, search=None)` `new` | brings the downward camera above something on the floor that the forward one sees | `ok` when the board reached the place |
 
 The `search` argument: `None` never searches, and vision commands never search unless told. `'look'`, `'forward'`, `'left'`,
 `'right'` and `'last_seen'` search the way those words say.
 
 **Warning:** the vision verbs never command depth. Set depth first.
+
+## Looking for something
+
+| command | what it does | when it is not found |
+|---|---|---|
+| `search(name, how='look', seconds=30)` `new` | looks one way and no other: `'look'` on the spot to both sides and round, `'forward'`, `'left'`, `'right'`, or `'last_seen'`, where the map has it. `True` the moment it is seen, and the hull stands still | `False` after `seconds` |
+| `until_seen(name)` `new` | a `with` block round your own moves: they stop the moment the thing is seen, and those after them in the block are not sent | the block runs to its end |
+| `flare_order(timeout=0)` | the order of the flares the shore sent over the radio on this run, such as `('red', 'yellow', 'blue')` | `None` |
+
+What each way of looking does, metre by metre, is in the [command reference](command-reference.md).
 
 ## Going to a thing, by its name
 
@@ -154,9 +221,13 @@ as one smooth curve. It returns `True` when the line was swum to its end. The po
 
 | command | what it answers |
 |---|---|
-| `travel(timeout=1)` | how far and how fast, by the downward camera: `.forward_m`, `.right_m`, `.distance_m`. `None` when nothing publishes it |
-| `travel().since(start)` | the leg from an earlier `travel()`. `None` if the path restarted |
-| `travel_at(t)` | the travel nearest to time `t`, without waiting |
+| `travel(timeout=1)` `new` | how far and how fast, by the downward camera: `.forward_m`, `.right_m`, `.distance_m`. `None` when nothing publishes it |
+| `travel().since(start)` `new` | the leg from an earlier `travel()`. `None` if the path restarted |
+| `calc_distance('start')` · `calc_distance('stop')` | a leg between the two, in metres along the way it took. It pauses both detectors meanwhile; `travel()` does not | raises when the camera could not follow |
+| `bearing_to(cls)` | the bearing in the pool of a prop in the picture, degrees | `None` |
+| `range_to(cls)` | how far a prop in the picture is, and one sigma of it, metres | `None` |
+| `floor_range(cls, plane_below_m=…, pitch_deg=…)` | how far a thing is that stands on a floor of known depth, by its foot. No mission uses it yet | `None` |
+| `travel_at(t)` `new` | the travel nearest to time `t`, without waiting |
 | `pose(timeout=2)` | `(x_m, y_m, depth_m, yaw_deg)` where the filter thinks the hull is, or `None` |
 | `localization(timeout=1)` | the localization state, or `None` when it does not publish |
 | `motion(timeout=1)` | whether the hull moves the way it is told to |
@@ -164,7 +235,8 @@ as one smooth curve. It returns `True` when the line was swum to its end. The po
 | `fix_position(props=None)` | a position in the pool from bearings to props in view |
 | `fix_from_prop(prop)` | a position from one surveyed prop: range and bearing together |
 | `place_prop(prop, samples=8, commit=False)` | where a prop actually is, from repeated sightings |
-| `start_at(x, y, target=0, tolerance=0.3)` | says where the hull was put down, before any prop is seen |
+| `use_course(name)` | loads the pool's file: where each prop is, or may be | raises for a course nobody made |
+| `start_at(x, y, target=0, tolerance=0.3)` `new` | says where the hull was put down, before any prop is seen |
 | `anchor_on(prop)` · `anchor_heading(bearing_deg=…)` | sets the heading from a prop whose place is known |
 | `absolute_heading()` · `absolute_to_relative(deg)` | the heading in the pool's terms, and the number to give `turn()` |
 
@@ -216,6 +288,19 @@ except TaskAbandoned:
 `keep_clear` is a list of things the hull must not touch, with the width each one needs. The SAUVC missions read it from
 `SAUVC_KEEP_CLEAR` in `competition_config.py` (the orange flare, 0.15 m). `KeepClear` answers `blocked(metres)` and
 `beside(right_m)`, and `swim(metres)` goes round what stands in the way. `never_touch(names)` sends the same list to the board.
+
+## What behaves otherwise since 18 December 2026
+
+| what | until then | now | since |
+|---|---|---|---|
+| the vision commands | could not look for a thing that is not there yet | look for it when told, `search='look'`, and never otherwise | [#895](https://github.com/Compasless/arati_ws/pull/895) |
+| a plain name, `'gate'` | found nothing when the model says `final_gate` | is what the running detector calls it, said once in the log | [#970](https://github.com/Compasless/arati_ws/pull/970) |
+| `follow('name')` with no fresh speed | turned down for good | asks again for 3 s | [#980](https://github.com/Compasless/arati_ws/pull/980) |
+| `calc_distance` with one bad picture | void | goes on by the path driven, and says so; its axis is the leg's own | [#973](https://github.com/Compasless/arati_ws/pull/973), [#976](https://github.com/Compasless/arati_ws/pull/976) |
+| `arati vision_align` typed by hand | steered by a sleeping detector | wakes it | [#975](https://github.com/Compasless/arati_ws/pull/975) |
+| `move_arc` | 45 degrees asked, 18 to 40 turned | 44 to 48 (simulated) | [srot #292](https://github.com/Compasless/srot-control-board/pull/292) |
+| turning on the spot | drifted 0.5 m in the middle over a look round | holds its place: 0.11 m (simulated) | [srot #293](https://github.com/Compasless/srot-control-board/pull/293) |
+| the search for thin poles beside the detector | on | off: it cried flare in empty water | [#977](https://github.com/Compasless/arati_ws/pull/977) |
 
 ## The client underneath
 
