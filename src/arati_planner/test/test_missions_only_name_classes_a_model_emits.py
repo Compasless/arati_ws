@@ -40,7 +40,7 @@ _MISSIONS = _ROOT / 'src' / 'arati_planner' / 'arati_planner' / 'missions'
 _MODELS = _ROOT / 'src' / 'arati_vision' / 'models'
 
 # Verbs whose FIRST positional string argument is a class name.
-_CLASS_ARG_VERBS = {'align', 'move', 'detected', 'wait_for', 'anchor_snap',
+_CLASS_ARG_VERBS = {'align', 'move', 'detected', 'wait_for', 'search', 'until_seen', 'anchor_snap',
                     'lock_class'}
 
 

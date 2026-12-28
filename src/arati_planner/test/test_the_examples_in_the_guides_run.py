@@ -15,6 +15,7 @@ from arati_planner.missions import competition_config  # noqa: E402
 from arati_planner.dsl_detections import Where  # noqa: E402
 from arati_planner.model_context import ModelRegistry  # noqa: E402
 from arati_planner.run_budget import Verdict  # noqa: E402
+from arati_planner.settings import settled  # noqa: E402
 from arati_control.flow_path import Travel  # noqa: E402
 from arati_planner import client, dry_run  # noqa: E402
 from arati_planner.arati_dsl import AratiMission  # noqa: E402
@@ -71,7 +72,9 @@ class Commands:
         sign = inspect.signature(real)
 
         def call(*a, **k):
-            sign.bind(self, *a, **k)
+            got = sign.bind(self, *a, **k).arguments
+            if 'said' in sign.parameters:
+                settled(name, got.get('like', ''), got.get('said', {}))
             self._calls.append(name)
             if len(self._calls) > 300:
                 raise Enough

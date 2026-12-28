@@ -39,10 +39,7 @@ from arati_planner.missions.competition_config import (
     TORPEDO_BLOOD_FWD_FILL,
     TORPEDO_STANDOFF_FILL,
     TORPEDO_STANDOFF_HOLD_S,
-    TORPEDO_FIRE_T,
-    FIRE_GAP_S,
     ALIGN_ERR_PX,
-    FINE_ERR_PX,
     ALIGN_GAIN,
     APPROACH_GAIN,
     SEARCH_FORWARD_GAIN,
@@ -50,7 +47,6 @@ from arati_planner.missions.competition_config import (
 )
 
 _FWD = '/arati_detector_forward'
-_FINE_GAIN = 12   # slow + precise for the fire lock
 
 
 def run(arati, log=None):
@@ -88,11 +84,9 @@ def run(arati, log=None):
     arati.set_classes('hole', node=_FWD)
     locked = arati.vision.align(
         'hole', camera='forward', lat=0,
-        fwd=TORPEDO_STANDOFF_FILL, fwd_mode='height',       # drive to + hold standoff
-        err=FINE_ERR_PX, gain=_FINE_GAIN, seconds=25,
-        lock_on=True, hold=TORPEDO_STANDOFF_HOLD_S,
-        fire=TORPEDO_1_CHANNEL, fire_t=TORPEDO_FIRE_T, fire_gap=FIRE_GAP_S,
-        brake=False,
+        fwd=TORPEDO_STANDOFF_FILL, seconds=25,              # drive to + hold standoff
+        hold=TORPEDO_STANDOFF_HOLD_S, fire=TORPEDO_1_CHANNEL,
+        like='shot',                                        # VISION_WAYS in competition_config.py
         fallback=creep_forward)
     if (not locked) and log:
         log(f'[torpedo_task] standoff did not complete -- payload outcome: {locked.fired}')

@@ -207,12 +207,14 @@ arati.wait_for(target_class, *, seconds=10.0,
                 camera=None, stale_after=1.0) -> bool
 ```
 
+`search(name, how='wait')` is the command to write in a mission: the board holds its place while it looks, and three pictures within a second count, not one. `wait_for` is what it grew from, and still works.
+
 Polls (and pumps) until `target_class` appears, returning `True` the moment
 it does, or `False` if `timeout` elapses first. Use it to acquire/re-acquire
 a target while holding station — no busy-loop, no `move` between polls:
 
 ```python
-if arati.wait_for('gate', seconds=8):
+if arati.search('gate', how='wait', seconds=8):
     arati.vision.align('gate', yaw=0, lat=0)
 else:
     # never appeared in 8 s -> mission-authored recovery (no `arati.recover()` verb):
@@ -347,12 +349,12 @@ to restore the filter before the loop.
 
 Since `detected()` pumps the node itself, a bare `while not detected(): pass`
 will **exit correctly** when the target appears (the old lazy version could
-hang). But it busy-spins the CPU doing nothing. Prefer `wait_for` (to wait in
+hang). But it busy-spins the CPU doing nothing. Prefer `search(..., how='wait')` (to wait in
 place) or a small move (to search):
 
 ```python
 # BEST for waiting in place — one call, no busy-loop
-if arati.wait_for('gate', seconds=10):
+if arati.search('gate', how='wait', seconds=10):
     ...
 
 # Right: search WHILE moving — the loop both polls and makes progress
@@ -504,7 +506,7 @@ for _ in range(18):
 **Busy poll-loop (works, but wasteful — use `wait_for`):**
 ```python
 # detected() pumps, so this DOES exit when the gate appears, but it
-#   busy-spins (~8 Hz) doing nothing. Prefer wait_for('gate', seconds=...).
+#   busy-spins (~8 Hz) doing nothing. Prefer search('gate', how='wait', seconds=...).
 while not arati.detected('gate'):
     pass
 ```
@@ -638,10 +640,10 @@ def run(arati, log):
     result = arati.detected('gate')
     log(f'detected("gate") = {result}')   # True iff gate visible now
 
-    # 2. wait_for — block (in place) until the gate appears or timeout
-    log('=== Test 2: wait_for (loop-free acquire) ===')
-    seen = arati.wait_for('gate', seconds=3.0)
-    log(f'wait_for("gate", 3s) = {seen}')
+    # 2. stand still until the gate appears, or the seconds are over
+    log('=== Test 2: search, standing still ===')
+    seen = arati.search('gate', how='wait', seconds=3.0)
+    log(f'waited 3 s for the gate: {seen}')
 
     # 2b. where — bearing of the gate ('left'|'center'|'right'|'unknown')
     log(f'where("gate") = {arati.where("gate")}')

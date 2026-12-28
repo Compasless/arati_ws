@@ -155,6 +155,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `preflight.py` | Before a mission moves: does the velocity sensor have a floor, and is there a depth floor? |
 | `resilience.py` | Make a task survive its own failures. The idiom, without the tree library. |
 | `run_budget.py` | What is still worth attempting, given the clock. Effort is not points. |
+| `settings.py` | What a vision command does when the mission does not say: read from missions/competition_config.py, the one file that is changed at the pool. |
 | `stand.py` | Where a thing stands, from many pictures of it laid on the path, and bringing the hull in line with it. |
 | `swim.py` | Going a distance from a mission: `swim`, a measured leg seen to its end, and `go_on`, which gets there by the clock |
 | `timed_mission.py` | Validated control-only mission files shared with the Bondor operator workflow. |

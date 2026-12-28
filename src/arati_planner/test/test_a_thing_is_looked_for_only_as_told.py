@@ -122,6 +122,14 @@ def test_what_peeks_into_the_picture_is_turned_to_until_all_of_it_is_there(monke
     assert ahead.search('drum_blue') and not any(w[0] == 'turn' for w in ahead.did), 'well in it, and the hull stands still'
 
 
+def test_waiting_moves_nothing_and_ends_with_the_time(monkeypatch):
+    hull = Hull({'gate': (3.0, 0.2)}, monkeypatch)
+    assert hull.search('gate', how='wait', seconds=5) and hull.t < 5
+    behind = Hull({'gate': (-3.0, 0.0)}, monkeypatch)
+    assert not behind.search('gate', how='wait', seconds=5) and 4.9 < behind.t < 7
+    assert not any(w[0] in ('turn', 'move_forward', 'yaw_left', 'yaw_right') for w in hull.did + behind.did), behind.did
+
+
 def test_the_camera_below_turns_nothing(monkeypatch):
     hull = Hull({'drum_blue': (2.0, 1.0)}, monkeypatch)
     hull.turn_until_whole('drum_blue', 'downward')
@@ -216,7 +224,7 @@ def test_a_class_forgotten_is_asked_for(monkeypatch):
 
 def test_a_way_nobody_knows_is_refused_before_anything_moves(monkeypatch):
     hull = Hull({}, monkeypatch)
-    with pytest.raises(ValueError, match='look, forward, left, right, last_seen'):
+    with pytest.raises(ValueError, match='look, wait, forward, left, right, last_seen'):
         hull.search('gate', how='spiral')
     assert not hull.did
 

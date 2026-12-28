@@ -169,9 +169,8 @@ def pass_gate(arati):
 
 ### 3.2 Torpedo — note the miss for the NEXT shot
 ```python
-res = arati.vision.align('hole', lat=0, err=12,
-                          gain=25, hold=4, fire=TORPEDO_1_CHANNEL, fire_t=1,
-                          brake=False)            # fire mid-hold (see §4)
+res = arati.vision.align('hole', lat=0, hold=4, fire=TORPEDO_1_CHANNEL,
+                          like='shot')            # fire mid-hold (see §4)
 if not res and res.saw_target:
     log(f'shot likely off: hole ended ({res.x_px:+.0f},{res.y_px:+.0f})px '
         f'(err={res.last_err_px:.0f}px) — adjust standoff/gain next run')
@@ -208,8 +207,7 @@ payload **while `align` is still actively correcting**, so the shot leaves *glue
 arati.vision.align('hole', lat=0,
                     hold=4,            # active station-keep for 4 s after centring
                     fire=TORPEDO_1_CHANNEL,   # a board channel, named in competition_config
-                    fire_t=1,          # 1 s into the hold (0 = at the moment it locks)
-                    brake=False)       # no pre-shot lateral nudge
+                    like='shot')       # 1 s into the hold, no push back before it: VISION_WAYS in competition_config.py
 ```
 
 - **`fire`** — a board channel `int` or a list (`fire=[TORPEDO_1_CHANNEL, TORPEDO_2_CHANNEL]`

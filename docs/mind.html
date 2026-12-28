@@ -8,7 +8,7 @@ description: "From a sentence in a mission file to a decision made on something 
  <div class="wrap">
   <p class="mark">The language <i>//</i> how a machine is asked to do something</p>
   <h2 class="col">A mission should read like an instruction, not a state machine.</h2>
-  <p class="lede col quiet">One action, twenty-nine verbs: two vision primitives, two on the localization estimate. The vision verbs never
+  <p class="lede col quiet">One action, thirty-three verbs: two vision primitives, two on the localization estimate. The vision verbs never
     raise — they return where and how they finished, so a mission branches on reality instead of on
     an exception.</p>
   <div class="split">
@@ -16,15 +16,15 @@ description: "From a sentence in a mission file to a decision made on something 
   <pre><span class="c"># hold station on the target, then fire mid-hold — still correcting</span>
 <span class="k">res</span> = arati.vision.align(
     <span class="s">'hole'</span>, lat=<span class="s">0</span>, yaw=<span class="s">0</span>,     <span class="c"># centre it: signed px from frame centre</span>
-    fwd=<span class="s">62</span>, fwd_mode=<span class="s">'area'</span>,  <span class="c"># and hold this standoff</span>
+    fwd=<span class="s">62</span>,                   <span class="c"># and hold this standoff</span>
     hold=<span class="s">4.0</span>, fire=<span class="s">[1, 2]</span>,    <span class="c"># two shots, spaced, each gated on a NEW frame</span>
-    lock_on=<span class="k">True</span>, brake=<span class="k">False</span>,
+    like=<span class="s">'shot'</span>,              <span class="c"># the rest by name, from the one file of the pool</span>
 )
 
 <span class="k">if not</span> res.saw_target:        <span class="c"># never read x_px before this — NaN &lt; n is silently False</span>
     <span class="k">return</span> search_pattern(arati)
 <span class="k">if</span> res.x_px &gt; <span class="s">0</span>:              <span class="c"># it ended right of centre, so recover right</span>
-    arati.move_right(duration=<span class="s">0.6</span>)</pre>
+    arati.move_right(cm=<span class="s">20</span>)</pre>
   <p class="quiet" style="font-size:var(--fs-caption);margin-top:10px">On the board this runs as streamed <code>MANUAL_CONTROL</code> in DEPTH_HOLD; an axis that would move the depth setpoint is refused, and comes back as <code>FAILED</code> rather than an exception.</p>
   </div>
   <figure class="result" aria-label="What a vision verb returns">
