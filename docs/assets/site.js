@@ -13,6 +13,14 @@
   follow(); addEventListener('hashchange', follow);
 })();
 (function(){
+  /* The days to the competition, counted in Singapore, where it is held (docs/_data/event.yml). Without JS the dates beside it still stand. */
+  var day = function(ms){ return Math.floor((ms + 8 * 3600e3) / 864e5); }, now = day(Date.now());
+  [].forEach.call(document.querySelectorAll('[data-days-to]'), function(e){
+    var on = function(k){ return Date.parse(e.dataset[k].slice(0, 10) + 'T00:00:00Z') / 864e5; }, left = on('daysTo') - now;
+    e.textContent = left > 1 ? left + ' days left' : left === 1 ? 'tomorrow' : now <= on('until') ? 'now' : 'done';
+  });
+})();
+(function(){
   /* Film grain, re-seeded per visit. The CSS carries a static tile so the
      surface exists with JS off; this swaps in one with a random seed and a
      slightly different frequency, so no two visits carry the same grain. */
