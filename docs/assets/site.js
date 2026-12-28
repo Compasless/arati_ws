@@ -165,6 +165,125 @@
   requestAnimationFrame(frame);
 })();
 (function(){
+  /* ── in the dark: what carries the speed when the bottom camera sees no floor ──
+     Recorded swims, one for each length of darkness: the board's own firmware in the simulated pool (tools/site/carry.py wrote
+     docs/_data/carry.json). Nothing here is a curve drawn by hand. */
+  var cv = document.getElementById('carry-view'), src = document.getElementById('carry-data');
+  if (!cv || !src) return;
+  var D = JSON.parse(src.textContent), ctx = cv.getContext('2d'), g = document.getElementById('carry-gap'), START = 8;
+  var out = {v: 'carry-v', b: 'carry-b', s: 'carry-s', o: 'carry-o', gap: 'carry-gap-o'};
+  Object.keys(out).forEach(function(k){ out[k] = document.getElementById(out[k]); });
+  var css = getComputedStyle(document.documentElement), C = function(n, d){ return css.getPropertyValue(n).trim() || d; };
+  var sea = C('--sea-lit', '#5a8dff'), red = C('--red-lit', '#ff2a14'), amber = C('--cad-amber', '#f88701'), ink = C('--ink', '#e4e8ef'), dim = C('--ink-3', '#7b8598'), rule = C('--rule-lit', '#2b3448');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, at = 0, last = null, seen = false;
+  var ends = document.getElementById('carry-ends');
+  var ended = D.ends.map(function(e, i){ return D.flights[i].said === 4; }), top = Math.max.apply(null, D.ends.filter(function(e, i){ return ended[i]; }).map(function(q){ return q.most; }));
+  ends.innerHTML = '<svg viewBox="0 0 320 168" role="img" aria-label="How far off the end of a line is after each length of darkness" style="width:100%;height:auto">' + D.ends.map(function(e, i){
+    var y = 8 + i * 26, w = function(c){ return 190 * c / top; }, say = function(x, s, f){ return '<text x="' + x + '" y="' + (y + 12) + '" font-size="11" font-family="ui-monospace,monospace" fill="' + f + '">' + s + '</text>'; };
+    return '<g data-row="' + i + '">' + say(0, e.gap + ' s', dim) + (ended[i] ? '<rect x="34" y="' + y + '" width="' + w(e.most) + '" height="16" rx="3" fill="' + sea + '" opacity=".32"/><rect x="34" y="' + y + '" width="' + w(e.mid) + '" height="16" rx="3" fill="' + sea + '"/>' +
+      say(40 + w(e.most), e.mid.toFixed(0) + ' · ' + e.most.toFixed(0) + ' cm', ink) : say(34, 'it stops, and says so', amber)) + '</g>';
+  }).join('') + '</svg>';
+  function fl(){ return D.flights[+g.value]; }
+  function pick(){
+    var f = fl(); at = 0; out.gap.textContent = f.gap ? f.gap + ' s' : 'never'; out.o.textContent = f.said === 4 ? (100 * f.off).toFixed(0) + ' cm' : 'stopped early';
+    [].forEach.call(ends.querySelectorAll('[data-row]'), function(r, i){ r.style.opacity = i === +g.value ? 1 : .45; });
+    if (reduce) { at = f.t.length - 1; draw(); }
+  }
+  function draw(){
+    var f = fl(), W = cv.width, H = cv.height, T = f.t[f.t.length - 1], i = Math.min(Math.floor(at), f.t.length - 1), dark = function(t){ return f.gap && t >= START && t < START + f.gap; };
+    ctx.fillStyle = C('--s-sunk', '#04060b'); ctx.fillRect(0, 0, W, H);
+    /* above: the line that was drawn, and the way swum */
+    var xs = f.line.map(function(p){ return p[0]; }), ys = f.line.map(function(p){ return p[1]; }), x0 = -.4, x1 = Math.max.apply(null, xs) + .4, mid = (Math.max.apply(null, ys) + Math.min.apply(null, ys)) / 2, k = (W - 40) / (x1 - x0);
+    var X = function(x){ return 20 + (x - x0) * k; }, Y = function(y){ return 140 + (y - mid) * k; };
+    ctx.lineWidth = 1.5; ctx.strokeStyle = dim; ctx.setLineDash([4, 6]); ctx.beginPath(); f.line.forEach(function(p, n){ ctx[n ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1])); }); ctx.stroke(); ctx.setLineDash([]);
+    ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    for (var n = 1; n <= i; n++){ ctx.strokeStyle = dark(f.t[n]) ? amber : sea; ctx.beginPath(); ctx.moveTo(X(f.x[n - 1]), Y(f.y[n - 1])); ctx.lineTo(X(f.x[n]), Y(f.y[n])); ctx.stroke(); }
+    ctx.fillStyle = red; ctx.beginPath(); ctx.arc(X(f.x[i]), Y(f.y[i]), 7, 0, 6.2832); ctx.fill();
+    var px = Math.min(27, Math.max(13, 11 * W / Math.max(cv.clientWidth, 1)));                               /* the same size to the eye on a phone */
+    ctx.font = px.toFixed(0) + 'px ' + C('--data', 'monospace').split(',')[0].replace(/"/g, '') + ', ui-monospace, monospace'; ctx.fillStyle = dark(f.t[i]) ? amber : dim;
+    ctx.fillText(dark(f.t[i]) ? 'no floor in sight' : 'the floor is in sight', 20, 24); ctx.fillStyle = dim; ctx.textAlign = 'right'; ctx.fillText(f.t[i].toFixed(0) + ' s', W - 20, 24); ctx.textAlign = 'left';
+    /* below: what it truly swims, what the board believes and by how much it doubts */
+    var top = 300, bot = H - 26, vmax = .5, U = function(t){ return 20 + (W - 40) * t / T; }, V = function(v){ return bot - (bot - top) * Math.max(0, v) / vmax; };
+    if (f.gap){ ctx.fillStyle = amber; ctx.globalAlpha = .13; ctx.fillRect(U(START), top - 8, U(START + f.gap) - U(START), bot - top + 8); ctx.globalAlpha = 1; }
+    ctx.strokeStyle = rule; ctx.lineWidth = 1; [0, .25, .5].forEach(function(v){ ctx.beginPath(); ctx.moveTo(20, V(v)); ctx.lineTo(W - 20, V(v)); ctx.stroke(); ctx.fillStyle = dim; ctx.textAlign = 'right'; ctx.fillText(v.toFixed(2) + (v === .5 ? ' m/s' : ''), W - 20, V(v) - 6); ctx.textAlign = 'left'; });
+    ctx.fillStyle = red; ctx.globalAlpha = .22; ctx.beginPath();
+    for (n = 0; n <= i; n++) ctx[n ? 'lineTo' : 'moveTo'](U(f.t[n]), V(f.b[n] + f.s[n])); for (n = i; n >= 0; n--) ctx.lineTo(U(f.t[n]), V(f.b[n] - f.s[n])); ctx.fill(); ctx.globalAlpha = 1;
+    [[f.v, ink, 2], [f.b, red, 2]].forEach(function(q){ ctx.strokeStyle = q[1]; ctx.lineWidth = q[2]; ctx.beginPath(); for (var m = 0; m <= i; m++) ctx[m ? 'lineTo' : 'moveTo'](U(f.t[m]), V(q[0][m])); ctx.stroke(); });
+    ctx.fillStyle = ink; ctx.fillText('truly', 24, top - 14); ctx.fillStyle = red; ctx.fillText('believed, and its doubt', 24 + ctx.measureText('truly  ').width, top - 14);
+    out.v.textContent = f.v[i].toFixed(2) + ' m/s'; out.b.textContent = f.b[i].toFixed(2) + ' m/s'; out.s.textContent = '± ' + (100 * f.s[i]).toFixed(1) + ' cm/s';
+  }
+  function frame(ts){
+    if (last === null) last = ts; var dt = Math.min((ts - last) / 1000, .05); last = ts;
+    if (seen && !reduce){ at += dt * 20; if (at > fl().t.length + 30) at = 0; draw(); }                    /* four times as fast as it was swum */
+    requestAnimationFrame(frame);
+  }
+  g.max = D.flights.length - 1; g.addEventListener('input', pick); pick(); draw();
+  if ('IntersectionObserver' in window) new IntersectionObserver(function(es){ seen = es[0].isIntersecting; }, {threshold: .1}).observe(cv); else seen = true;
+  requestAnimationFrame(frame);
+})();
+(function(){
+  /* ── a line: the curve the board swims and how fast it lets each metre be ──
+     The same sums as firmware control/path_leg.h (Line::make, fastest) with its limits, so what is dragged here is what would be swum. */
+  var top = document.getElementById('line-top'), side = document.getElementById('line-side');
+  if (!top || !side) return;
+  var LIM = {accel: .15, across: .10, turn: .50, sink: .08, stop: .05, last: 1.5}, STEPS = 24, NS = 'http://www.w3.org/2000/svg';
+  var $ = function(i){ return document.getElementById(i); }, speed = $('line-speed');
+  var SHAPES = {wave: [[2, .9, .7], [4.2, -1, .7], [6.6, 1, .7], [9, 0, .7]], dive: [[2, 0, .6], [4.2, .5, 1.3], [6.2, .5, .6], [9, 0, .7]], hook: [[3, 0, .7], [4.6, .2, .7], [4.4, 1.3, .7], [2.4, 1.4, .7]], straight: [[3, 0, .7], [6, 0, .7], [9, 0, .7]]};
+  var P = SHAPES.wave.map(function(p){ return p.slice(); }), hold = null, K = 88, Kz = 82;
+  var X = function(m){ return 50 + m * K; }, Y = function(m){ return 180 + m * K; }, Z = function(m){ return 14 + m * Kz; };
+  function build(){
+    var Q = [[0, 0, P[0][2]]].concat(P), n = Q.length - 1, c = function(i, a){ return i < 0 ? 2 * Q[0][a] - Q[1][a] : i > n ? 2 * Q[n][a] - Q[n - 1][a] : Q[i][a]; };
+    var apart = function(i){ return Math.max(Math.sqrt(Math.hypot(c(i + 1, 0) - c(i, 0), c(i + 1, 1) - c(i, 1), c(i + 1, 2) - c(i, 2))), 1e-3); }, pts = [], far = [0], v = [], why = [], cap = +speed.value;
+    for (var i = 0; i < n; i++){
+      var t0 = apart(i - 1), t1 = apart(i), t2 = apart(i + 1), m1 = [], m2 = [];
+      for (var a = 0; a < 3; a++){ var A = c(i - 1, a), p1 = c(i, a), p2 = c(i + 1, a), B = c(i + 2, a); m1[a] = t1 * ((p1 - A) / t0 - (p2 - A) / (t0 + t1) + (p2 - p1) / t1); m2[a] = t1 * ((p2 - p1) / t1 - (B - p1) / (t1 + t2) + (B - p2) / t2); }
+      for (var s = 0; s < STEPS + (i === n - 1 ? 1 : 0); s++){
+        var u = s / STEPS, u2 = u * u, u3 = u2 * u, p = [], d = [], e = [];
+        for (a = 0; a < 3; a++){ p[a] = (2 * u3 - 3 * u2 + 1) * c(i, a) + (u3 - 2 * u2 + u) * m1[a] + (3 * u2 - 2 * u3) * c(i + 1, a) + (u3 - u2) * m2[a];
+          d[a] = (6 * u2 - 6 * u) * (c(i, a) - c(i + 1, a)) + (3 * u2 - 4 * u + 1) * m1[a] + (3 * u2 - 2 * u) * m2[a]; e[a] = (12 * u - 6) * (c(i, a) - c(i + 1, a)) + (6 * u - 4) * m1[a] + (6 * u - 2) * m2[a]; }
+        var flat = Math.hypot(d[0], d[1]), all = Math.hypot(flat, d[2]), w = cap, y = 'nothing';
+        if (Math.abs(d[2]) > 1e-4 && LIM.sink * all / Math.abs(d[2]) < w){ w = LIM.sink * all / Math.abs(d[2]); y = 'the climb'; }
+        if (flat > .05 * all){ var bend = Math.abs(d[0] * e[1] - d[1] * e[0]) / (flat * flat * flat); if (bend > 1e-3){ var q = Math.min(Math.sqrt(LIM.across / bend), LIM.turn / bend); if (q < w){ w = q; y = 'the bend'; } } }
+        pts.push(p); v.push(Math.max(w, .03)); why.push(y); if (pts.length > 1){ var o = pts[pts.length - 2]; far.push(far[far.length - 1] + Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2])); }
+      }
+    }
+    var L = far[far.length - 1], N = pts.length; v[N - 1] = 0; why[N - 1] = 'the end';
+    for (i = N - 2; i >= 0; i--){ var br = Math.sqrt(v[i + 1] * v[i + 1] + 2 * (L - far[i] < LIM.last ? LIM.stop : LIM.accel) * (far[i + 1] - far[i])); if (br < v[i]){ v[i] = br; why[i] = L - far[i] < 1 ? 'the end' : 'what comes next'; } }
+    var now = 0, T = [0]; for (i = 1; i < N; i++){ var gain = Math.sqrt(now * now + 2 * LIM.accel * (far[i] - far[i - 1])); if (gain < v[i]){ v[i] = gain; why[i] = 'setting off'; } T.push(T[i - 1] + 2 * (far[i] - far[i - 1]) / Math.max(now + v[i], .02)); now = v[i]; }
+    v[0] = 0; return {p: pts, v: v, why: why, T: T, L: L};
+  }
+  function el(n, a, kids){ var q = document.createElementNS(NS, n); Object.keys(a).forEach(function(k){ q.setAttribute(k, a[k]); }); (kids || []).forEach(function(x){ q.appendChild(x); }); return q; }
+  function words(x, y, t, f){ var q = el('text', {x: x, y: y, fill: f || '#7b8598', 'font-size': Math.min(26, Math.max(13, 10 * 900 / Math.max(top.clientWidth, 1))).toFixed(0), 'font-family': 'ui-monospace,monospace'}); q.textContent = t; return q; }
+  var R = null, runT = null, runS = null, clock = 0, last = null, seen = false, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function ink(v){ var k = Math.min(1, v / Math.max(+speed.value, .05)), a = [255, 42, 20], b = [90, 141, 255]; return 'rgb(' + a.map(function(x, i){ return Math.round(x + (b[i] - x) * k); }).join(',') + ')'; }
+  function draw(){
+    R = build(); top.textContent = side.textContent = '';
+    for (var g = 0; g <= 9; g++){ top.appendChild(el('line', {x1: X(g), x2: X(g), y1: 0, y2: 360, stroke: '#1a2030'})); if (g % 3 === 0) top.appendChild(words(X(g) + 5, 350, g + ' m')); }
+    [[0, '#5a8dff', 'surface'], [1.6, '#7b8598', 'floor']].forEach(function(l){ side.appendChild(el('line', {x1: 0, x2: 900, y1: Z(l[0]), y2: Z(l[0]), stroke: l[1], 'stroke-width': 1.2})); side.appendChild(words(8, Z(l[0]) + (l[0] ? -6 : 15), l[2], l[1])); });
+    for (var i = 1; i < R.p.length; i++){ var a = R.p[i - 1], b = R.p[i], c = ink(R.v[i]); top.appendChild(el('line', {x1: X(a[0]), y1: Y(a[1]), x2: X(b[0]), y2: Y(b[1]), stroke: c, 'stroke-width': 5, 'stroke-linecap': 'round'}));
+      side.appendChild(el('line', {x1: X(a[0]), y1: Z(a[2]), x2: X(b[0]), y2: Z(b[2]), stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round'})); }
+    P.forEach(function(p, n){ [[top, X(p[0]), Y(p[1]), 'move'], [side, X(p[0]), Z(p[2]), 'ns-resize']].forEach(function(q){ q[0].appendChild(el('circle', {cx: q[1], cy: q[2], r: 9, fill: '#04060b', stroke: '#e4e8ef', 'stroke-width': 2.5}));
+      q[0].appendChild(el('circle', {cx: q[1], cy: q[2], r: 26, fill: 'transparent', 'data-n': n, style: 'cursor:' + q[3]})); }); });
+    runT = el('circle', {r: 8, fill: '#ff2a14'}); runS = el('circle', {r: 7, fill: '#ff2a14'}); top.appendChild(runT); side.appendChild(runS);
+    $('line-m').textContent = R.L.toFixed(1) + ' m'; $('line-s').textContent = R.T[R.T.length - 1].toFixed(0) + ' s'; $('line-speed-o').textContent = (+speed.value).toFixed(2) + ' m/s';
+    $('line-code').textContent = 'arati.follow([' + P.map(function(p){ return '(' + p[0].toFixed(1) + ', ' + p[1].toFixed(1) + ', -' + p[2].toFixed(1) + ')'; }).join(', ') + '],\n  speed=' + (+speed.value).toFixed(2) + ')'; put();
+  }
+  function put(){ var i = 0; while (i < R.T.length - 1 && R.T[i] < clock) i++; var p = R.p[i]; runT.setAttribute('cx', X(p[0])); runT.setAttribute('cy', Y(p[1])); runS.setAttribute('cx', X(p[0])); runS.setAttribute('cy', Z(p[2]));
+    $('line-v').textContent = R.v[i].toFixed(2) + ' m/s'; $('line-why').textContent = R.why[i]; }
+  [top, side].forEach(function(svg){
+    var to = function(ev){ var q = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse()); return q; };
+    svg.addEventListener('pointerdown', function(ev){ var n = ev.target.getAttribute('data-n'); if (n === null) return; hold = {n: +n, svg: svg}; svg.setPointerCapture(ev.pointerId); ev.preventDefault(); });
+    svg.addEventListener('pointermove', function(ev){ if (!hold || hold.svg !== svg) return; var q = to(ev), p = P[hold.n], old = p.slice();
+      if (svg === top){ p[0] = Math.min(9.4, Math.max(.4, (q.x - 50) / K)); p[1] = Math.min(1.9, Math.max(-1.9, (q.y - 180) / K)); } else p[2] = Math.min(1.45, Math.max(.2, (q.y - 14) / Kz));
+      var near = [[0, 0]].concat(P).some(function(o, m){ return m !== hold.n + 1 && Math.hypot(o[0] - p[0], o[1] - p[1]) < .45; }); if (near && svg === top){ P[hold.n] = old; return; } draw(); });
+    ['pointerup', 'pointercancel'].forEach(function(k){ svg.addEventListener(k, function(){ hold = null; }); });
+  });
+  speed.addEventListener('input', draw);
+  [].forEach.call(document.querySelectorAll('[data-line]'), function(b){ b.addEventListener('click', function(){ P = SHAPES[b.dataset.line].map(function(p){ return p.slice(); }); clock = 0; draw(); }); });
+  function frame(ts){ if (last === null) last = ts; var dt = Math.min((ts - last) / 1000, .05); last = ts; if (seen && !reduce && !hold){ clock += dt * 4; if (clock > R.T[R.T.length - 1] + 3) clock = 0; put(); } requestAnimationFrame(frame); }
+  draw(); if ('IntersectionObserver' in window) new IntersectionObserver(function(es){ seen = es[0].isIntersecting; }, {threshold: .1}).observe(top); else seen = true; requestAnimationFrame(frame);
+})();
+(function(){
   /* ── the PID lab ──────────────────────────────────────────────────
      A toy single-axis hull: J*theta'' = Ku*u - b*theta' + current. The
      controller runs at the chosen rate on the PREVIOUS sample (one tick of
