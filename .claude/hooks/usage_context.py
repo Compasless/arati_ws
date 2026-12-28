@@ -5,20 +5,38 @@ The owner asked (2026-12-17) that usage limits shape every plan and every
 suggestion of what to do next. This adds one line of context per prompt from the
 statusline's snapshot (`sensei-usage.json` in the Claude config directory): the
 5-hour and 7-day used percentages and when each resets. A snapshot older than 15
-minutes, or a missing one, is said to be unknown, never read as zero. Reads one
-small file; no network, no model call.
+minutes, or a missing one, is said to be unknown, never read as zero. Before it stand
+the days left to the competition (docs/_data/event.yml), which the owner wants counted
+every day. Reads two small files; no network, no model call.
 """
 import json
 import os
+import pathlib
+import re
 import sys
 import time
-from datetime import datetime
+from datetime import date, datetime
 
 SNAPSHOT_MAX_AGE_S = 15 * 60
 
 
 def _ts(s):
     return datetime.fromisoformat(s.replace('Z', '+00:00')).timestamp()
+
+
+def days_left(today=None):
+    """'SAUVC 2027 in 58 days (24 February 2027).', or '' when the date cannot be read."""
+    try:
+        said = (pathlib.Path(__file__).resolve().parents[2] / 'docs/_data/event.yml').read_text()
+        name = re.search(r'^name: (.+)$', said, re.M)[1]
+        first, last = (date.fromisoformat(re.search(rf'^{k}: (\S+)$', said, re.M)[1]) for k in ('first_day', 'last_day'))
+    except (OSError, ValueError, TypeError):
+        return ''
+    left = (first - (today or date.today())).days
+    when = f'{first.day} {first:%B %Y}'
+    if left > 0:
+        return f'{name} in {left} day{"s" if left > 1 else ""} ({when}).'
+    return f'{name} is on: day {1 - left}.' if (today or date.today()) <= last else f'{name} is over.'
 
 
 def line():
@@ -56,4 +74,4 @@ if __name__ == '__main__':
     except ValueError:
         pass
     json.dump({'hookSpecificOutput': {'hookEventName': 'UserPromptSubmit',
-                                      'additionalContext': line()}}, sys.stdout)
+                                      'additionalContext': ' '.join(x for x in (days_left(), line()) if x)}}, sys.stdout)
