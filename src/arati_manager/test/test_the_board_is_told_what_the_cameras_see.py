@@ -273,6 +273,24 @@ def test_a_board_that_knows_nothing_is_given_the_place_on_the_pools_map():
     assert (s.ahead, s.right, s.sd_1) == (pytest.approx(6.0), pytest.approx(-2.0), 1.5)
 
 
+@pytest.mark.parametrize('pictures, moved', [(1, True), (4, True), (5, False), (40, False)])
+def test_a_board_that_saw_it_once_goes_where_the_course_says(pictures, moved):
+    """Arena 206: the gate stood at the picture's edge, so the map had not one whole box of it, and one false box had put it 8 m from there on the board.
+    The hull swam to that, crossed the line of a gate that was not there, and was at the far wall 100 s later (simulated, 2026-12-28)."""
+    n = _map_and_board({'final_gate': (16.7, -1.8)}, [])
+    next(iter(n.fc.board_targets()['things'].values())).sightings = pictures
+    n._course_props = [('final_gate', 10.3, -7.8, 1.5)]
+    said = n._agree_on('final_gate')
+    assert ('as the course says' in said) is moved, said
+
+
+def test_a_board_that_saw_it_once_near_where_the_course_has_it_is_left_alone():
+    n = _map_and_board({'final_gate': (11.5, -6.5)}, [])
+    next(iter(n.fc.board_targets()['things'].values())).sightings = 1
+    n._course_props = [('final_gate', 10.3, -7.8, 1.5)]
+    assert n._agree_on('final_gate') == ''
+
+
 def test_what_was_seen_goes_before_what_was_told():
     n = _map_and_board({}, [('flare_red', 0.0, 4.0, 40)])
     n._course_props = [('flare_red', 6.0, -2.0, 1.5)]
