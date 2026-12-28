@@ -267,9 +267,9 @@ class SeenMixin:
                 if one == key:
                     self.__dict__.setdefault('_aimed', {})[key] = around.run, k.number
                 x, y, sd, by = k.x, k.y, max(0.05, k.sd_now(path.length_m, path.blind_s)), f'by {k.hits} pictures'
-            else:                               # never seen: where the course says it should stand, and only for a board that has no place
+            else:                               # never seen: where the course says it should stand, for a board with no place or one by a glimpse
                 told = [t for t in self._told_things(path.run, yaw, around.things) if t[0] == one]
-                if has or not told:
+                if not told or has and has[4] >= FEW:
                     continue
                 (_, x, y, sd), by = min(told, key=lambda t: math.hypot(t[1] - path.x, t[2] - path.y)), 'as the course says, not seen yet'
             dx, dy, c, d = x - path.x, y - path.y, math.cos(yaw), math.sin(yaw)
