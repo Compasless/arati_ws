@@ -119,7 +119,8 @@ def told(plan: dict, arm: str, seed: int, data: str) -> dict:
 
 
 def run(name: str, plan: dict) -> int:
-    from train import at_full_speed, note, train
+    from gpu import at_full_speed
+    from train import note, train
     data, n, mark = data_for(plan, RUNS / 'trials' / name)
     print(f'{name}: {plan["question"]}\n{len(turns(plan))} runs of {n} pictures, {mark}', flush=True)
     kept = {}

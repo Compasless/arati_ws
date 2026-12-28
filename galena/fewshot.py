@@ -116,8 +116,10 @@ def train(n: int, seed: int) -> pathlib.Path:
         shutil.rmtree(folder)
     data = build_set(checked, seed, folder)
     net = YOLO(str(SHIPPED))
-    net.train(data=str(data), epochs=EPOCHS, imgsz=640, batch=8, workers=2, freeze=10, optimizer='SGD', lr0=0.001, val=False,
-              plots=False, project=str(folder / 'runs'), name='ft', exist_ok=True, seed=seed, verbose=False, amp=True, patience=0)
+    from gpu import at_full_speed
+    with at_full_speed():
+        net.train(data=str(data), epochs=EPOCHS, imgsz=640, batch=8, workers=2, freeze=10, optimizer='SGD', lr0=0.001, val=False,
+                  plots=False, project=str(folder / 'runs'), name='ft', exist_ok=True, seed=seed, verbose=False, amp=True, patience=0)
     return folder / 'runs/ft/weights/last.pt'
 
 
