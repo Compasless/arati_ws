@@ -62,6 +62,8 @@
     - {id: brain, name: inside its head, line: "Ride along for one simulated run"}
     - {id: blink, name: the blink, line: "What it does when the detector loses the target"}
     - {id: flow, name: no DVL, line: "A camera pointed at the floor as a speedometer"}
+    - {id: carry, name: in the dark, line: "What it knows of its speed when the camera sees no floor"}
+    - {id: line, name: a line, line: "Drag a line and see how fast each metre may be"}
     - {id: where, name: where am I, line: "Keeping a position with no GPS"}
     - {id: late, name: late fixes, line: "Using a measurement that arrives after the moment it describes"}
     - {id: now, name: the width of now, line: "How old each thing it knows is"}

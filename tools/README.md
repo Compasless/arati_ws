@@ -154,6 +154,7 @@ For the figures and pages of the project site.
 |---|---|
 | `board_panel.py` | The live board reading, as a figure on the page. |
 | `board_snapshot.py` | A live reading off the SROT board, for the site and the docs. |
+| `carry.py` | The numbers behind "in the dark" on the site (docs/mind.html#carry): what carries the hull's speed when the bottom camera sees no floor. |
 | `fig_buoyancy.py` | Draw where Arati's foam and ballast go, on the hull's own CAD. |
 | `fig_dive.py` | The dive plunge, drawn: one real dive from 2026-12-15 beside the firmware's model of it. |
 | `fig_kutum.py` | Draw Kutum as the stack it is: six layers, what each one holds, and which file in kutum/ owns it. |

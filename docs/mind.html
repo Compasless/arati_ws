@@ -303,6 +303,105 @@ description: "From a sentence in a mission file to a decision made on something 
    <footer>the bottom camera</footer></blockquote>
  </div>
 </section>
+<section id="carry" data-chapter="in the dark">
+ <div class="wrap">
+  <p class="mark">Play with it <i>//</i> the seconds with no floor</p>
+  <h2 class="col">Then the floor goes dark, and it has to know its speed by heart.</h2>
+  <p class="lede col quiet">A cloud of sand, a bare mat, a turn too quick: the camera below sees nothing it can follow.
+    The hull keeps moving. So the board has watched itself all along — how hard each propeller pulled, how much the water
+    held back — and learnt this hull the way you learn a bicycle. When the camera goes, it rides on that.</p>
+
+  <div class="lab">
+   <div class="lab__stage">
+    <canvas id="carry-view" width="900" height="520" role="img"
+      aria-label="A simulated swim along a drawn line seen from above, and below it the hull's true speed beside the speed the board believes, with the seconds without a camera shaded"></canvas>
+    <div class="lab__read">
+      <div><span class="silk silk--b">it swims, truly</span><b id="carry-v">—</b></div>
+      <div><span class="silk silk--b">the board believes</span><b id="carry-b">—</b></div>
+      <div><span class="silk silk--b">and doubts by</span><b id="carry-s">—</b></div>
+      <div><span class="silk silk--b">off the line’s end</span><b id="carry-o">—</b></div>
+    </div>
+   </div>
+   <div class="lab__knobs">
+    <label class="knob"><span class="silk silk--b">how long the camera is gone</span>
+      <input type="range" id="carry-gap" min="0" max="5" step="1" value="4">
+      <output id="carry-gap-o">10 s</output>
+      <em>It goes eight seconds after the start. Each position of this slider is another swim, not a curve we drew.</em></label>
+    <div id="carry-ends"></div>
+    <p class="quiet" style="font-size:var(--fs-caption);line-height:1.55;margin:0">Where the line ends, off by: the middle of 24 swims, and the
+      worst but one. Lines and currents the settings were never tuned on. After fifteen seconds it stops, holds what it can, and says so.</p>
+   </div>
+  </div>
+
+  <div class="split" style="margin-top:var(--s5)">
+   <div>
+    <h3>A grey box, and why not a black one</h3>
+    <p class="col quiet">The physics is written down: thrust pushes, drag holds back, and drag grows with the square of the speed.
+      What is <em>not</em> written down is how much, because no two hulls and no two trims agree. Those numbers the board learns
+      from the camera in the first seconds of every run, and it believes them only after they have foretold the camera
+      thirty-two times running. At power-off it forgets them: a propeller with a hair in it is another vehicle.</p>
+    <p class="col quiet">An accelerometer alone would do it for about a second. It cannot tell a gentle push from a slightly
+      wrong idea of level, and a wrong idea of level never stops pushing.</p>
+   </div>
+   <table class="ledger" style="margin-top:0">
+    <thead><tr><th>without the floor</th><th>what carries it</th></tr></thead>
+    <tbody>
+     <tr><td class="num">0 – 0.25 s</td><td>the accelerometer, corrected by the last picture</td></tr>
+     <tr><td class="num">to 3 s</td><td>held places and measured legs, by the learnt hull</td></tr>
+     <tr><td class="num">to 15 s</td><td>a drawn line, by the learnt hull and the slow errors it knows of itself</td></tr>
+     <tr><td class="numr">after that</td><td>nothing. It says “lost”, and holds depth and heading</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <p class="col quiet" style="margin-top:26px">Swum by the board’s own firmware in the simulated pool. <em>None of this has been in water yet.</em>
+    The mathematics has been checked from outside: the same filter, written again in Octave from the book, agrees to a ten-millionth of a metre a second.
+    <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/platform/physics-and-filters.md">Every filter on board, and which one speaks when</a>.</p>
+ </div>
+</section>
+<script type="application/json" id="carry-data">{{ site.data.carry | jsonify }}</script>
+<section id="line" data-chapter="a line">
+ <div class="wrap">
+  <p class="mark">Play with it <i>//</i> how a way is swum</p>
+  <h2 class="col">You draw a line. It decides how fast each metre may be.</h2>
+  <p class="lede col quiet">Forward, stop, turn, forward, stop: that is how a machine moves that does not trust itself. Arati is given
+    points, and swims one curve through all of them. Drag them. Where the bend is tight or the climb is steep the line turns red,
+    because there the hull has to go slower than you would like — and it has worked that out before it moves.</p>
+
+  <div class="lab">
+   <div class="lab__stage">
+    <svg id="line-top" viewBox="0 0 900 360" role="img" aria-label="A line through points seen from above; the points can be dragged" style="width:100%;height:auto;background:var(--s-sunk);border-radius:12px;touch-action:none"></svg>
+    <svg id="line-side" viewBox="0 0 900 150" role="img" aria-label="The same line from the side: how deep each point is; the points can be dragged up and down" style="width:100%;height:auto;background:var(--s-sunk);border-radius:12px;touch-action:none"></svg>
+    <div class="lab__read">
+      <div><span class="silk silk--b">the way</span><b id="line-m">—</b></div>
+      <div><span class="silk silk--b">it takes</span><b id="line-s">—</b></div>
+      <div><span class="silk silk--b">here it goes</span><b id="line-v">—</b></div>
+      <div><span class="silk silk--b">held back by</span><b id="line-why">—</b></div>
+    </div>
+   </div>
+   <div class="lab__knobs">
+    <label class="knob"><span class="silk silk--b">as fast as you allow</span>
+      <input type="range" id="line-speed" min="0.1" max="0.6" step="0.05" value="0.4">
+      <output id="line-speed-o">0.40 m/s</output>
+      <em>A ceiling, never a promise.</em></label>
+    <div class="lab__presets">
+      <button class="key" type="button" data-line="wave">round the flares</button>
+      <button class="key" type="button" data-line="dive">down and up again</button>
+      <button class="key" type="button" data-line="hook">a tight hook</button>
+      <button class="key" type="button" data-line="straight">straight on</button>
+    </div>
+    <p class="quiet" style="font-size:var(--fs-caption);line-height:1.55;margin:0">In a mission this is one line:</p>
+    <pre id="line-code" style="margin:0;white-space:pre-wrap;font-family:var(--data);font-size:12px;color:var(--ink);background:var(--s-sunk);padding:12px;border-radius:9px"></pre>
+   </div>
+  </div>
+  <figure style="margin:var(--s5) auto 0;max-width:905px">
+   <img src="films/drawn-in-depth.webp" width="905" height="600" loading="lazy" style="width:100%;height:auto;border-radius:12px" alt="Simulated: a way is drawn on the pool map, three of its points are dragged to a depth, Swim it is pressed, and the hull swims it, a red arrow on the map and a red dot from the side">
+   <figcaption class="quiet" style="margin-top:10px">The same thing for real, or as real as a simulated pool is: drawn on Batighor’s map, given its depths, and swum by the
+     whole stack. Nine metres, at most nine centimetres beside the line; on the steep climb its depth came up to 21 cm late.</figcaption>
+  </figure>
+  <blockquote class="pull">The board knows the slowest corner of the line before it leaves the first point.
+   <footer>five hundred times a second, on the board, with no help from the Pi</footer></blockquote>
+ </div>
+</section>
 
 <section id="where" data-chapter="where am I">
  <div class="wrap">
