@@ -118,13 +118,13 @@ the film's story is from the [Criterion essay](https://www.criterion.com/current
 
 It finds a flare, swims into it, and the golf ball falls: 20 points in Singapore. Our firmware swims here, in our own simulated pool.
 
-<a href="docs/films/arena120-final.mp4"><img src="docs/films/arena120-final.webp" alt="Simulated: a whole final in half a minute. The hull dives inside the starting square, passes the orange flare and the gate, bumps the red, yellow and blue flares and comes up inside the surfacing square; the corner shows its forward camera with what it recognised" width="100%"></a>
+<a href="docs/films/mission.mp4"><img src="docs/films/mission.webp" alt="Simulated: one SAUVC final from outside, through both cameras with the detector's boxes and its name, on Batighor's live map, with the mission's running line and its own words" width="100%"></a>
 
-A whole final, on an arena nobody had flown before: no radio, no dropper, and a map only as good as somebody's eye from the deck. The simulated referee gave it 117.2 points: the gate, three flares, no bonus for their order, and up inside the square. **Simulated.** Finding a gate with its cameras has not been tried in water yet.
+A whole final, from inside: what the hull does, what its two cameras see and what the detector names, the operator's map as it was on the screen, the line of the mission that runs, and what it says of itself. **Simulated**, on an arena drawn by number, with no radio, no dropper and a map only as good as somebody's eye from the deck. The referee gave it 118 points: the gate, three flares, no bonus for their order, and up inside the square. Finding a gate with its cameras has not been tried in water yet. [The whole mission as a film](docs/films/mission.mp4).
 
-| The same run from above, its depth below | The way to the gate, close up |
-|---|---|
-| <img src="docs/films/arena120-map.png" alt="Simulated final from above: the true path from the start past the orange flare, through the gate, to three flares and into the surfacing square" width="100%"> | <a href="docs/films/sauvc-navigation-arena122.mp4"><img src="docs/films/sauvc-navigation-arena122.webp" alt="Simulated: the mission sauvc_navigation, past the orange flare and between the posts of the gate" width="100%"></a> |
+<img src="docs/films/mission-map.png" alt="The same simulated final from above: the true path from the start past the orange flare, through the gate, to three flares and into the surfacing square, with its depth below" width="100%">
+
+*The same run from above, and its depth.*
 
 ---
 
