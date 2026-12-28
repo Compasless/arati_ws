@@ -103,7 +103,7 @@ if not swum:
 from arati_planner.client import TaskAbandoned
 
 try:
-    with arati.task('torpedo', deadline_s=90):
+    with arati.task('torpedo', seconds=90):
         arati.vision.align('hole', lat=0, yaw=0)
         arati.vision.move('hole', fwd=35)
 except TaskAbandoned:

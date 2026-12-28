@@ -20,7 +20,7 @@ def run(arati, log=None):
     arati.countdown(10)                         # the tether window, on this host, before arming
     try:
         arati.arm()
-        arati.set_depth(-0.7, timeout=30)       # depth is negative below the surface
+        arati.set_depth(-0.7, seconds=30)       # depth is negative below the surface
         arati.move_forward(3.0, gain=40)
     finally:
         try:
@@ -93,21 +93,27 @@ barometer. An unhealthy one refuses every one of them, and the hull arms and doe
 
 | command | what it does | when it fails |
 |---|---|---|
-| `arm(timeout=15, required=True)` | arms the board | raises, unless `required=False` |
-| `disarm(timeout=20)` | disarms | raises |
-| `set_mode(name, timeout=8)` | sets a mode (`DEPTH_HOLD`, `POS_HOLD`, ...) and checks it took | raises |
-| `set_depth(m, timeout=0, settle=0)` | goes to depth `m` and holds it | the refusal is raised as `MoveFailed` or `MoveRejected` |
-| `move_forward(s, gain=80)` · `move_back(s)` · `move_left(s)` · `move_right(s)` | a timed push, `s` seconds at `gain` percent | the board's refusal is raised |
+| `arm(seconds=15, required=True)` | arms the board | raises, unless `required=False` |
+| `disarm(seconds=20)` | disarms | raises |
+| `set_mode(name, seconds=8)` | sets a mode (`DEPTH_HOLD`, `POS_HOLD`, ...) and checks it took | raises |
+| `set_depth(m, seconds=0, settle=0)` | goes to depth `m` and holds it | the refusal is raised as `MoveFailed` or `MoveRejected` |
+| `move_forward(seconds, gain=80)` · `move_back(…)` · `move_left(…)` · `move_right(…)` | a push by the clock, at `gain` percent. While the floor is in sight the board keeps it on the line it began on | the board's refusal is raised |
+| `move_forward(metres=2.5)` · `move_left(cm=15)` and the other two, `speed=` `new` | to a place that far away, by the bottom camera, the bow where it is. True when it stands there: `.went_m`, `.left_m`, `.by` | false when the floor was not to be seen: the rest is done by the clock, or not at all with `arati.without_floor = 'stop'` |
 | `move_arc(s, yaw_rate_deg_s)` | a timed forward arc that ends on s x rate degrees; positive turns right | raises |
 | `turn(deg)` | turns to an absolute heading `deg` (0 to 360) by the short way | raises when the board does not reach it |
 | `yaw_left(deg)` · `yaw_right(deg)` | turns by `deg` | raises |
 | `style_roll(flips=1)` | rolls `flips` full turns | raises |
 | `pause(s)` | holds still for `s` seconds; `require_xy=True` fails unless flow holds the place | raises |
 | `stop()` | stays at depth and stops moving | never refused |
-| `surface(timeout=60)` | comes up, waiting up to `timeout` seconds for the depth to read about zero. Nothing may follow it except `disarm` | raises when refused |
+| `surface(seconds=60)` | comes up, waiting up to `seconds` for the depth to read about zero. Nothing may follow it except `disarm` | raises when refused |
 | `head()` · `held_heading()` `new` | the heading now, and the heading the board holds | `NaN` when none came back: check it |
 | `fire(channel)` | activates a board payload channel, 1 to 16 | refused for channel 0, which is unassigned, and for a channel the payload is not wired to |
 | `mission_reset()` | clears the map of the run and zeroes the barometer | never |
+
+How near a move by metres or cm ends, simulated, 10 each way for each (2026-12-28): 0.1 to 1 m, 2 cm in the middle and 5 at worst but few; 3 m, 3.5 and 7; 5 m, 6 and 12. The longer
+ones grow by what the camera's scale is off (2 percent is assumed); a leg against a tape at the pool takes that out.
+
+Time is said in one word, `seconds`, in every command. `timeout`, `duration`, `deadline_s` and `total_s` are still understood, so a mission kept on the deck goes on flying.
 
 **Warning:** `surface()` is the last movement. A cleanup that ends in `surface(); stop()` is wrong, and the host refuses
 anything after `surface`.
@@ -119,9 +125,9 @@ The forward camera is the default (`use_camera`). Each sighting is a class name 
 | command | what it answers | when it fails |
 |---|---|---|
 | `detected(cls, camera=None, stale_after=1.0)` | `True` when `cls` was seen in the last `stale_after` seconds | `False` |
-| `wait_for(cls, timeout=10)` | blocks until `cls` is seen, or `timeout` passes. `True` when it was seen | `False`; the hull is not moved |
+| `wait_for(cls, seconds=10)` | blocks until `cls` is seen, or `seconds` pass. `True` when it was seen | `False`; the hull is not moved |
 | `where(cls)` | `'left'`, `'center'`, `'right'` (or `'unknown'`) in the picture now, as a string, and more: `.known` (seen now or on the map), `.told` (on the course's map, never seen), `.range_m`, `.bearing_deg` (right positive), `.sure_m` (how well known), `.ago_s`, `.pictures` | a string that is `'unknown'` and `.known` `False` |
-| `can_see(camera=None, timeout=1)` | whether the camera can see at all: `'ok'`, a reason it cannot, or `None` if it is not known | `None` |
+| `can_see(camera=None, seconds=1)` | whether the camera can see at all: `'ok'`, a reason it cannot, or `None` if it is not known | `None` |
 | `side_on(symbol, structure='gate')` | left, right or centre of a gate's own middle, not the frame's | `'unknown'` when it cannot tell |
 | `where_offset(cls)` | the sideways offset in the picture, from -1 to +1 | the offset of the last sighting, or `None` when there is none |
 | `outline(cls)` | the largest outline in the latest contours, or `None` | `None` |
@@ -164,7 +170,7 @@ the next step.
 
 | verb | what it does | gives back |
 |---|---|---|
-| `vision.align(target, lat=…, yaw=…, err=40, duration=20)` | holds the target at a pixel offset on the chosen axes. The depth is not moved | `ok` when centred |
+| `vision.align(target, lat=…, yaw=…, err=40, seconds=20)` | holds the target at a pixel offset on the chosen axes. The depth is not moved | `ok` when centred |
 | `vision.move(target, fwd=…, mode='area')` | drives forward until the box fills the fraction asked for | `ok` when the fill is reached |
 | `vision.through(target, beyond=1.0, search=None)` `new` | one move of the board's: sideways into line with a gate and on through it, `beyond` metres past | `ok` (or `ESTIMATED_CROSSING`), and `committed` |
 | `vision.touch(target, push=0.4, back=0.8, search=None)` `new` | runs the bow into a pole, keeps it on the pole, pushes `push` metres past, then backs off `back` metres | `touched` when the board felt the hull stop at the pole |
@@ -181,7 +187,7 @@ The `search` argument: `None` never searches, and vision commands never search u
 |---|---|---|
 | `search(name, how='look', seconds=30)` `new` | looks one way and no other: `'look'` on the spot to both sides and round, `'forward'`, `'left'`, `'right'`, or `'last_seen'`, where the map has it. `True` the moment it is seen, and the hull stands still | `False` after `seconds` |
 | `until_seen(name)` `new` | a `with` block round your own moves: they stop the moment the thing is seen, and those after them in the block are not sent | the block runs to its end |
-| `flare_order(timeout=0)` | the order of the flares the shore sent over the radio on this run, such as `('red', 'yellow', 'blue')` | `None` |
+| `flare_order(seconds=0)` | the order of the flares the shore sent over the radio on this run, such as `('red', 'yellow', 'blue')` | `None` |
 
 What each way of looking does, metre by metre, is in the [command reference](command-reference.md).
 
@@ -221,16 +227,16 @@ as one smooth curve. It returns `True` when the line was swum to its end. The po
 
 | command | what it answers |
 |---|---|
-| `travel(timeout=1)` `new` | how far and how fast, by the downward camera: `.forward_m`, `.right_m`, `.distance_m`. `None` when nothing publishes it |
+| `travel(seconds=1)` `new` | how far and how fast, by the downward camera: `.forward_m`, `.right_m`, `.distance_m`. `None` when nothing publishes it |
 | `travel().since(start)` `new` | the leg from an earlier `travel()`. `None` if the path restarted |
 | `calc_distance('start')` · `calc_distance('stop')` | a leg between the two, in metres along the way it took. It pauses both detectors meanwhile; `travel()` does not | raises when the camera could not follow |
 | `bearing_to(cls)` | the bearing in the pool of a prop in the picture, degrees | `None` |
 | `range_to(cls)` | how far a prop in the picture is, and one sigma of it, metres | `None` |
 | `floor_range(cls, plane_below_m=…, pitch_deg=…)` | how far a thing is that stands on a floor of known depth, by its foot. No mission uses it yet | `None` |
 | `travel_at(t)` `new` | the travel nearest to time `t`, without waiting |
-| `pose(timeout=2)` | `(x_m, y_m, depth_m, yaw_deg)` where the filter thinks the hull is, or `None` |
-| `localization(timeout=1)` | the localization state, or `None` when it does not publish |
-| `motion(timeout=1)` | whether the hull moves the way it is told to |
+| `pose(seconds=2)` | `(x_m, y_m, depth_m, yaw_deg)` where the filter thinks the hull is, or `None` |
+| `localization(seconds=1)` | the localization state, or `None` when it does not publish |
+| `motion(seconds=1)` | whether the hull moves the way it is told to |
 | `floor_height(max_age_s=1)` | the height above the floor from the floor's own tiles, or `None` |
 | `fix_position(props=None)` | a position in the pool from bearings to props in view |
 | `fix_from_prop(prop)` | a position from one surveyed prop: range and bearing together |
@@ -264,8 +270,8 @@ before a run.
 
 | command | what it does |
 |---|---|
-| `use_budget(total_s=900, reserve_s=45)` | rations the run by the clock. Nothing is rationed until this is called |
-| `task(name, deadline_s=None)` | a `with` block bounded by time. When the deadline passes, the goal in flight is cancelled and `TaskAbandoned` is raised out of the block, so the mission takes its fallback |
+| `use_budget(seconds=900, reserve_s=45)` | rations the run by the clock. Nothing is rationed until this is called |
+| `task(name, seconds=None)` | a `with` block bounded by time. When the deadline passes, the goal in flight is cancelled and `TaskAbandoned` is raised out of the block, so the mission takes its fallback |
 | `worth_attempting(name, points=…, worst_case_s=…)` | `attempt`, `mode` (`'full'`, `'fallback'` or `'skip'`), and the reason and time left |
 | `step(name, points=…, worst_case_s=…, run=…, fallback=…)` · `run_plan(steps)` | a declared plan: each step decided from the live clock, when it comes |
 | `note(name, msg, success=True)` | puts a fact on the scoreboard that no verb reports, for example "gate passed" |
@@ -277,7 +283,7 @@ A budget with a task: the block's deadline is what the budget has left. A nested
 
 ```python
 try:
-    with arati.task('flares', deadline_s=300):
+    with arati.task('flares', seconds=300):
         ...
 except TaskAbandoned:
     arati.note('flares', 'ran out of time: the fallback is next')

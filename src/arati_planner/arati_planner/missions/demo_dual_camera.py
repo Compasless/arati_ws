@@ -35,7 +35,7 @@ _DWN = '/arati_detector_downward'
 def run(arati, log=None):
     arati.mission_reset()
     arati.arm()
-    arati.set_depth(-1.2, timeout=30)
+    arati.set_depth(-1.2, seconds=30)
 
     # Per-model conf: the forward detector carries TWO models; run the torpedo
     # model tight (fewer false holes on the shot) and the gate model loose. Set
@@ -49,9 +49,9 @@ def run(arati, log=None):
     arati.use_camera('forward')
     arati.set_model('gate_sharks', node=_FWD)
     arati.set_classes('gate', node=_FWD)
-    if arati.wait_for('gate', timeout=10):
-        arati.vision.align('gate', yaw=0, lat=0, err=40, gain=30, duration=20)
-        arati.vision.move('gate', fwd=80, mode='area', gain=35, duration=20)
+    if arati.wait_for('gate', seconds=10):
+        arati.vision.align('gate', yaw=0, lat=0, err=40, gain=30, seconds=20)
+        arati.vision.move('gate', fwd=80, mode='area', gain=35, seconds=20)
     elif log:
         log('[demo] gate not seen — skipping to bin')
 
@@ -62,9 +62,9 @@ def run(arati, log=None):
     if arati.camera_usable('downward', task='demo bin'):   # skip-or-abort is CONFIGURED
         arati.use_camera('downward')
         arati.set_classes('fire,blood', node=_DWN)
-        if arati.wait_for('fire', timeout=10):
+        if arati.wait_for('fire', seconds=10):
             if arati.vision.align('fire', camera='downward', lat=0, fwd=0,
-                                   err=30, gain=25, duration=25):
+                                   err=30, gain=25, seconds=25):
                 arati.pause(2.0)
                 arati.fire(DROPPER_1_CHANNEL)   # competition_config (B53)
         elif log:
@@ -76,10 +76,10 @@ def run(arati, log=None):
     arati.use_camera('forward')
     arati.set_model('torpedo_blood_hole', node=_FWD)
     arati.set_classes('torpedo,blood,hole', node=_FWD)
-    if arati.wait_for('hole', timeout=10):
+    if arati.wait_for('hole', seconds=10):
         # Standoff + centre + fire-from-lock (no yaw axis: the board holds heading).
         arati.vision.align('hole', lat=0, fwd=55, fwd_mode='area',
-                            err=15, gain=25, duration=30, hold=4.0,
+                            err=15, gain=25, seconds=30, hold=4.0,
                             fire=TORPEDO_1_CHANNEL, fire_t=1.5, brake=False)
     elif log:
         log('[demo] torpedo hole not seen')

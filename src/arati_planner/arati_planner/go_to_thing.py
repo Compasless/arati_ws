@@ -53,7 +53,7 @@ def go_to(arati, name, *, stop: float = 1.0, speed: float = 0.4, seconds: float 
     arati._resume_default_detector(cam)
     while go < int(tries):
         go += 1
-        if not (arati.wait_for(key, camera=cam, timeout=min(GLIMPSE_S, max(0.0, end - _time.monotonic())))
+        if not (arati.wait_for(key, camera=cam, seconds=min(GLIMPSE_S, max(0.0, end - _time.monotonic())))
                 or arati.remembered(key)):
             if not search:
                 return said(False, f"{why}; it was not told to search: search='look'")

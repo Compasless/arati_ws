@@ -11,6 +11,7 @@ import time
 
 import rclpy
 
+from .words import takes_old_words
 from .model_context import ClassRef
 
 from .dsl_detections import SeeMixin
@@ -48,6 +49,7 @@ def reach_m(sigma_m: float, tolerance_m: float, scale_sigma: float) -> float:
     return math.sqrt(tolerance_m ** 2 - sigma_m ** 2) / scale_sigma
 
 
+@takes_old_words
 class WhereMixin:
     # In-water horizontal FOV per camera, used ONLY when that camera has not
     # published a calibrated CameraInfo. Derived from the committed calibration
@@ -258,7 +260,7 @@ class WhereMixin:
             self.log.warning(f'[FIX  ] no position fix: {got.reason}')
         return got
 
-    def pose(self, *, timeout: float = 2.0, any_frame: bool = False):
+    def pose(self, *, seconds: float = 2.0, any_frame: bool = False):
         """Where the filter thinks we are: `(x_m, y_m, depth_m, yaw_deg)` or None.
 
         The mission-facing read of `/arati/odom`. None when the localization
@@ -307,7 +309,7 @@ class WhereMixin:
         position INTO the filter; this reads the fused result back out.
         """
         import math
-        if not self._odom_fresh(timeout):
+        if not self._odom_fresh(seconds):
             return None
         frame = str(self._odom.header.frame_id)
         if frame != 'pool' and not any_frame:
@@ -361,7 +363,7 @@ class WhereMixin:
             rclpy.spin_once(node, timeout_sec=0.05)
         return fresh()
 
-    def localization(self, *, timeout: float = 1.0):
+    def localization(self, *, seconds: float = 1.0):
         """The localization state, or None when the localiser is not publishing.
 
             s = arati.localization()
@@ -390,12 +392,12 @@ class WhereMixin:
             return (self._loc is not None
                     and _t.monotonic() - self._loc_rx <= ODOM_MAX_AGE_S)
         rclpy.spin_once(node, timeout_sec=0.0)
-        deadline = _t.monotonic() + float(timeout)
+        deadline = _t.monotonic() + float(seconds)
         while not fresh() and _t.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.05)
         return self._loc if fresh() else None
 
-    def travel(self, *, timeout: float = 1.0):
+    def travel(self, *, seconds: float = 1.0):
         """How far and how fast, by the downward camera; None when nobody publishes it.
 
             start = arati.travel()
@@ -411,7 +413,7 @@ class WhereMixin:
         from arati_control.flow_path import Travel
         node = self.client.node
         self._follow_path()
-        asked, deadline = time.time(), time.monotonic() + float(timeout)
+        asked, deadline = time.time(), time.monotonic() + float(seconds)
         while time.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.05)
             got = self._travel_msg
@@ -470,7 +472,7 @@ class WhereMixin:
             return False
 
     def go_to(self, x_m, y_m: float | None = None, *, tolerance: float = 0.5,
-              duration: float = 60.0, gain: float = 30.0, keep_mode: bool = False, **how):
+              seconds: float = 60.0, gain: float = 30.0, keep_mode: bool = False, **how):
         """To a thing by its name, or to a point of the pool.
 
             arati.go_to('flare_red')                          to 1 m before it, bow first
@@ -505,7 +507,7 @@ class WhereMixin:
             raise TypeError(f"go_to a point of the pool takes no {', '.join(how)}")
         import math
         from arati_localization.inekf import FLOW_SCALE_SIGMA
-        here = self.localization(timeout=0.0)
+        here = self.localization(seconds=0.0)
         if here is not None and here.usable and math.isfinite(here.x_m):
             leg = math.hypot(float(x_m) - here.x_m, float(y_m) - here.y_m)
             reach = reach_m(here.sigma_xy_m, float(tolerance), FLOW_SCALE_SIGMA)
@@ -519,7 +521,7 @@ class WhereMixin:
         try:
             return self._send('go_to', x_m=float(x_m), y_m=float(y_m),
                               tolerance_m=float(tolerance),
-                              duration=float(duration), gain=float(gain),
+                              duration=float(seconds), gain=float(gain),
                               keep_mode=bool(keep_mode))
         except MoveFailed as exc:
             # Not arriving is an answer a mission acts on (B-183). An abort, a refusal
@@ -529,7 +531,7 @@ class WhereMixin:
             return exc.result
 
     def go_to_prop(self, prop: str, *, standoff: float = 1.0,
-                   tolerance: float = 0.5, duration: float = 60.0,
+                   tolerance: float = 0.5, seconds: float = 60.0,
                    gain: float = 30.0):
         """Drive to `standoff` metres short of a course prop, along the line
         from here. Refuses a prop with no position (`position_of` raises) and
@@ -555,9 +557,9 @@ class WhereMixin:
         d = math.hypot(dx, dy)
         k = max(d - float(standoff), 0.0) / d if d > 0.0 else 0.0
         return self.go_to(here.x_m + k * dx, here.y_m + k * dy,
-                          tolerance=tolerance, duration=duration, gain=gain)
+                          tolerance=tolerance, duration=seconds, gain=gain)
 
-    def motion(self, *, timeout: float = 1.0):
+    def motion(self, *, seconds: float = 1.0):
         """Is the hull moving the way it is being told to?
 
         `'ok'` | `'blocked'` | `'unknown'`, or None when localization is not
@@ -591,16 +593,16 @@ class WhereMixin:
                                  durability=QoSDurabilityPolicy.TRANSIENT_LOCAL)
             self._motion_sub = node.create_subscription(
                 String, '/arati/localization/motion', _keep, latched)
-        deadline = _t.monotonic() + float(timeout)
+        deadline = _t.monotonic() + float(seconds)
         while self._motion is None and _t.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.05)
         # Pump once more so a change since the last call is seen.
         rclpy.spin_once(node, timeout_sec=0.0)
-        if self._motion is None or not self._odom_fresh(timeout):
+        if self._motion is None or not self._odom_fresh(seconds):
             return None
         return self._motion
 
-    def floor_height(self, *, max_age_s: float = 1.0, timeout: float = 1.0):
+    def floor_height(self, *, max_age_s: float = 1.0, seconds: float = 1.0):
         """Height above the floor in metres, from the floor's own tiles, or None.
 
         Measured by the downward camera off the tile grating (`tile_m` must be
@@ -624,7 +626,7 @@ class WhereMixin:
                 self._floor_h = (float(msg.range), _t.monotonic())
             self._floor_h_sub = node.create_subscription(
                 Range, '/arati/vision/downward/floor_height', _keep, 10)
-        deadline = _t.monotonic() + float(timeout)
+        deadline = _t.monotonic() + float(seconds)
         while self._floor_h is None and _t.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.05)
         rclpy.spin_once(node, timeout_sec=0.0)
@@ -635,7 +637,7 @@ class WhereMixin:
         # look fresh (issue #312).
         return h if _t.monotonic() - rx <= float(max_age_s) else None
 
-    def flare_order(self, *, timeout: float = 0.0, max_age_s: float = 3.0):
+    def flare_order(self, *, seconds: float = 0.0, max_age_s: float = 3.0):
         """The flare order the operator sent over LoRa this mission, or None.
 
         Returns a tuple of colour names, e.g. ('red', 'blue', 'yellow'). Blocks up to
@@ -674,7 +676,7 @@ class WhereMixin:
                 return None
             return colours
 
-        deadline = _t.monotonic() + float(timeout)
+        deadline = _t.monotonic() + float(seconds)
         rclpy.spin_once(node, timeout_sec=0.0)
         while _current() is None and _t.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.05)
@@ -912,7 +914,7 @@ class WhereMixin:
         return Fix(True, x_m=x, y_m=y, used=1, residual_m=0.0,
                    separation_deg=0.0)
 
-    def place_prop(self, prop: str, *, samples: int = 8, timeout: float = 8.0,
+    def place_prop(self, prop: str, *, samples: int = 8, seconds: float = 8.0,
                    camera: str | None = None, commit: bool = False):
         """Where `prop` actually is, from repeated sightings. The inverse of
         `fix_from_prop`: trust the hull, place the prop.
@@ -955,11 +957,11 @@ class WhereMixin:
         cls = p.detect_class or key
         cam = camera or self.camera
         sightings, last_frame, cov_xy, yaw_sd = [], None, None, None
-        deadline = _t.monotonic() + float(timeout)
+        deadline = _t.monotonic() + float(seconds)
         # Commands nothing, so it needs no abort check: it only reads, and the
         # timeout bounds it.
         while len(sightings) < int(samples) and _t.monotonic() < deadline:
-            here = self.pose(timeout=0.2)
+            here = self.pose(seconds=0.2)
             bearing = self.bearing_to(cls, camera=cam)
             got = self.range_to(cls, camera=cam)
             frame = self.__dict__.get('_det_capture', {}).get(cam)
@@ -977,7 +979,7 @@ class WhereMixin:
                                       range_sigma_m=got[1], bearing_deg=bearing))
         if cov_xy is None:
             return Placement(False, reason=f'{cls!r} was never seen whole, with a pool-frame '
-                                           f'pose, in {timeout:.0f} s')
+                                           f'pose, in {seconds:.0f} s')
         prior = (float(p.x_m), float(p.y_m)) if p.has_position else None
         if not WhereMixin._calibrated(self, cam):
             # Every bearing shares the centred principal point's bias, like

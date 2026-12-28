@@ -31,6 +31,7 @@ import time
 import pytest
 
 from arati_control import COMMANDS
+from arati_planner import words
 from arati_planner.missions import discover
 from arati_planner import arati_dsl, vision_dsl
 
@@ -141,6 +142,8 @@ class _Strict:
 
         def call(*a, **k):
             self._run.tick(f'{self._label}.{name}')
+            if getattr(fn, 'hears_old_words', False):  # a mission kept on the deck since before `seconds` goes on flying
+                k = {('seconds' if w in words.OLD else w): v for w, v in k.items()}
             sig.bind(None, *a, **k)                    # TypeError on a bad call
             return _Any(self._run.truth)
         return call

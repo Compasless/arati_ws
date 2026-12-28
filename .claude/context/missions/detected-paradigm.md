@@ -42,7 +42,7 @@ inside the window.
 
 Two companions share the same machinery (added 2026-06):
 
-- `arati.wait_for(class, *, timeout=10.0, camera=None, stale_after=1.0) -> bool`
+- `arati.wait_for(class, *, seconds=10.0, camera=None, stale_after=1.0) -> bool`
   — block until the class appears or `timeout` elapses. The loop-free way to
   acquire a target while stationary.
 - `arati.where(class, *, camera=None, stale_after=1.0, band=0.15) -> str`
@@ -203,7 +203,7 @@ The same holds for `wait_for()` and `where()`.
 ### 3.1 `wait_for` — block until seen (loop-free acquire)
 
 ```text
-arati.wait_for(target_class, *, timeout=10.0,
+arati.wait_for(target_class, *, seconds=10.0,
                 camera=None, stale_after=1.0) -> bool
 ```
 
@@ -212,7 +212,7 @@ it does, or `False` if `timeout` elapses first. Use it to acquire/re-acquire
 a target while holding station — no busy-loop, no `move` between polls:
 
 ```python
-if arati.wait_for('gate', timeout=8):
+if arati.wait_for('gate', seconds=8):
     arati.vision.align('gate', yaw=0, lat=0)
 else:
     # never appeared in 8 s -> mission-authored recovery (no `arati.recover()` verb):
@@ -352,7 +352,7 @@ place) or a small move (to search):
 
 ```python
 # BEST for waiting in place — one call, no busy-loop
-if arati.wait_for('gate', timeout=10):
+if arati.wait_for('gate', seconds=10):
     ...
 
 # Right: search WHILE moving — the loop both polls and makes progress
@@ -504,7 +504,7 @@ for _ in range(18):
 **Busy poll-loop (works, but wasteful — use `wait_for`):**
 ```python
 # detected() pumps, so this DOES exit when the gate appears, but it
-#   busy-spins (~8 Hz) doing nothing. Prefer wait_for('gate', timeout=...).
+#   busy-spins (~8 Hz) doing nothing. Prefer wait_for('gate', seconds=...).
 while not arati.detected('gate'):
     pass
 ```
@@ -640,7 +640,7 @@ def run(arati, log):
 
     # 2. wait_for — block (in place) until the gate appears or timeout
     log('=== Test 2: wait_for (loop-free acquire) ===')
-    seen = arati.wait_for('gate', timeout=3.0)
+    seen = arati.wait_for('gate', seconds=3.0)
     log(f'wait_for("gate", 3s) = {seen}')
 
     # 2b. where — bearing of the gate ('left'|'center'|'right'|'unknown')
@@ -863,9 +863,9 @@ def run(arati, log):
 
     # Gate visible — centre it (yaw + lat), then drive through to the fill ratio
     arati.vision.align(arati.models.gate.gate, yaw=0, lat=0,
-                        err=40, gain=30, duration=20, fallback=creep_forward)
+                        err=40, gain=30, seconds=20, fallback=creep_forward)
     arati.vision.move(arati.models.gate.gate, fwd=80, mode='height',
-                       gain=45, duration=20, fallback=creep_forward)
+                       gain=45, seconds=20, fallback=creep_forward)
     arati.move_forward(2.0, gain=60)        # commit through: timed, no DVL
 
     arati.surface()                         # the last motion -- nothing after it moves
@@ -935,7 +935,7 @@ Both branches are timed (no DVL is fitted); what differs is how confident the co
 result = arati.vision.align(
     arati.models.gate.gate,
     yaw=0, lat=0,
-    err=40, gain=30, duration=20,
+    err=40, gain=30, seconds=20,
 )
 
 if result.ok:

@@ -52,7 +52,11 @@ def test_all_three_flares_are_found_before_the_first_is_touched():
     assert {c[1][0] for c in pool.calls[:first] if c[0] == 'search'} >= set(FLARES) and pool.known >= set(FLARES)
 
 
-def test_the_shore_says_the_order():
+def test_the_mission_file_says_the_order_and_a_radio_only_when_it_is_switched_on(monkeypatch):
+    pool = Pool(ALL, order=('blue', 'red', 'yellow'))
+    sauvc_full.run(pool)
+    assert [c[1][0] for c in pool.did('touch')] == [f'flare_{c}' for c in sauvc_full.FLARE_ORDER], 'the radio is paused'
+    monkeypatch.setattr(sauvc_full, 'ORDER_BY_RADIO', True)
     pool = Pool(ALL, order=('blue', 'red', 'yellow'))
     sauvc_full.run(pool)
     assert [c[1][0] for c in pool.did('touch')] == ['flare_blue', 'flare_red', 'flare_yellow']

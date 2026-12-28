@@ -28,7 +28,7 @@ def run(arati, log=None):
         arati.set_classes(GATE)
         arati.countdown(SAUVC_TETHER_PAUSE_S)
         arati.arm()
-        arati.set_depth(SAUVC_QUAL_PASS_DEPTH_M, timeout=20)
+        arati.set_depth(SAUVC_QUAL_PASS_DEPTH_M, seconds=20)
         hold_place(arati)
         out = arati.held_heading()
         passed = through(arati, out, OUT_M)

@@ -438,7 +438,7 @@ leave it off:
 # Centre a bin under the AUV on the downward camera
 arati.set_depth(BIN_DEPTH_M)
 arati.camera = 'downward'
-arati.vision.align('bin', lat=0, fwd=0, err=30, duration=20)
+arati.vision.align('bin', lat=0, fwd=0, err=30, seconds=20)
 ```
 
 Full axis remap: [`downward-camera.md`](downward-camera.md).
@@ -451,13 +451,13 @@ all subsequent `arati.vision.*` calls use:
 ```python
 # Phase 1: gate with forward camera (default)
 arati.camera = 'forward'
-arati.vision.align('gate', yaw=0, lat=0, duration=15)
-arati.vision.move('gate', fwd=80, mode='area', gain=35, duration=20)
+arati.vision.align('gate', yaw=0, lat=0, seconds=15)
+arati.vision.move('gate', fwd=80, mode='area', gain=35, seconds=20)
 
 # Switch to downward camera for bin task
 arati.camera = 'downward'
 arati.target  = 'bin'
-arati.vision.align(lat=0, fwd=0, err=30, duration=20)   # target falls back to arati.target='bin'
+arati.vision.align(lat=0, fwd=0, err=30, seconds=20)   # target falls back to arati.target='bin'
 ```
 
 The camera name must match a running `camera_node` profile — verify with

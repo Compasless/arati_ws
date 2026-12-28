@@ -54,7 +54,7 @@ class Hull:
     def _record_vision(self, verb, name, cam, res):
         self.rows.append((verb, name, res.reason))
 
-    def wait_for(self, name, camera, timeout):
+    def wait_for(self, name, camera, seconds):
         return self.sees
 
     def around(self, name, marked=None):

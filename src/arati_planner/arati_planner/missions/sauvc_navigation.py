@@ -46,7 +46,7 @@ def start(arati) -> float:
     arati.set_classes([GATE, *SAUVC_KEEP_CLEAR])
     arati.countdown(SAUVC_TETHER_PAUSE_S)
     arati.arm()
-    arati.set_depth(SAUVC_GATE_PASS_DEPTH_M, timeout=30)
+    arati.set_depth(SAUVC_GATE_PASS_DEPTH_M, seconds=30)
     hold_place(arati)
     arati.pause(3)
     KeepClear(arati, SAUVC_KEEP_CLEAR)

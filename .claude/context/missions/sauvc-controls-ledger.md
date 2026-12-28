@@ -15,7 +15,7 @@ truth. A link that is missing points at the issue or PR that owns it, never at "
 
 | | |
 |---|---|
-| Call | `arati.arm()` then `arati.set_depth(target, timeout=30)` (DSL); `/arati/move` verbs `arm`, `set_depth` |
+| Call | `arati.arm()` then `arati.set_depth(target, seconds=30)` (DSL); `/arati/move` verbs `arm`, `set_depth` |
 | Units, frame | `target` metres, **negative below the surface** (depth is reported as altitude) |
 | Feedback consumed | board HEARTBEAT armed bit and mode; `SROT_MOVE` terminal ACK with detail (`MOVE_DETAIL_REACHED`, `TIMED_OUT`, `NOT_STARTED`); after a reached `set_depth`, the mode must be DEPTH_HOLD, armed (#609, #620) |
 | Verified safe failure | `arm` refused on an UNKNOWN kill switch or a firmware below `FW_BEHAVIOUR_REV_REQUIRED`; a `sauvc_*` start refused without a finite positive `shield_max_depth_m`, or one deeper than the mission's `MAX_DEPTH_M` (#622, #640); a reached depth that ends in STABILIZE is FAILED |

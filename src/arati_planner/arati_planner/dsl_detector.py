@@ -11,11 +11,13 @@ import rclpy
 from rcl_interfaces.srv import SetParameters, GetParameters
 from rcl_interfaces.msg import Parameter
 
+from .words import takes_old_words
 from .dsl_support import _param_value
 
 
+@takes_old_words
 class DetectorMixin:
-    def active_models(self, camera: str | None = None, *, timeout: float = 1.0):
+    def active_models(self, camera: str | None = None, *, seconds: float = 1.0):
         """`(model_names, generation)` on a fresh observed frame, or None.
 
         A configuration announcement is not evidence that the model has inferred.
@@ -26,7 +28,7 @@ class DetectorMixin:
         self._subscribe_detections(cam)
         latest = self.__dict__.setdefault('_det_models', {})
         node = self.client.node
-        deadline = _t.monotonic() + float(timeout)
+        deadline = _t.monotonic() + float(seconds)
         rclpy.spin_once(node, timeout_sec=0.0)
         while True:
             entry = self._det_cache.get(cam)
@@ -422,7 +424,7 @@ class DetectorMixin:
             self.log.info(f'[DSL  ] {target} {name} → {value!r}')
 
     def lock_class(self, target: str = '', *, camera: str | None = None,
-                   timeout: float = 2.0) -> bool:
+                   seconds: float = 2.0) -> bool:
         """Aim the continuity ladder MID-MISSION. Returns True if it took.
 
         The ladder (`lock_node`: follower + XFeat anchor) normally aims itself
@@ -442,7 +444,7 @@ class DetectorMixin:
         ros_node = self.client.node
         cli = ros_node.create_client(SetParameters, f'{node}/set_parameters')
         try:
-            if not cli.wait_for_service(timeout_sec=timeout):
+            if not cli.wait_for_service(timeout_sec=seconds):
                 self.log.warning(
                     f'[DSL  ] {node} not on the graph -- the ladder is not '
                     f'running, so it cannot be aimed at {target!r}. The '
@@ -456,7 +458,7 @@ class DetectorMixin:
                 value=_PV(type=_PT.PARAMETER_STRING,
                           string_value=str(target).strip()))])
             fut = cli.call_async(req)
-            rclpy.spin_until_future_complete(ros_node, fut, timeout_sec=timeout)
+            rclpy.spin_until_future_complete(ros_node, fut, timeout_sec=seconds)
             res = fut.result()
             ok = bool(res and res.results and res.results[0].successful)
             if ok:

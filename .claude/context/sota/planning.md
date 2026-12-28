@@ -20,7 +20,7 @@ control, and a `__getattr__` escape hatch to the raw client (`:3104`).
 - **Budget** (`run_budget.py`): the clock starts on a successful **arm**, not at script start;
   `remaining_s = total − reserve − elapsed` with a **structurally unspendable reserve**;
   `verdict()` judges on **worst case**, never best, and returns `full / fallback / skip`.
-- **Deadlines** (`arati_dsl.py:1014-1057`): `with task(name, deadline_s=)` cancels the goal
+- **Deadlines** (`arati_dsl.py:1014-1057`): `with task(name, seconds=)` cancels the goal
   **in flight** and raises `TaskAbandoned`; nested tasks keep the earlier deadline; `stop`,
   `surface`, `disarm`, `pause` are never blocked by an expired deadline.
 - **Fallbacks** (`resilience.py`): `retry` / `never_fails` / `selector`, taking **callables, never

@@ -15,7 +15,7 @@ Swap model:
 
 The two verbs
 -------------
-arati.vision.align(target, *, lat=, yaw=, err=, duration=, gain=, fallback=)
+arati.vision.align(target, *, lat=, yaw=, err=, seconds=, gain=, fallback=)
     Hold the target at a signed pixel offset on each active axis (a number
     activates the axis; 0 = centre). Returns a truthy VisionResult when
     centred; never raises on a miss.
@@ -57,19 +57,19 @@ def run(arati, log):
     # align: yaw-centre the person; sweep to find them if not in frame.
     arati.vision.align(
         target, camera=CAMERA, yaw=0,
-        err=ALIGN_ERR_PX, gain=ALIGN_GAIN, duration=ALIGN_DURATION_S,
+        err=ALIGN_ERR_PX, gain=ALIGN_GAIN, seconds=ALIGN_DURATION_S,
         fallback=sweep_yaw)
 
     # move: drive in to standoff distance by bbox height fill.
     arati.vision.move(
         target, camera=CAMERA, fwd=PERSON_FWD_FILL, mode='height',
-        gain=APPROACH_GAIN, duration=MOVE_DURATION_S, fallback=creep_forward)
+        gain=APPROACH_GAIN, seconds=MOVE_DURATION_S, fallback=creep_forward)
 
     # Deliberate de-target then re-acquire: tests the full search → lock cycle.
     arati.yaw_left(90.0)
     arati.vision.align(
         target, camera=CAMERA, yaw=0,
-        err=ALIGN_ERR_PX, gain=ALIGN_GAIN, duration=ALIGN_DURATION_S,
+        err=ALIGN_ERR_PX, gain=ALIGN_GAIN, seconds=ALIGN_DURATION_S,
         fallback=sweep_yaw)
 
     arati.stop()

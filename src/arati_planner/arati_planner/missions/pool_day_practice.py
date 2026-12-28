@@ -89,7 +89,7 @@ def run(arati, log=None):
         info('[practice] pausing to remove tether...')
         arati.countdown(TETHER_REMOVE_PAUSE_S)
         arati.arm()
-        arati.set_depth(GATE_SEARCH_DEPTH_M, timeout=30)
+        arati.set_depth(GATE_SEARCH_DEPTH_M, seconds=30)
         if GATE_HEADING_DEG is not None:
             arati.turn(GATE_HEADING_DEG)
 
@@ -104,7 +104,7 @@ def run(arati, log=None):
         arati.vision.align(
             'gate', camera='forward', yaw=0, lat=0,
             err=ALIGN_ERR_PX, gain=ALIGN_GAIN,
-            duration=GATE_ALIGN_DURATION_S, fallback=creep_forward)
+            seconds=GATE_ALIGN_DURATION_S, fallback=creep_forward)
 
         # THE rescue/repair SLIDE PHASE WAS REMOVED 2026-09-28, not renamed.
         # `gate_rescue_repair` was retired (+0.0 points of separation between
@@ -122,11 +122,11 @@ def run(arati, log=None):
         # To bring it back: train a model that emits the marker classes AND clears
         # the separation bar with tools/studies/negative_clip_check.py first.
 
-        arati.set_depth(GATE_PASS_DEPTH_M, timeout=20)
+        arati.set_depth(GATE_PASS_DEPTH_M, seconds=20)
         arati.set_classes('gate', node=_FWD)
         arati.vision.move(
             'gate', camera='forward', fwd=GATE_PASS_FWD_FILL, mode='height',
-            gain=APPROACH_GAIN, duration=GATE_APPROACH_DURATION_S,
+            gain=APPROACH_GAIN, seconds=GATE_APPROACH_DURATION_S,
             fallback=creep_forward)
         info('[gate] phase done')
         arati.pause_detector('forward')
@@ -137,7 +137,7 @@ def run(arati, log=None):
         info('[slalom] weaving...')
         if SLALOM_HEADING_DEG is not None:
             arati.turn(SLALOM_HEADING_DEG)
-        arati.set_depth(SLALOM_DEPTH_M, timeout=20)
+        arati.set_depth(SLALOM_DEPTH_M, seconds=20)
 
         arati.resume_detector('forward')
         arati.set_model('slalom_red_pipe', node=_FWD)
@@ -150,11 +150,11 @@ def run(arati, log=None):
                 'red_pipe', camera='forward',
                 yaw=0, lat=sign * SLALOM_PIPE_OFFSET_PX,
                 err=ALIGN_ERR_PX, gain=ALIGN_GAIN,
-                duration=SLALOM_PER_PIPE_DURATION_S, fallback=sweep_forward)
+                seconds=SLALOM_PER_PIPE_DURATION_S, fallback=sweep_forward)
             arati.vision.move(
                 'red_pipe', camera='forward', fwd=SLALOM_FWD_FILL, mode='height',
                 maintain=sign * SLALOM_PIPE_OFFSET_PX,
-                gain=APPROACH_GAIN, duration=15, fallback=creep_forward)
+                gain=APPROACH_GAIN, seconds=15, fallback=creep_forward)
             arati.pause(0.5)
         arati.pause_detector('forward')
 
@@ -164,7 +164,7 @@ def run(arati, log=None):
         info('[torpedo] aligning...')
         if TORPEDO_HEADING_DEG is not None:
             arati.turn(TORPEDO_HEADING_DEG)
-        arati.set_depth(TORPEDO_DEPTH_M, timeout=30)
+        arati.set_depth(TORPEDO_DEPTH_M, seconds=30)
 
         arati.resume_detector('forward')
         arati.set_model('torpedo_blood_hole', node=_FWD)
@@ -173,18 +173,18 @@ def run(arati, log=None):
         arati.vision.align(
             'torpedo', camera='forward', yaw=0, lat=0,
             err=ALIGN_ERR_PX, gain=ALIGN_GAIN,
-            duration=TORPEDO_BOARD_ALIGN_S, fallback=creep_forward)
+            seconds=TORPEDO_BOARD_ALIGN_S, fallback=creep_forward)
 
         arati.set_classes('blood,hole', node=_FWD)
         arati.vision.move(
             'blood', camera='forward', fwd=TORPEDO_BLOOD_FWD_FILL, mode='height',
-            gain=APPROACH_GAIN, duration=TORPEDO_APPROACH_S, fallback=creep_forward)
+            gain=APPROACH_GAIN, seconds=TORPEDO_APPROACH_S, fallback=creep_forward)
 
         arati.set_classes('hole', node=_FWD)
         if arati.vision.align(
                 'hole', camera='forward', yaw=0, lat=0,
                 err=FINE_ERR_PX, gain=FINE_GAIN,
-                duration=TORPEDO_LOCK_S, fallback=creep_forward):
+                seconds=TORPEDO_LOCK_S, fallback=creep_forward):
             shot = arati.fire(TORPEDO_FIRE_CHANNEL)
             info('[torpedo] activation and OFF confirmed' if shot else
                  f'[torpedo] UNKNOWN, may have fired; do not retry -- {shot.reason}'
@@ -201,7 +201,7 @@ def run(arati, log=None):
             info('[bin] centring above bin...')
             if BIN_HEADING_DEG is not None:
                 arati.turn(BIN_HEADING_DEG)
-            arati.set_depth(BIN_DEPTH_M, timeout=30)
+            arati.set_depth(BIN_DEPTH_M, seconds=30)
 
             # use_camera auto-switches the live detector to downward (pauses forward)
             # + flips the HUD. Downward frame: lat = left/right, fwd = fore/aft
@@ -213,7 +213,7 @@ def run(arati, log=None):
             if arati.vision.align(
                     'fire', camera='downward', lat=0, fwd=0,   # downward: fwd = surge
                     err=BIN_CENTRE_ERR_PX, gain=ALIGN_GAIN, surge_sign=BIN_SURGE_SIGN,
-                    duration=BIN_ALIGN_DURATION_S, fallback=creep_forward):
+                    seconds=BIN_ALIGN_DURATION_S, fallback=creep_forward):
                 info('[bin] aligned — holding for stability...')
                 arati.pause(BIN_STABILITY_PAUSE_S)
                 drop = arati.fire(BIN_DROP_CHANNEL)

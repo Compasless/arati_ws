@@ -36,7 +36,7 @@ def run(arati, log=None):
     try:
         arati.countdown(TETHER_S)
         arati.arm()
-        _must(arati.set_depth(-DEPTH_M, timeout=40.0, settle=3.0), f'set_depth {DEPTH_M} m')
+        _must(arati.set_depth(-DEPTH_M, seconds=40.0, settle=3.0), f'set_depth {DEPTH_M} m')
         steps = (
             ('move_forward', lambda: arati.move_forward(LEG_S, gain=GAIN)),
             ('move_back',    lambda: arati.move_back(LEG_S, gain=GAIN)),

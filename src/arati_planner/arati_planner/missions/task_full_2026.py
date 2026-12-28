@@ -42,7 +42,7 @@ def run(arati, log=None):
     try:
         arati.countdown(10)            # the tether window, host-side: the board refuses moves disarmed
         arati.arm()
-        arati.set_depth(GATE_SEARCH_DEPTH_M, timeout=30)
+        arati.set_depth(GATE_SEARCH_DEPTH_M, seconds=30)
 
         for name, chunk in [
             ('gate',    gate),

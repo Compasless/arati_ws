@@ -26,7 +26,7 @@ def run(arati, log):
 
     try:
         arati.arm()
-        arati.set_depth(POOL_DEPTH_M, timeout=30)
+        arati.set_depth(POOL_DEPTH_M, seconds=30)
 
         # Two verbs only. align() centres the target — each of lat/yaw/depth
         # is a signed pixel offset from centre (0 = centre). move() drives
@@ -34,9 +34,9 @@ def run(arati, log):
         # height). A miss never aborts: the mission-authored `fallback` runs
         # on target loss, then the verb re-enters within `duration`.
         arati.vision.align(arati.models.gate.gate, yaw=0, lat=0,
-                            err=40, gain=30, duration=20, fallback=search)
+                            err=40, gain=30, seconds=20, fallback=search)
         arati.vision.move(arati.models.gate.gate, fwd=80, mode='height',
-                           gain=35, duration=20, fallback=search)
+                           gain=35, seconds=20, fallback=search)
         log('<name>: primary objective done')
 
     finally:

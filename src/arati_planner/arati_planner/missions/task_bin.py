@@ -39,7 +39,7 @@ def run(arati, log=None):
     arati.mission_reset()
     if BIN_HEADING_DEG is not None:
         arati.turn(BIN_HEADING_DEG)
-    arati.set_depth(BIN_DEPTH_M, timeout=30)
+    arati.set_depth(BIN_DEPTH_M, seconds=30)
 
     # The eye this task needs may not be there. A camera that fails to open
     # does not take the vision stack down with it -- the other camera keeps
@@ -59,7 +59,7 @@ def run(arati, log=None):
         arati.set_classes('fire,blood', node=_DWN)
         aligned = arati.vision.align(
             'fire', camera='downward', lat=0, fwd=0,          # lat + surge centre over bin
-            err=BIN_CENTRE_ERR_PX, gain=ALIGN_GAIN, duration=25,
+            err=BIN_CENTRE_ERR_PX, gain=ALIGN_GAIN, seconds=25,
             fallback=creep_forward)
 
         # Drop ONLY when centred -- a blind drop wastes the marker into empty water.

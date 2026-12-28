@@ -14,6 +14,7 @@ import time
 from typing import NamedTuple
 
 import rclpy
+from .words import takes_old_words
 
 
 class Stands(NamedTuple):
@@ -43,19 +44,20 @@ class Stands(NamedTuple):
                 + (f', {self.mark}' if self.mark else ''))
 
 
+@takes_old_words
 class AroundMixin:
     """`around`, `mark`; mixed into `AratiMission`."""
 
     AROUND_FRESH_S = 1.0        # the manager says it five times a second
 
-    def around(self, name: str = '', *, marked: str | None = '', timeout: float = 0.5) -> list:
+    def around(self, name: str = '', *, marked: str | None = '', seconds: float = 0.5) -> list:
         """The things that surely stand there, nearest first; [] when none, or no path to put them on.
 
         `name` leaves the others out. `marked=''` leaves out what was marked ('done', 'avoid'),
         `marked='avoid'` gives those alone, and None gives all.
         """
         self._follow_around()
-        end = time.monotonic() + float(timeout)
+        end = time.monotonic() + float(seconds)
         while self._around_age() > self.AROUND_FRESH_S and time.monotonic() < end:
             rclpy.spin_once(self.client.node, timeout_sec=0.05)
         here, got = self.travel(), self.around_now()

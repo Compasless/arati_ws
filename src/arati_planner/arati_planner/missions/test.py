@@ -21,7 +21,7 @@ def run(arati, log=None):
     arati.mission_reset()
     # arati.countdown(5)
     arati.arm()
-    arati.set_depth(-0.3, timeout=10)
+    arati.set_depth(-0.3, seconds=10)
     arati.pause(2)
     arati.resume_detector('forward')
     arati.set_model('gate_sharks', node=_FWD)
@@ -31,18 +31,18 @@ def run(arati, log=None):
     arati.move_forward(2, gain=30)
     arati.vision.align(
         'gate', camera='forward', lat=0, lat_gain=40,hold=2,
-        err=0, gain=20, duration=15)
+        err=0, gain=20, seconds=15)
     
     
     arati.vision.move(
         'gate', camera='forward', hold = 2, 
         fwd=45, mode='area',
-        gain=30, duration=10)
+        gain=30, seconds=10)
     
-    arati.set_depth(-0.7, timeout=10)
+    arati.set_depth(-0.7, seconds=10)
     
     arati.move_forward(4, gain=35)
-    arati.set_depth(-0.5, timeout=10)
+    arati.set_depth(-0.5, seconds=10)
 
     # arati.style_roll(flips=5)
 

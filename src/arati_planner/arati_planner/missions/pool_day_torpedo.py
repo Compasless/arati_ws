@@ -115,7 +115,7 @@ def run(arati, log=None):
         # settle= -> exit SETTLED (hull stopped), so the board holds a clean heading.
         arati.vision.align(
             'torpedo', camera='forward', yaw=0, lat=0,
-            err=BOARD_ERR_PX, gain=BOARD_GAIN, duration=BOARD_ALIGN_S, settle=8,
+            err=BOARD_ERR_PX, gain=BOARD_GAIN, seconds=BOARD_ALIGN_S, settle=8,
             fallback=creep_forward)
 
         # ── 4. Coarse approach: COAST forward until blood fills the frame ──────
@@ -124,7 +124,7 @@ def run(arati, log=None):
         arati.set_classes('blood,hole', node=_FWD)
         arati.vision.move(
             'blood', camera='forward', fwd=BLOOD_FWD_FILL, mode='height',
-            gain=APPROACH_GAIN, duration=BLOOD_APPROACH_S, brake=False,
+            gain=APPROACH_GAIN, seconds=BLOOD_APPROACH_S, brake=False,
             fallback=creep_forward)
 
         # ── 5. Standoff shot: forward-standoff + lat + hold + fire ────────────
@@ -139,7 +139,7 @@ def run(arati, log=None):
         locked = arati.vision.align(
             'hole', camera='forward', lat=0,
             fwd=HOLE_STANDOFF_FILL, fwd_mode='height',          # drive to + hold standoff
-            err=HOLE_ERR_PX, gain=FINE_GAIN, duration=HOLE_LOCK_S,
+            err=HOLE_ERR_PX, gain=FINE_GAIN, seconds=HOLE_LOCK_S,
             lock_on=True, hold=HOLE_HOLD_S,
             fire=FIRE_CHANNEL, fire_t=FIRE_T, fire_gap=FIRE_GAP_S, brake=False,  # mid-hold
             fallback=creep_forward)

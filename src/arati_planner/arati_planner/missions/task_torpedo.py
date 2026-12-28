@@ -60,7 +60,7 @@ def run(arati, log=None):
 
     if TORPEDO_HEADING_DEG is not None:
         arati.turn(TORPEDO_HEADING_DEG)
-    arati.set_depth(TORPEDO_DEPTH_M, timeout=30)
+    arati.set_depth(TORPEDO_DEPTH_M, seconds=30)
 
     arati.resume_detector('forward')
     arati.set_model('torpedo_blood_hole', node=_FWD)
@@ -69,7 +69,7 @@ def run(arati, log=None):
     # ── 1. Coarse align on the board (yaw+lat), no forward ────────────────────
     arati.vision.align(
         'torpedo', camera='forward', yaw=0, lat=0,
-        err=ALIGN_ERR_PX, gain=ALIGN_GAIN, duration=15, settle=8,
+        err=ALIGN_ERR_PX, gain=ALIGN_GAIN, seconds=15, settle=8,
         fallback=creep_forward)
 
     # ── 2. Coarse approach: COAST forward until blood fills the frame ─────────
@@ -80,7 +80,7 @@ def run(arati, log=None):
     arati.vision.move(
         'blood', camera='forward',
         fwd=TORPEDO_BLOOD_FWD_FILL, mode='height',
-        gain=APPROACH_GAIN, duration=30, brake=False,
+        gain=APPROACH_GAIN, seconds=30, brake=False,
         fallback=creep_forward)
 
     # ── 3. Standoff shot: forward-standoff + lat + hold + mid-hold fire ───────
@@ -89,7 +89,7 @@ def run(arati, log=None):
     locked = arati.vision.align(
         'hole', camera='forward', lat=0,
         fwd=TORPEDO_STANDOFF_FILL, fwd_mode='height',       # drive to + hold standoff
-        err=FINE_ERR_PX, gain=_FINE_GAIN, duration=25,
+        err=FINE_ERR_PX, gain=_FINE_GAIN, seconds=25,
         lock_on=True, hold=TORPEDO_STANDOFF_HOLD_S,
         fire=TORPEDO_1_CHANNEL, fire_t=TORPEDO_FIRE_T, fire_gap=FIRE_GAP_S,
         brake=False,

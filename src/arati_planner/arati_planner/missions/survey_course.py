@@ -43,7 +43,7 @@ def run(arati, log):
     arati.arm()
     try:
         # Inside the try: a dive that raises after arm must still disarm (#318).
-        arati.set_depth(DEPTH_M, timeout=30.0)
+        arati.set_depth(DEPTH_M, seconds=30.0)
         anchor = arati.anchor_on(ANCHOR_PROP)
         if not anchor.ok:
             # Every placement would be refused (bearings relative to boot),
@@ -54,7 +54,7 @@ def run(arati, log):
         placed = []
         for name in SURVEY_PROPS:
             cls = course.prop(name).detect_class or name
-            seen = arati.vision.align(cls, yaw=0, duration=ALIGN_S)
+            seen = arati.vision.align(cls, yaw=0, seconds=ALIGN_S)
             if not seen.saw_target:
                 log(f'survey_course: {name} not seen -- skipped')
                 continue

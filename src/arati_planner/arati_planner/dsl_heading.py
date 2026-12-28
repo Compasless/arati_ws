@@ -11,6 +11,7 @@ import time as _time
 import rclpy
 from rclpy.qos import QoSProfile, QoSReliabilityPolicy, QoSDurabilityPolicy
 
+from .words import takes_old_words
 from .dsl_support import FUSED_POSE_MAX_AGE_S
 
 COURSE_TOPIC = '/arati/course'     # the course a mission flies, latched
@@ -25,6 +26,7 @@ def is_called(key: str, known) -> str:
     return fits[0] if fits else key
 
 
+@takes_old_words
 class HeadingMixin:
     def use_course(self, name: str):
         """Load the prop priors for a course. Returns the `Course`.
@@ -102,7 +104,7 @@ class HeadingMixin:
                 self.log.info(f'[NAME ] {key!r} is {said[key, camera]!r} to this detector')
         return said.get((key, camera), key)
 
-    def model_classes(self, camera: str, *, timeout: float = 0.5):
+    def model_classes(self, camera: str, *, seconds: float = 0.5):
         """The classes the running model(s) on `camera` can emit, or None.
 
         From the detector's latched `model_classes` topic: what the model CAN
@@ -125,7 +127,7 @@ class HeadingMixin:
             self.__dict__.setdefault('_model_class_subs', []).append(
                 node.create_subscription(String, f'/arati/vision/{camera}/model_classes',
                                          _keep, latched))
-        deadline = _t.monotonic() + float(timeout)
+        deadline = _t.monotonic() + float(seconds)
         rclpy.spin_once(node, timeout_sec=0.0)
         while subs[camera] is None and _t.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.05)
@@ -194,7 +196,7 @@ class HeadingMixin:
                       + (f', {len(floor)} surveyed floor points' if floor else ''))
 
     def anchor_on(self, prop: str, *, camera: str | None = None,
-                  timeout: float = 6.0):
+                  seconds: float = 6.0):
         """Anchor the heading on a course prop, taking its bearing from the map.
 
         One number, one place. A prop's face bearing is what an absolute
@@ -213,11 +215,11 @@ class HeadingMixin:
         # another prop would write a heading zero off by the angle between
         # their faces (#76). Unknown when the course names no detect class.
         return self.anchor_heading(bearing_deg=bearing, camera=camera,
-                                   timeout=timeout,
+                                   timeout=seconds,
                                    target_class=course.prop(prop).detect_class or '')
 
     def anchor_heading(self, *, bearing_deg: float, camera: str | None = None,
-                       timeout: float = 6.0, target_class: str = '') -> object:
+                       seconds: float = 6.0, target_class: str = '') -> object:
         """Re-zero the heading against a prop whose world bearing is known.
 
         What this buys. The BNO is deliberately magnetometer-free, so its yaw
@@ -250,12 +252,12 @@ class HeadingMixin:
         from arati_localization.heading_anchor import anchor_from
 
         cam = str(camera or self.camera).strip().lower()
-        fused = self._wait_fused_pose(cam, timeout=timeout,
+        fused = self._wait_fused_pose(cam, timeout=seconds,
                                       target_class=target_class)
         if fused is None:
             from arati_localization.heading_anchor import Anchor
             return Anchor(False, reason=f'no fused pose on {cam} within '
-                                        f'{timeout:.0f}s')
+                                        f'{seconds:.0f}s')
         if fused.decided and (fused.capture_stamp is None
                               or fused.vehicle_yaw_deg is None):
             from arati_localization.heading_anchor import Anchor

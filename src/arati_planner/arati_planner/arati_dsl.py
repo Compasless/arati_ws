@@ -69,7 +69,7 @@ Vision queries -- detected() / wait_for() / where():
     arati.move_forward(3)
 
     # acquire while stationary, no busy-loop: wait_for blocks until seen/timeout
-    if arati.wait_for('gate', timeout=8):
+    if arati.wait_for('gate', seconds=8):
         arati.vision.align('gate', yaw=0, lat=0)
     else:
         sweep_yaw(arati, should_stop)   # the fallback defined above
@@ -166,6 +166,7 @@ from .dsl_heading import HeadingMixin
 from .dsl_position import WhereMixin
 from .dsl_support import _to_float
 from .vision_dsl import _VisionDSL  # noqa: F401 -- re-exported; used by AratiMission
+from .words import takes_old_words
 
 from .client import MoveFailed, MoveRejected
 from .dsl_plan import PlanMixin
@@ -218,6 +219,7 @@ class FireOutcome:
         return self.uncertain
 
 
+@takes_old_words
 class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, AroundMixin, HeadingMixin, CameraMixin,
                    DetectorMixin, SearchMixin):
     """Mission-author API. Wraps AratiClient with human verbs + sticky context.
@@ -405,7 +407,7 @@ class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, AroundMixin, He
     #  Power / mode                                                        #
     # ================================================================== #
 
-    def arm(self, *, timeout: float = 15.0, required: bool = True):
+    def arm(self, *, seconds: float = 15.0, required: bool = True):
         """Arm the vehicle. RAISES on failure unless `required=False`.
 
         This is the one verb where continuing after failure is always wrong.
@@ -428,7 +430,7 @@ class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, AroundMixin, He
         `required=False` restores the old behaviour for a diagnostic that
         genuinely wants to observe a refusal and keep going.
         """
-        result = self._send('arm', timeout=timeout)
+        result = self._send('arm', timeout=seconds)
         if required and not bool(getattr(result, 'success', False)):
             reason = str(getattr(result, 'message', '')) or 'no reason given'
             self.log.error(
@@ -447,11 +449,11 @@ class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, AroundMixin, He
     #  Run budget -- OPT-IN (Tier 5.1)                                    #
     # ================================================================== #
 
-    def disarm(self, *, timeout: float = 20.0):
-        return self._send('disarm', timeout=timeout)
+    def disarm(self, *, seconds: float = 20.0):
+        return self._send('disarm', timeout=seconds)
 
-    def set_mode(self, name: str, *, timeout: float = 8.0):
-        return self._send('set_mode', target_name=name, timeout=timeout)
+    def set_mode(self, name: str, *, seconds: float = 8.0):
+        return self._send('set_mode', target_name=name, timeout=seconds)
 
     # ================================================================== #
     #  Stop / pause                                                        #
@@ -460,10 +462,10 @@ class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, AroundMixin, He
     def stop(self):
         return self._send('stop')
 
-    def surface(self, timeout: float = 60.0):
+    def surface(self, seconds: float = 60.0):
         """Surface: the board's SURFACE mode, waiting up to `timeout` s for the
         depth to read ~0. Safe to call during a running mission."""
-        return self._send('surface', timeout=float(timeout))
+        return self._send('surface', timeout=float(seconds))
 
     def head(self) -> float:
         """Return live heading (degrees) at call time; NaN if none came back.
@@ -553,35 +555,58 @@ class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, AroundMixin, He
     #  Open-loop motion                                                    #
     # ================================================================== #
 
-    def set_depth(self, meters: float, *, timeout: float = 0.0,
+    def set_depth(self, meters: float, *, seconds: float = 0.0,
                   settle: float = 0.0):
         return self._send('set_depth',
                           target=float(meters),
-                          timeout=timeout, settle=settle)
+                          timeout=seconds, settle=settle)
 
-    def move_forward(self, seconds: float, *, gain: float = 80.0,
-                     settle: float = 0.0):
-        return self._send('move_forward',
-                          duration=float(seconds),
-                          gain=gain, settle=settle)
+    def move_forward(self, seconds: float | None = None, *, metres: float | None = None, cm: float | None = None,
+                     gain: float = 80.0, speed: float | None = None, settle: float = 0.0):
+        """Ahead for so many `seconds`, or so many `metres` or `cm`: one of the three.
 
-    def move_back(self, seconds: float, *, gain: float = 80.0,
-                  settle: float = 0.0):
-        return self._send('move_back',
-                          duration=float(seconds),
-                          gain=gain, settle=settle)
+            arati.move_forward(3)               # three seconds, `gain` % of the push
+            arati.move_forward(metres=2.5)      # to a place 2.5 m ahead, by the bottom camera
+            arati.move_forward(cm=20)
 
-    def move_left(self, seconds: float, *, gain: float = 80.0,
-                  settle: float = 0.0):
-        return self._send('move_left',
-                          duration=float(seconds),
-                          gain=gain, settle=settle)
+        By the clock the board holds the line it began on while the floor is in sight; how far it gets is the water's to say.
+        By metres or cm the board flies to the place, and what is returned says how that went: true when it stands there by the camera
+        (`went_m`, `left_m`), false when the floor was not to be seen and the rest was done by the clock, or stopped short
+        (`arati.without_floor = 'stop'`). `speed` in m/s: 0.4, and 0.2 for less than half a metre.
+        """
+        return self._move('move_forward', 'surge', 1, seconds, metres, cm, gain, speed, settle)
 
-    def move_right(self, seconds: float, *, gain: float = 80.0,
-                   settle: float = 0.0):
-        return self._send('move_right',
-                          duration=float(seconds),
-                          gain=gain, settle=settle)
+    def move_back(self, seconds: float | None = None, *, metres: float | None = None, cm: float | None = None,
+                  gain: float = 80.0, speed: float | None = None, settle: float = 0.0):
+        """Astern, by seconds, metres or cm, as `move_forward`."""
+        return self._move('move_back', 'surge', -1, seconds, metres, cm, gain, speed, settle)
+
+    def move_left(self, seconds: float | None = None, *, metres: float | None = None, cm: float | None = None,
+                  gain: float = 80.0, speed: float | None = None, settle: float = 0.0):
+        """To port, the bow where it is, by seconds, metres or cm, as `move_forward`."""
+        return self._move('move_left', 'sway', -1, seconds, metres, cm, gain, speed, settle)
+
+    def move_right(self, seconds: float | None = None, *, metres: float | None = None, cm: float | None = None,
+                   gain: float = 80.0, speed: float | None = None, settle: float = 0.0):
+        """To starboard, the bow where it is, by seconds, metres or cm, as `move_forward`."""
+        return self._move('move_right', 'sway', 1, seconds, metres, cm, gain, speed, settle)
+
+    without_floor = 'clock'          # what a move by metres does with what it cannot measure: 'clock', by time; 'stop', it ends where it is
+
+    def _move(self, verb, axis, way, seconds, metres, cm, gain, speed, settle):
+        given = [name for name, v in (('seconds', seconds), ('metres', metres), ('cm', cm)) if v is not None]
+        if len(given) != 1:
+            raise ValueError(f'{verb} takes one of seconds, metres and cm, not {" and ".join(given) or "none"}: '
+                             f'{verb}(3), {verb}(metres=2.5), {verb}(cm=20)')
+        if seconds is not None:
+            if speed is not None:
+                raise ValueError(f'{verb}: speed goes with metres or cm; by the clock it is gain, in percent')
+            return self._send(verb, duration=float(seconds), gain=gain, settle=settle)
+        far = float(metres) if metres is not None else float(cm) / 100.0
+        if not far > 0.0:
+            raise ValueError(f'{verb}: {given[0]} must be more than nothing, and the other way has its own command')
+        from .swim import to_a_place
+        return to_a_place(self, way * far, axis, speed)
 
     def move_arc(self, seconds: float, yaw_rate_deg_s: float, *,
                  gain: float = 25.0, timeout: float = 30.0):
@@ -589,21 +614,21 @@ class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, AroundMixin, He
         return self._send('move_arc', duration=seconds, target=yaw_rate_deg_s,
                           gain=gain, timeout=timeout)
 
-    def yaw_left(self, degrees: float, *, timeout: float = 30.0,
+    def yaw_left(self, degrees: float, *, seconds: float = 30.0,
                  settle: float = 0.0, yaw_rate_deg_s: float = 0.0):
         rate_field = {'yaw_rate_deg_s': yaw_rate_deg_s} if yaw_rate_deg_s != 0.0 else {}
         return self._send('yaw_left',
                           target=float(degrees),
-                          timeout=timeout, settle=settle, **rate_field)
+                          timeout=seconds, settle=settle, **rate_field)
 
-    def yaw_right(self, degrees: float, *, timeout: float = 30.0,
+    def yaw_right(self, degrees: float, *, seconds: float = 30.0,
                   settle: float = 0.0, yaw_rate_deg_s: float = 0.0):
         rate_field = {'yaw_rate_deg_s': yaw_rate_deg_s} if yaw_rate_deg_s != 0.0 else {}
         return self._send('yaw_right',
                           target=float(degrees),
-                          timeout=timeout, settle=settle, **rate_field)
+                          timeout=seconds, settle=settle, **rate_field)
 
-    def turn(self, degrees: float, *, timeout: float = 30.0,
+    def turn(self, degrees: float, *, seconds: float = 30.0,
              settle: float = 0.0, yaw_rate_deg_s: float = 0.0):
         """Rotate to absolute heading `degrees` (0-360) via shortest arc.
 
@@ -619,11 +644,11 @@ class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, AroundMixin, He
         rate_field = {'yaw_rate_deg_s': yaw_rate_deg_s} if yaw_rate_deg_s != 0.0 else {}
         return self._send('turn',
                           target=float(degrees),
-                          timeout=timeout, settle=settle, **rate_field)
+                          timeout=seconds, settle=settle, **rate_field)
 
-    def style_roll(self, *, flips: int = 1, timeout: float = 20.0):
+    def style_roll(self, *, flips: int = 1, seconds: float = 20.0):
         """`flips` x 360 deg roll, run by the board. `timeout` bounds the whole manoeuvre."""
-        return self._send('style_roll', flips=flips, timeout=timeout)
+        return self._send('style_roll', flips=flips, timeout=seconds)
 
     # ================================================================== #
 

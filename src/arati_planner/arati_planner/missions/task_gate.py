@@ -32,7 +32,7 @@ def run(arati, log=None):
     # ── Centre on gate (yaw+lat); creep forward to find it if not yet seen ────
     arati.vision.align(
         'gate', camera='forward', yaw=0, lat=0,
-        err=ALIGN_ERR_PX, gain=ALIGN_GAIN, duration=30,
+        err=ALIGN_ERR_PX, gain=ALIGN_GAIN, seconds=30,
         fallback=creep_forward)
 
     # THE rescue/repair SLIDE PHASE WAS REMOVED 2026-09-28, not renamed.
@@ -52,12 +52,12 @@ def run(arati, log=None):
     # the separation bar with tools/studies/negative_clip_check.py first.
 
     # ── Descend to pass depth, re-filter for the gate outline, drive through ──
-    arati.set_depth(GATE_PASS_DEPTH_M, timeout=20)
+    arati.set_depth(GATE_PASS_DEPTH_M, seconds=20)
     arati.set_classes('gate', node=_FWD)
     arati.vision.move(
         'gate', camera='forward',
         fwd=GATE_PASS_FWD_FILL, mode='height',
-        gain=APPROACH_GAIN, duration=25,
+        gain=APPROACH_GAIN, seconds=25,
         fallback=creep_forward)
 
     arati.pause(2.0)

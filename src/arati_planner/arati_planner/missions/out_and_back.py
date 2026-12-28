@@ -52,7 +52,7 @@ def run(arati, log=None):
     try:
         arati.countdown(TETHER_S)
         arati.arm()
-        arati.set_depth(DEPTH_M, timeout=DEPTH_TIMEOUT)
+        arati.set_depth(DEPTH_M, seconds=DEPTH_TIMEOUT)
         arati.move_forward(OUT_S, gain=GAIN)
         _turn_round(arati)
         arati.move_forward(BACK_S, gain=GAIN)
@@ -72,10 +72,10 @@ def run(arati, log=None):
 
 def _turn_round(arati):
     if TURN == 'yaw':
-        arati.yaw_right(TURN_DEG, timeout=TURN_TIMEOUT, settle=SETTLE_S)
+        arati.yaw_right(TURN_DEG, seconds=TURN_TIMEOUT, settle=SETTLE_S)
     elif TURN == 'square':
-        arati.yaw_right(TURN_DEG / 2, timeout=TURN_TIMEOUT, settle=SETTLE_S)
+        arati.yaw_right(TURN_DEG / 2, seconds=TURN_TIMEOUT, settle=SETTLE_S)
         arati.move_forward(SQUARE_SIDE_S, gain=GAIN)
-        arati.yaw_right(TURN_DEG / 2, timeout=TURN_TIMEOUT, settle=SETTLE_S)
+        arati.yaw_right(TURN_DEG / 2, seconds=TURN_TIMEOUT, settle=SETTLE_S)
     else:
         raise ValueError(f"TURN must be 'yaw' or 'square', got {TURN!r}")
