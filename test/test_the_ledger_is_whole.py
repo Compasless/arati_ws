@@ -29,6 +29,16 @@ def test_a_front_without_entries_or_a_number_without_its_source_is_found(tmp_pat
     assert any('there is no entry 9999' in w for w in ledger.check())
 
 
+def test_what_nobody_knows_names_the_test_that_settles_it(tmp_path, monkeypatch):
+    told = [o for f in ledger.read()['fronts'] for o in f['open']]
+    assert len(told) > 15 and all(o['test'] and o['from'] for o in told)
+    broken = ledger.FRONTS.read_text().replace(', step: 7', ', step: 77', 1)
+    assert 'step: 77' in broken
+    (tmp_path / 'fronts.yaml').write_text(broken)
+    monkeypatch.setattr(ledger, 'FRONTS', tmp_path / 'fronts.yaml')
+    assert any('its `step`' in w for w in ledger.check())
+
+
 def test_a_number_used_twice_opens_its_own_page():
     assert 'Phase correlation' in ledger.entry('28')['title'] and 'XFeat' in ledger.entry('28b')['title']
 
